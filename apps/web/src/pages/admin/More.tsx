@@ -1,0 +1,36 @@
+import { Link } from 'react-router'
+import { useTranslation } from 'react-i18next'
+import { BarChart3, ChevronRight, ExternalLink, Megaphone, Receipt, Settings, Users } from 'lucide-react'
+import { useCommunity, useSlug } from '../../api/hooks'
+import { can, useSession } from '../../lib/session'
+import { Card, SectionTitle } from '../../components/ui'
+
+export default function More() {
+  const { t } = useTranslation()
+  const slug = useSlug()
+  const { session } = useSession()
+  const { data: c } = useCommunity()
+  const a = `/c/${slug}/admin`
+  const items = [
+    { to: `${a}/members`, label: t('nav.members'), icon: Users, ok: can(session, 'members.manage') && c?.modules.members },
+    { to: `${a}/expenses`, label: t('nav.expenses'), icon: Receipt, ok: can(session, 'expenses.create') && c?.modules.expenses },
+    { to: `${a}/reports`, label: t('nav.reports'), icon: BarChart3, ok: can(session, 'reports.view') && c?.modules.reports },
+    { to: `${a}/notices`, label: t('nav.notices'), icon: Megaphone, ok: can(session, 'members.manage') && c?.modules.notices },
+    { to: `${a}/settings`, label: t('nav.settings'), icon: Settings, ok: can(session, 'settings.manage') },
+    { to: `/c/${slug}`, label: t('nav.viewSite'), icon: ExternalLink, ok: true },
+  ].filter((i) => i.ok)
+  return (
+    <>
+      <SectionTitle title={t('nav.more')} />
+      <Card className="divide-y divide-slate-100 p-0">
+        {items.map((i) => (
+          <Link key={i.to} to={i.to} className="flex items-center gap-3 px-5 py-4 hover:bg-slate-50">
+            <i.icon size={18} className="text-brand" />
+            <span className="flex-1 font-medium">{i.label}</span>
+            <ChevronRight size={16} className="text-slate-400" />
+          </Link>
+        ))}
+      </Card>
+    </>
+  )
+}

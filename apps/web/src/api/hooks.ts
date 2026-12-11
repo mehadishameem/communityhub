@@ -1,0 +1,93 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useParams } from 'react-router'
+import { api } from './client'
+import type {
+  Campaign, Community, Donation, Due, Expense, Fund, Member, Notice, Payment, Summary,
+} from './types'
+
+export const useSlug = () => useParams().slug ?? 'gunaighor'
+
+const c = (slug: string, path: string) => `/communities/${slug}${path}`
+
+export const useCommunity = () => {
+  const slug = useSlug()
+  return useQuery({ queryKey: [slug, 'community'], queryFn: () => api<Community>(c(slug, '/public')) })
+}
+
+export const useMembers = () => {
+  const slug = useSlug()
+  return useQuery({ queryKey: [slug, 'members'], queryFn: () => api<Member[]>(c(slug, '/members')) })
+}
+
+export const useDues = (q: { year?: number; month?: number; memberId?: string }) => {
+  const slug = useSlug()
+  const qs = new URLSearchParams(
+    Object.entries(q).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)]),
+  ).toString()
+  return useQuery({
+    queryKey: [slug, 'dues', q],
+    queryFn: () => api<Due[]>(c(slug, `/dues?${qs}`)),
+    enabled: q.memberId !== '',
+  })
+}
+
+export const usePayments = (q: { status?: Payment['status']; memberId?: string } = {}) => {
+  const slug = useSlug()
+  const qs = new URLSearchParams(
+    Object.entries(q).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)]),
+  ).toString()
+  return useQuery({ queryKey: [slug, 'payments', q], queryFn: () => api<Payment[]>(c(slug, `/payments?${qs}`)) })
+}
+
+export const useExpenses = () => {
+  const slug = useSlug()
+  return useQuery({ queryKey: [slug, 'expenses'], queryFn: () => api<Expense[]>(c(slug, '/expenses')) })
+}
+
+export const useDonations = () => {
+  const slug = useSlug()
+  return useQuery({ queryKey: [slug, 'donations'], queryFn: () => api<Donation[]>(c(slug, '/donations')) })
+}
+
+export const useNotices = () => {
+  const slug = useSlug()
+  return useQuery({ queryKey: [slug, 'notices'], queryFn: () => api<Notice[]>(c(slug, '/notices')) })
+}
+
+export const useCampaigns = () => {
+  const slug = useSlug()
+  return useQuery({ queryKey: [slug, 'campaigns'], queryFn: () => api<Campaign[]>(c(slug, '/campaigns')) })
+}
+
+export const useFunds = () => {
+  const slug = useSlug()
+  return useQuery({ queryKey: [slug, 'funds'], queryFn: () => api<Fund[]>(c(slug, '/funds')) })
+}
+
+export const useSummary = (year: number) => {
+  const slug = useSlug()
+  return useQuery({
+    queryKey: [slug, 'summary', year],
+    queryFn: () => api<Summary>(c(slug, `/reports/summary?year=${year}`)),
+  })
+}
+
+/** A POST/PATCH that refreshes everything for this community afterwards. */
+export const useCommunityMutation = <TBody, TResult = unknown>(path: string, method = 'POST') => {
+  const slug = useSlug()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: TBody) => api<TResult>(c(slug, path), { method, body }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [slug] }),
+  })
+}
+
+export const usePaymentAction = () => {
+  const slug = useSlug()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, action }: { id: string; action: 'approve' | 'reject' }) =>
+      api<Payment>(c(slug, `/payments/${id}/${action}`), { method: 'POST' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [slug] }),
+  })
+}

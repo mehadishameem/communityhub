@@ -1,0 +1,83 @@
+import { useTranslation } from 'react-i18next'
+import { FileText } from 'lucide-react'
+import { useCommunity, useExpenses, useFunds, useSummary } from '../../api/hooks'
+import { CURRENT_YEAR } from '../../mocks/data'
+import { Badge, Card, Empty, Loading, SectionTitle, Stat } from '../../components/ui'
+import { MonthlyChart } from '../../components/MonthlyChart'
+import { date, money } from '../../lib/format'
+import { useSession } from '../../lib/session'
+
+export default function Finances({ embedded = false }: { embedded?: boolean }) {
+  const { t } = useTranslation()
+  const { data: community } = useCommunity()
+  const { session } = useSession()
+  const { data: s } = useSummary(CURRENT_YEAR)
+  const expenses = useExpenses()
+  const funds = useFunds()
+
+  if (community?.visibility.finances === 'members' && !session) {
+    return <div className="mx-auto max-w-3xl px-4 py-12"><Empty>{t('settings.membersOnly')}</Empty></div>
+  }
+
+  return (
+    <div className={embedded ? '' : 'mx-auto max-w-5xl px-4 py-10'}>
+      <SectionTitle title={t('transparency.title')} subtitle={t('transparency.subtitle')} />
+      {s ? (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Stat label={t('transparency.income')} value={money(s.collected + s.donations)} />
+          <Stat label={t('home.spent')} value={money(s.spent)} />
+          <Stat label={t('home.balance')} value={money(s.balance)} tone={s.balance >= 0 ? 'good' : 'bad'} />
+          <Stat label={t('common.due')} value={money(s.outstanding)} tone="bad" />
+        </div>
+      ) : (
+        <Loading />
+      )}
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <h2 className="mb-3 font-semibold">{t('dash.monthly')}</h2>
+          {s && <MonthlyChart data={s.monthly} />}
+        </Card>
+        {community?.modules.funds && (
+          <Card>
+            <h2 className="mb-3 font-semibold">{t('transparency.funds')}</h2>
+            <ul className="space-y-3">
+              {funds.data?.map((f) => (
+                <li key={f.id} className="flex items-center justify-between text-sm">
+                  <span className="text-slate-600">{f.name}</span>
+                  <span className="font-semibold tabular-nums">{money(f.balance)}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+      </div>
+
+      <h2 className="mb-3 mt-8 text-lg font-semibold">{t('transparency.expenseList')}</h2>
+      {expenses.isLoading ? (
+        <Loading />
+      ) : (
+        <Card className="divide-y divide-slate-100 p-0">
+          {expenses.data?.map((e) => (
+            <div key={e.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-4">
+              <div className="min-w-0 flex-1">
+                <p className="font-medium">{e.title}</p>
+                <p className="text-xs text-slate-500">
+                  {date(e.date)} · <Badge>{e.category}</Badge>
+                </p>
+              </div>
+              <span className="font-semibold tabular-nums">{money(e.amount)}</span>
+              {e.receiptName ? (
+                <span className="inline-flex items-center gap-1 text-sm text-brand" title={e.receiptName}>
+                  <FileText size={14} /> {t('transparency.viewReceipt')}
+                </span>
+              ) : (
+                <span className="w-24" />
+              )}
+            </div>
+          ))}
+        </Card>
+      )}
+    </div>
+  )
+}

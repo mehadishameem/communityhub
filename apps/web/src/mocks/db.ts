@@ -1,0 +1,129 @@
+import type { Community, Donation, Due, Expense, Fund, Member, Notice, Payment, Campaign, Summary } from '../api/types'
+import {
+  CURRENT_YEAR,
+  seedCampaigns,
+  seedCommunity,
+  seedDonations,
+  seedDuesAndPayments,
+  seedExpenses,
+  seedFunds,
+  seedMembers,
+  seedNotices,
+} from './data'
+
+export interface DB {
+  community: Community
+  members: Member[]
+  dues: Due[]
+  payments: Payment[]
+  expenses: Expense[]
+  donations: Donation[]
+  notices: Notice[]
+  campaigns: Campaign[]
+  funds: Fund[]
+}
+
+const STORAGE_KEY = 'communityhub-demo-db-v1'
+
+export const createSeed = (): DB => {
+  const community = seedCommunity()
+  const members = seedMembers()
+  const { dues, payments } = seedDuesAndPayments(members, community.monthlyDue)
+  return {
+    community,
+    members,
+    dues,
+    payments,
+    expenses: seedExpenses(),
+    donations: seedDonations(),
+    notices: seedNotices(),
+    campaigns: seedCampaigns(),
+    funds: seedFunds(),
+  }
+}
+
+const canPersist = () => typeof window !== 'undefined' && typeof window.localStorage !== 'undefined'
+
+const load = (): DB => {
+  if (canPersist()) {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY)
+      if (raw) return JSON.parse(raw) as DB
+    } catch {
+      /* fall through to seed */
+    }
+  }
+  return createSeed()
+}
+
+export let db: DB = load()
+
+export const save = () => {
+  if (canPersist()) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(db))
+}
+
+export const resetDb = () => {
+  db = createSeed()
+  save()
+}
+
+let counter = 0
+export const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${(counter++).toString(36)}`
+
+export const fundBalances = (): Fund[] =>
+  db.funds.map((f) => {
+    const inflow =
+      db.payments.filter((p) => p.status === 'approved' && p.fund === f.id).reduce((s, p) => s + p.amount, 0) +
+      db.donations.filter((d) => d.fund === f.id).reduce((s, d) => s + d.amount, 0)
+    const outflow = db.expenses.filter((e) => e.fund === f.id).reduce((s, e) => s + e.amount, 0)
+    return { ...f, balance: inflow - outflow }
+  })
+
+export const summary = (year = CURRENT_YEAR): Summary => {
+  const approved = db.payments.filter((p) => p.status === 'approved' && p.paidAt.startsWith(String(year)))
+  const yearDonations = db.donations.filter((d) => d.date.startsWith(String(year)))
+  const yearExpenses = db.expenses.filter((e) => e.date.startsWith(String(year)))
+  const yearDues = db.dues.filter((d) => d.year === year)
+  const collected = approved.reduce((s, p) => s + p.amount, 0)
+  const donations = yearDonations.reduce((s, d) => s + d.amount, 0)
+  const spent = yearExpenses.reduce((s, e) => s + e.amount, 0)
+  const outstanding = yearDues.filter((d) => d.status === 'due').reduce((s, d) => s + d.amount, 0)
+  const name = (id: string) => db.members.find((m) => m.id === id)?.name ?? '—'
+
+  const byMember = (list: { memberId: string; amount: number }[]) => {
+    const map = new Map<string, number>()
+    list.forEach((x) => map.set(x.memberId, (map.get(x.memberId) ?? 0) + x.amount))
+    return [...map.entries()]
+      .map(([memberId, total]) => ({ memberId, name: name(memberId), total }))
+      .sort((a, b) => b.total - a.total)
+      .slice(0, 5)
+  }
+
+  const activeMembers = db.members.filter((m) => m.status === 'active')
+  // Active members with nothing outstanding for the year
+  const owing = new Set(yearDues.filter((d) => d.status === 'due').map((d) => d.memberId))
+  const membersPaid = activeMembers.filter((m) => !owing.has(m.id)).length
+
+  return {
+    year,
+    collected,
+    donations,
+    spent,
+    balance: collected + donations - spent,
+    outstanding,
+    members: activeMembers.length,
+    membersPaid,
+    monthly: Array.from({ length: 12 }, (_, i) => {
+      const mm = `${year}-${String(i + 1).padStart(2, '0')}`
+      return {
+        month: i + 1,
+        collected:
+          approved.filter((p) => p.paidAt.startsWith(mm)).reduce((s, p) => s + p.amount, 0) +
+          yearDonations.filter((d) => d.date.startsWith(mm)).reduce((s, d) => s + d.amount, 0),
+        spent: yearExpenses.filter((e) => e.date.startsWith(mm)).reduce((s, e) => s + e.amount, 0),
+      }
+    }),
+    topContributors: byMember(approved),
+    topOutstanding: byMember(yearDues.filter((d) => d.status === 'due')),
+  }
+}

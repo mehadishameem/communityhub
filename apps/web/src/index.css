@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
+  --color-brand: var(--brand, #0f766e);
+  --color-brand-soft: color-mix(in oklab, var(--brand, #0f766e) 12%, white);
+  --color-brand-ink: color-mix(in oklab, var(--brand, #0f766e) 70%, black);
+  --color-accent: var(--accent, #f59e0b);
+}
+
+:root { --brand: #0f766e; --accent: #f59e0b; }
+html[lang="bn"] body { font-family: "Hind Siliguri", "Inter", ui-sans-serif, system-ui, sans-serif; }
+body { @apply bg-slate-50 text-slate-900 antialiased; }
