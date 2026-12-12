@@ -374,12 +374,44 @@ export const handlers = [
 
   http.post('/api/v1/communities', async ({ request }) => {
     await wait()
-    const body = (await request.json()) as Partial<Community>
+    const body = (await request.json()) as Partial<Community> & { slug?: string; owner?: { name?: string; password?: string } }
     if (!body.name?.en?.trim()) return bad('Community name is required', { name: 'required' })
+    if (!body.owner?.name?.trim()) return bad('Enter your name', { name: 'required' })
+    if ((body.owner.password ?? '').length < 10) return bad('Use at least 10 characters', { password: 'weak' })
     // Prototype: the new community reuses the sample members and money so there is something to look at.
-    db.community = { ...db.community, ...body, slug: db.community.slug }
+    const { slug: _slug, owner, ...rest } = body
+    db.community = { ...db.community, ...rest, slug: db.community.slug, status: 'pending' }
     save()
-    return HttpResponse.json(db.community, { status: 201 })
+    return HttpResponse.json(
+      { community: { slug: db.community.slug, status: 'pending' }, session: { name: owner.name, role: 'owner', community: db.community.slug } },
+      { status: 201 },
+    )
+  }),
+
+  http.get('/api/v1/communities-check/:slug', async ({ params }) => {
+    const slug = String(params.slug)
+    const ok = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/.test(slug) && slug !== db.community.slug && !['admin', 'api', 'start'].includes(slug)
+    return HttpResponse.json({ slug, available: ok, reason: ok ? undefined : 'This web address is taken' })
+  }),
+
+  http.get('/api/v1/communities', async () => {
+    await wait()
+    const c = db.community
+    return HttpResponse.json(c.status === 'pending' || c.listed === false ? [] : [{ slug: c.slug, name: c.name, tagline: c.tagline, logoText: c.logoText, logoUrl: c.logoUrl, brand: c.brand }])
+  }),
+
+  http.get('/api/v1/platform/communities', async () => {
+    await wait()
+    const c = db.community
+    return HttpResponse.json([{ id: 'c1', slug: c.slug, name: c.name, status: c.status ?? 'active', listed: c.listed !== false, domains: [], createdAt: new Date().toISOString(), members: db.members.length, owners: [{ name: 'Owner' }] }])
+  }),
+
+  http.patch('/api/v1/platform/communities/:id', async ({ request }) => {
+    await wait()
+    const body = (await request.json()) as { status?: 'active' | 'pending' }
+    if (body.status === 'active' || body.status === 'pending') db.community = { ...db.community, status: body.status }
+    save()
+    return HttpResponse.json({ id: 'c1', slug: db.community.slug, status: db.community.status, domains: [] })
   }),
 
   // ---- Funds (খাত): communities name their own ----

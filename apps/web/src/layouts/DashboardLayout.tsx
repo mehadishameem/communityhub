@@ -1,7 +1,7 @@
 import { Link, NavLink, Navigate, Outlet } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import {
-  BarChart3, CheckCircle2, Gift, LayoutGrid, CreditCard, ExternalLink, Home, IdCard, LogOut, Megaphone, Receipt, Settings, UserCog, Users, Wallet,
+  BarChart3, CheckCircle2, Clock, ShieldCheck, Gift, LayoutGrid, CreditCard, ExternalLink, Home, IdCard, LogOut, Megaphone, Receipt, Settings, UserCog, Users, Wallet,
 } from 'lucide-react'
 import type { ModuleKey, Permission } from '../api/types'
 import { useCommunity, useMembers, usePayments, useSlug } from '../api/hooks'
@@ -31,7 +31,8 @@ export default function DashboardLayout() {
   const { data: allMembers } = useMembers()
   const pendingMembers = allMembers?.filter((m) => m.status === 'pending').length
 
-  if (!session) return <Navigate to={`/c/${slug}/login`} replace />
+  // One login per browser: a login to another community sends you to this one's login page.
+  if (!session || (session.community && session.community !== slug)) return <Navigate to={`/c/${slug}/login`} replace />
   if (isLoading || !community) return <Loading variant="page" label={t('common.loading')} />
 
   const isMember = session.role === 'member'
@@ -53,6 +54,7 @@ export default function DashboardLayout() {
         { to: `${a}/notices`, label: t('nav.notices'), icon: Megaphone, perm: 'members.manage', module: 'notices' },
         { to: `${a}/team`, label: t('nav.team'), icon: UserCog, perm: 'settings.manage' },
         { to: `${a}/settings`, label: t('nav.settings'), icon: Settings, perm: 'settings.manage' },
+        ...(session.platformAdmin ? [{ to: `${a}/platform`, label: t('platform.admin'), icon: ShieldCheck }] : []),
       ]
   const visible = items.filter((i) => (!i.perm || can(session, i.perm)) && (!i.module || community.modules[i.module]))
   const mobile: Item[] =
@@ -113,6 +115,12 @@ export default function DashboardLayout() {
             </div>
           </header>
           <main className="mx-auto max-w-6xl px-4 pb-28 pt-6 lg:px-8 lg:pb-10">
+            {community.status === 'pending' && (
+              <div className="mb-6 flex items-start gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200" role="status">
+                <Clock size={18} className="mt-0.5 shrink-0" />
+                <p><strong>{t('platform.pendingTitle')}.</strong> {t('platform.pendingOwner')}</p>
+              </div>
+            )}
             <Outlet />
           </main>
         </div>

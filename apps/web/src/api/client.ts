@@ -31,7 +31,7 @@ export const setLoggedOutHandler = (fn: () => void) => {
   onLoggedOut = fn
 }
 /** Called after a refresh with the latest name and role. */
-let onRefreshed: ((s: { name: string; role: string; memberId?: string }) => void) | null = null
+let onRefreshed: ((s: { name: string; role: string; memberId?: string; community?: string; platformAdmin?: boolean }) => void) | null = null
 export const setRefreshedHandler = (fn: typeof onRefreshed) => {
   onRefreshed = fn
 }

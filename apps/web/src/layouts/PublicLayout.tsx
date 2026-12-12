@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { Link, NavLink, Outlet } from 'react-router'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { Mail, MapPin, Menu, Phone, X } from 'lucide-react'
+import { Clock, Mail, MapPin, Menu, Phone, X } from 'lucide-react'
 import { useCommunity, useSlug } from '../api/hooks'
 import { useSession } from '../lib/session'
 import { BrandTheme, DemoBanner, LangToggle, Logo, useL, useLocalName } from '../components/common'
-import { Loading } from '../components/ui'
+import { Card, Loading } from '../components/ui'
 import { cn } from '../lib/cn'
 import { yearStr } from '../lib/format'
 
@@ -13,12 +13,18 @@ export default function PublicLayout() {
   const { t } = useTranslation()
   const slug = useSlug()
   const l = useL()
-  const { data: community, isLoading } = useCommunity()
-  const { session } = useSession()
+  const { data: community, isLoading, isError } = useCommunity()
+  const { session: anySession } = useSession()
+  // One login per browser: a login to another community doesn't count here.
+  const session = anySession && (!anySession.community || anySession.community === slug) ? anySession : null
   const name = useLocalName(community)
   const [open, setOpen] = useState(false)
+  const { pathname } = useLocation()
 
+  if (isError && !community) return <CommunityNotFound />
   if (isLoading || !community) return <Loading variant="page" label={t('common.loading')} />
+  // A new community waiting for approval: visitors only see a notice (and the login page).
+  const waiting = community.status === 'pending' && !session && !/\/(login|forgot|invite)(\/|$)/.test(pathname)
 
   const home = `/c/${slug}`
   const links = [
@@ -78,7 +84,17 @@ export default function PublicLayout() {
         )}
       </header>
       <main>
-        <Outlet />
+        {waiting ? (
+          <div className="mx-auto max-w-md px-4 py-16">
+            <Card className="space-y-3 p-6 text-center sm:p-8">
+              <Clock className="mx-auto text-brand" size={32} />
+              <h1 className="text-xl font-semibold">{t('platform.pendingTitle')}</h1>
+              <p className="text-sm text-muted">{t('platform.pendingVisitor')}</p>
+            </Card>
+          </div>
+        ) : (
+          <Outlet />
+        )}
       </main>
       <footer className="bg-ink text-white/80">
         <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-[1.4fr_1fr_1fr]">
@@ -109,6 +125,19 @@ export default function PublicLayout() {
           </div>
         </div>
       </footer>
+    </div>
+  )
+}
+
+function CommunityNotFound() {
+  const { t } = useTranslation()
+  return (
+    <div className="mx-auto max-w-md px-4 py-16">
+      <Card className="space-y-3 p-6 text-center sm:p-8">
+        <h1 className="text-xl font-semibold">{t('platform.notFound')}</h1>
+        <p className="text-sm text-muted">{t('platform.notFoundBody')}</p>
+        <Link to="/#communities" className="inline-block text-sm font-medium text-brand hover:underline">{t('platform.directory')}</Link>
+      </Card>
     </div>
   )
 }

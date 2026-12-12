@@ -22,6 +22,7 @@ import Notices from './pages/admin/Notices'
 import Settings from './pages/admin/Settings'
 import More from './pages/admin/More'
 import Gifts from './pages/admin/Gifts'
+import Platform from './pages/admin/Platform'
 import Team from './pages/admin/Team'
 import Invite from './pages/public/Invite'
 import Forgot from './pages/public/Forgot'
@@ -65,6 +66,7 @@ export const routes: RouteObject[] = [
       { path: 'notices', element: <ModuleGate module="notices"><Notices /></ModuleGate> },
       { path: 'settings', element: <Settings /> },
       { path: 'team', element: <Team /> },
+      { path: 'platform', element: <Platform /> },
       { path: 'more', element: <More /> },
     ],
   },

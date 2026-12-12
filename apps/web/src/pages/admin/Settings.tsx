@@ -138,6 +138,10 @@ export default function Settings() {
             </Field>
           ))}
         </div>
+        <label className="mt-4 flex items-center gap-2 text-sm">
+          <input type="checkbox" className="h-4 w-4 accent-brand" checked={form.listed !== false} onChange={(e) => set('listed', e.target.checked)} />
+          {t('platform.listed')}
+        </label>
       </Card>
         </>
       )}

@@ -12,6 +12,7 @@ import { User, type UserDoc } from '../../models/User.js'
 import { Membership, type MembershipDoc } from '../../models/Membership.js'
 import { Session, type SessionDoc } from '../../models/Session.js'
 import { Activity } from '../../models/Activity.js'
+import { Community } from '../../models/Community.js'
 import { recordActivity } from '../activity/record.js'
 import { clearRefreshCookie, readRefreshCookie, setRefreshCookie } from './cookies.js'
 
@@ -177,9 +178,10 @@ export function authRouter(opts: AuthOptions) {
       return next(unauthorized('Your session has ended. Please log in again.'))
     }
 
-    const [user, membership] = await Promise.all([
+    const [user, membership, community] = await Promise.all([
       User.findById(session.userId).lean<UserDoc>(),
       Membership.findOne({ communityId: session.communityId, userId: session.userId, status: 'active' }).lean<MembershipDoc>(),
+      Community.findById(session.communityId).select('slug').lean<{ slug: string }>(),
     ])
     if (!user || user.status !== 'active' || !membership) {
       await Session.updateOne({ _id: session._id }, { $set: { revokedAt: new Date(), revokeReason: 'removed' } })
@@ -195,7 +197,7 @@ export function authRouter(opts: AuthOptions) {
     if (!rotated) return next(unauthorized('Please log in again.')) // lost a race with another refresh
     setRefreshCookie(res, next_, opts.production)
     const accessToken = await signAccessToken({ sub: String(user._id), sid: String(session._id), cid: String(session.communityId) }, opts.jwtSecret)
-    res.json(sessionReply(accessToken, user, membership))
+    res.json(sessionReply(accessToken, user, membership, community?.slug))
   })
 
   // ---- Log out this browser ----

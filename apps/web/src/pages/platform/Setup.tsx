@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Check } from 'lucide-react'
-import type { Community } from '../../api/types'
-import { api, DEMO } from '../../api/client'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Check, CheckCircle2, XCircle } from 'lucide-react'
+import type { Community, Session } from '../../api/types'
+import { api, ApiError } from '../../api/client'
 import { seedCommunity } from '../../mocks/data'
 import { useSession } from '../../lib/session'
 import { Button, Card, Field, Input } from '../../components/ui'
@@ -12,22 +12,27 @@ import { LogoUpload } from '../../components/LogoUpload'
 import { ModuleToggles } from '../../components/ModuleToggles'
 import { cn } from '../../lib/cn'
 
+/** Anyone can start a community. The creator becomes its owner; it goes public once approved. */
 export default function Setup() {
-  return DEMO ? <SetupWizard /> : <SetupClosed />
+  return <SetupWizard />
 }
 
-/** On the live site, new communities are set up by hand for now. */
-function SetupClosed() {
-  const { t } = useTranslation()
-  return (
-    <div className="mx-auto max-w-md px-4 py-16">
-      <Card className="space-y-4 p-6 text-center sm:p-8">
-        <h1 className="text-2xl font-semibold">{t('platform.wizard')}</h1>
-        <p className="text-sm text-muted">{t('platform.closed')}</p>
-        <Link to="/" className="inline-block text-sm text-brand hover:underline">CommunityHub</Link>
-      </Card>
-    </div>
-  )
+const toSlug = (s: string) =>
+  s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40)
+
+/** Asks the server (after a short pause in typing) whether a web address is free. */
+function useSlugCheck(slug: string) {
+  const [quiet, setQuiet] = useState(slug)
+  useEffect(() => {
+    const id = setTimeout(() => setQuiet(slug), 350)
+    return () => clearTimeout(id)
+  }, [slug])
+  return useQuery({
+    queryKey: ['slug-check', quiet],
+    queryFn: () => api<{ available: boolean; reason?: string }>(`/communities-check/${encodeURIComponent(quiet)}`),
+    enabled: quiet.length >= 3 && quiet === slug,
+    staleTime: 10_000,
+  })
 }
 
 function SetupWizard() {
@@ -40,22 +45,28 @@ function SetupWizard() {
   const [form, setForm] = useState({
     nameEn: '', nameBn: '', address: '', brand: '#1d4ed8', accent: '#f59e0b', logoText: '', logoUrl: undefined as string | undefined,
     modules: base.modules, monthlyDue: '200', bkash: '', bankName: '', bankAccount: '',
+    slug: '', slugTouched: false, ownerName: '', login: '', email: '', password: '',
   })
+  const slug = form.slugTouched ? form.slug : toSlug(form.nameEn)
+  const check = useSlugCheck(slug)
   const create = useMutation({
-    mutationFn: (body: Partial<Community>) => api<Community>('/communities', { method: 'POST', body }),
-    onSuccess: (c) => {
-      qc.invalidateQueries()
-      signIn({ name: 'Owner', role: 'owner' })
-      navigate(`/c/${c.slug}/admin`)
+    mutationFn: (body: Partial<Community> & { slug: string; owner: { name: string; login: string; email: string; password: string } }) =>
+      api<{ community: { slug: string; status: string }; session: Session & { accessToken?: string } }>('/communities', { method: 'POST', body }),
+    onSuccess: ({ community, session }) => {
+      qc.clear()
+      signIn({ ...session, community: community.slug })
+      navigate(`/c/${community.slug}/admin`)
     },
   })
-  const steps = [t('platform.basics'), t('platform.look'), t('platform.modules'), t('platform.duesStep'), t('platform.payStep')]
+  const steps = [t('platform.basics'), t('platform.look'), t('platform.modules'), t('platform.duesStep'), t('platform.payStep'), t('platform.accountStep')]
   const initials = form.logoText || form.nameEn.split(' ').map((w) => w[0]).join('').slice(0, 3).toUpperCase() || 'C'
 
   const finish = () =>
     create.mutate({
+      slug,
+      owner: { name: form.ownerName, login: form.login, email: form.email, password: form.password },
       name: { en: form.nameEn, bn: form.nameBn },
-      contact: { ...base.contact, address: form.address || base.contact.address },
+      contact: { phones: [], email: form.email, hours: '', address: form.address },
       brand: form.brand,
       accent: form.accent,
       logoText: initials,
@@ -69,7 +80,10 @@ function SetupWizard() {
       ],
     })
 
-  const canNext = step !== 0 || form.nameEn.trim().length > 1
+  const canNext = step !== 0 || (form.nameEn.trim().length > 1 && check.data?.available === true && !check.isFetching)
+  const canFinish = form.ownerName.trim().length > 1 && form.login.trim().length > 3 && form.password.length >= 10
+  const err = create.error instanceof ApiError ? create.error : null
+  const origin = typeof window !== 'undefined' ? window.location.origin : ''
 
   return (
     <div className="min-h-screen bg-paper px-4 py-10">
@@ -87,6 +101,16 @@ function SetupWizard() {
               <Field label={t('settings.nameEn')}><Input autoFocus value={form.nameEn} onChange={(e) => setForm({ ...form, nameEn: e.target.value })} placeholder="Rupganj Youth Society" /></Field>
               <Field label={t('settings.nameBn')}><Input value={form.nameBn} onChange={(e) => setForm({ ...form, nameBn: e.target.value })} placeholder="রূপগঞ্জ যুব সমাজ" /></Field>
               <Field label="Address"><Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></Field>
+              <Field label={t('platform.link')} hint={t('platform.linkHelp', { url: `${origin}/c/${slug || '…'}` })} error={check.data && !check.data.available ? check.data.reason : undefined}>
+                <div className="flex items-center gap-2">
+                  <span className="shrink-0 text-sm text-muted">/c/</span>
+                  <Input value={slug} inputMode="url" autoCapitalize="none" spellCheck={false} placeholder="rupganj-youth"
+                    onChange={(e) => setForm({ ...form, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''), slugTouched: true })} />
+                  {slug.length >= 3 && (check.isFetching ? <span className="shrink-0 text-xs text-muted">{t('platform.linkChecking')}</span>
+                    : check.data?.available ? <CheckCircle2 size={18} className="shrink-0 text-green-600" aria-label={t('platform.linkFree')} />
+                    : check.data ? <XCircle size={18} className="shrink-0 text-red-600" /> : null)}
+                </div>
+              </Field>
             </>
           )}
           {step === 1 && (
@@ -123,6 +147,18 @@ function SetupWizard() {
               </div>
             </>
           )}
+          {step === 5 && (
+            <>
+              <p className="text-sm text-muted">{t('platform.accountHelp')}</p>
+              <Field label={t('platform.yourName')} error={err?.fields?.name ? err.message : undefined}><Input autoComplete="name" value={form.ownerName} onChange={(e) => setForm({ ...form, ownerName: e.target.value })} /></Field>
+              <Field label={t('platform.phoneOrEmail')} error={err?.fields?.login ? err.message : undefined}><Input autoComplete="username" inputMode="email" value={form.login} onChange={(e) => setForm({ ...form, login: e.target.value })} placeholder="01XXXXXXXXX" /></Field>
+              <Field label={t('platform.email')} error={err?.fields?.email ? err.message : undefined}><Input type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
+              <Field label={t('platform.password')} hint={t('platform.passwordHelp')} error={err?.fields?.password ? err.message : undefined}><Input type="password" autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Field>
+              <p className="rounded-xl bg-paper-2 p-3 text-xs text-muted">{t('platform.approvalNote')}</p>
+              {create.error && !err?.fields && <p className="text-sm text-red-600" role="alert">{create.error.message}</p>}
+              {err?.fields?.slug && <p className="text-sm text-red-600" role="alert">{err.message}</p>}
+            </>
+          )}
         </Card>
 
         <div className="mt-6 flex justify-between">
@@ -130,7 +166,7 @@ function SetupWizard() {
           {step < steps.length - 1 ? (
             <Button disabled={!canNext} onClick={() => setStep(step + 1)}>{t('common.next')}</Button>
           ) : (
-            <Button onClick={finish} disabled={create.isPending}><Check size={16} /> {t('platform.done')}</Button>
+            <Button onClick={finish} disabled={create.isPending || !canFinish}><Check size={16} /> {t('platform.done')}</Button>
           )}
         </div>
       </div>

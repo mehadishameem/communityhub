@@ -49,6 +49,10 @@ export interface HomeContent {
 
 export interface Community {
   slug: string
+  /** pending = waiting for CommunityHub approval. */
+  status?: 'pending' | 'active'
+  /** Shown in the public list of communities. */
+  listed?: boolean
   name: { en: string; bn: string }
   tagline: { en: string; bn: string }
   logoText: string
@@ -220,4 +224,33 @@ export interface Session {
   name: string
   role: RoleKey
   memberId?: string
+  /** The community this login belongs to (one login per browser at a time). */
+  community?: string
+  /** Runs CommunityHub itself: approves new communities. */
+  platformAdmin?: boolean
+}
+
+/** A community in the public list on CommunityHub's home page. */
+export interface DirectoryEntry {
+  slug: string
+  name: { en: string; bn: string }
+  tagline?: { en: string; bn: string }
+  logoText: string
+  logoUrl?: string
+  brand: string
+}
+
+/** A community as CommunityHub administrators see it. */
+export interface PlatformCommunity {
+  id: string
+  slug: string
+  name: { en: string; bn: string }
+  status: 'pending' | 'active' | 'rejected' | 'closed'
+  listed: boolean
+  domains: string[]
+  createdAt: string
+  reviewedAt?: string
+  reviewNote?: string
+  members: number
+  owners: { name: string; phone?: string; email?: string }[]
 }

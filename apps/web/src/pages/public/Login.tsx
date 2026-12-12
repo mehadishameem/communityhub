@@ -22,7 +22,9 @@ export default function Login() {
   const { t } = useTranslation()
   const slug = useSlug()
   const navigate = useNavigate()
-  const { session, signIn, signOut } = useSession()
+  const { session: anySession, signIn, signOut } = useSession()
+  // A login to another community doesn't count here: logging in replaces it.
+  const session = anySession && (!anySession.community || anySession.community === slug) ? anySession : null
   const [role, setRole] = useState<Exclude<RoleKey, 'owner'>>('admin')
   const [phone, setPhone] = useState(DEMO ? SAMPLE.admin : '')
   const [password, setPassword] = useState(DEMO ? 'demo-password' : '')

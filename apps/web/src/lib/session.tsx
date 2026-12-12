@@ -35,7 +35,7 @@ export function SessionProvider({ children, initial }: { children: ReactNode; in
   const signIn = (s: Session & { accessToken?: string }) => {
     if (s.accessToken) setAccessToken(s.accessToken)
     // Only the name and role are remembered across reloads; the login itself is the server's cookie.
-    const keep: Session = { name: s.name, role: s.role, memberId: s.memberId }
+    const keep: Session = { name: s.name, role: s.role, memberId: s.memberId, community: s.community, platformAdmin: s.platformAdmin }
     window.localStorage.setItem(KEY, JSON.stringify(keep))
     setSession(keep)
   }
@@ -54,9 +54,9 @@ export function SessionProvider({ children, initial }: { children: ReactNode; in
   useEffect(() => {
     setLoggedOutHandler(forget)
     setRefreshedHandler((s) => {
-      const keep = { name: s.name, role: s.role as Session['role'], memberId: s.memberId }
+      const keep: Session = { name: s.name, role: s.role as Session['role'], memberId: s.memberId, community: s.community, platformAdmin: s.platformAdmin }
       window.localStorage.setItem(KEY, JSON.stringify(keep))
-      setSession((old) => (old && old.name === keep.name && old.role === keep.role && old.memberId === keep.memberId ? old : keep))
+      setSession((old) => (old && JSON.stringify(old) === JSON.stringify(keep) ? old : keep))
     })
   }, [forget])
   return <SessionContext.Provider value={{ session, signIn, signOut }}>{children}</SessionContext.Provider>

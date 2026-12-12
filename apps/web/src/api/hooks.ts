@@ -3,7 +3,7 @@ import { useParams } from 'react-router'
 import { api } from './client'
 import type {
   TeamMember,
-  Campaign, Community, Donation, Due, Expense, Fund, Member, Notice, Payment, Pledge, Summary,
+  Campaign, Community, DirectoryEntry, PlatformCommunity, Donation, Due, Expense, Fund, Member, Notice, Payment, Pledge, Summary,
 } from './types'
 
 export const useSlug = () => useParams().slug ?? 'gunaighor'
@@ -120,3 +120,22 @@ export const useTeam = () => {
 
 /** Totals since the start (falls back to the year's numbers if the API is older). */
 export const allTime = (s: Summary) => s.allTime ?? { collected: s.collected, donations: s.donations, spent: s.spent, balance: s.balance }
+
+/** Public list of communities (CommunityHub home page). */
+export const useDirectory = () => useQuery({ queryKey: ['directory'], queryFn: () => api<DirectoryEntry[]>('/communities') })
+
+/** CommunityHub administrators: every community, newest first. */
+export const usePlatformCommunities = (status?: PlatformCommunity['status']) =>
+  useQuery({ queryKey: ['platform', status ?? 'all'], queryFn: () => api<PlatformCommunity[]>(`/platform/communities${status ? `?status=${status}` : ''}`) })
+
+export const usePlatformReview = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...body }: { id: string; status?: PlatformCommunity['status']; note?: string; domains?: string[] }) =>
+      api<PlatformCommunity>(`/platform/communities/${id}`, { method: 'PATCH', body }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['platform'] })
+      qc.invalidateQueries({ queryKey: ['directory'] })
+    },
+  })
+}
