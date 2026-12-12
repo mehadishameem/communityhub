@@ -14,6 +14,8 @@ const schema = z.object({
     .pipe(z.array(z.url()).min(1)),
   JWT_SECRET: z.string().min(32, 'must be at least 32 characters'),
   AUDIT_HASH_SECRET: z.string().min(32, 'must be at least 32 characters'),
+  /** Proxies in front of the API: Render = 1; Vercel's /api forwarding + Render = 2. */
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 })
 

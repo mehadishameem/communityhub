@@ -17,12 +17,13 @@ import { activityRouter } from './modules/activity/routes.js'
 import { configureActivity } from './modules/activity/record.js'
 
 /** Builds the Express app. Kept separate from server.ts so tests can use it without a port. */
-export function createApp(config: Pick<Config, 'APP_URL' | 'LOG_LEVEL' | 'NODE_ENV' | 'JWT_SECRET' | 'AUDIT_HASH_SECRET'>, options: { loginLimit?: number } = {}) {
+export function createApp(config: Pick<Config, 'APP_URL' | 'LOG_LEVEL' | 'NODE_ENV' | 'JWT_SECRET' | 'AUDIT_HASH_SECRET'> & { TRUST_PROXY_HOPS?: number }, options: { loginLimit?: number } = {}) {
   configureActivity(config.AUDIT_HASH_SECRET)
   const app = express()
   app.disable('x-powered-by')
-  // Render sits behind one proxy; needed for real client IPs (rate limits, activity log).
-  app.set('trust proxy', 1)
+  // Needed for real client IPs (rate limits, activity log). The website reaches the API through
+  // Vercel's /api forwarding and then Render's proxy, so production uses 2.
+  app.set('trust proxy', config.TRUST_PROXY_HOPS ?? 1)
 
   app.use(
     pinoHttp({

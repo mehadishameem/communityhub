@@ -103,6 +103,7 @@ export default function Home() {
       </section>
 
       {/* 01 About */}
+      {(l(k.story) || l(k.quote.text)) && (
       <section id="about" className="scroll-mt-20 mx-auto max-w-6xl px-4 py-20 sm:py-28">
         <Chapter n={n()} kicker={t('nav.about')} title={t('home.chapterAbout')} />
         <div className="grid gap-12 lg:grid-cols-[1.4fr_1fr]">
@@ -130,6 +131,7 @@ export default function Home() {
           </div>
         </div>
       </section>
+      )}
 
       {/* 02 Work */}
       {k.services.length > 0 && (
@@ -170,6 +172,7 @@ export default function Home() {
       </section>
 
       {/* 04 Impact */}
+      {k.impact.length > 0 && (
       <section className="bg-brand text-white">
         <div className="mx-auto max-w-6xl px-4 py-20 sm:py-28">
           <Chapter n={n()} title={l(c.tagline)} light />
@@ -200,6 +203,7 @@ export default function Home() {
           )}
         </div>
       </section>
+      )}
 
       {/* 05 Stories */}
       {k.stories.length > 0 && (

@@ -21,7 +21,7 @@ export default function Invite() {
   const name = useLocalName(community)
   const invite = useQuery({
     queryKey: [slug, 'invite', token],
-    queryFn: () => api<{ name: string; role: RoleKey; phone: string; reset?: boolean }>(`/communities/${slug}/invites/${token}`),
+    queryFn: () => api<{ name: string; role: RoleKey; phone: string; reset?: boolean; existingAccount?: boolean }>(`/communities/${slug}/invites/${token}`),
     retry: false,
   })
   const [password, setPassword] = useState('')
@@ -43,11 +43,12 @@ export default function Invite() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
-    if (password.length < 8) return setError(t('invite.short'))
-    if (password !== confirm) return setError(t('invite.mismatch'))
+    const existing = !!invite.data?.existingAccount
+    if (!existing && password.length < 8) return setError(t('invite.short'))
+    if (!existing && password !== confirm) return setError(t('invite.mismatch'))
     setBusy(true)
     try {
-      const s = await api<Session>(`/communities/${slug}/invites/${token}`, { method: 'POST', body: { password } })
+      const s = await api<Session & { accessToken?: string }>(`/communities/${slug}/invites/${token}`, { method: 'POST', body: { password } })
       signIn(s)
       navigate(`/c/${slug}/admin`)
     } catch (err) {
@@ -64,14 +65,25 @@ export default function Invite() {
         <p className="mt-1 text-sm text-muted">{invite.data.reset ? t('invite.resetSubtitle', { community: name }) : t('invite.subtitle', { community: name, role: t(`team.roles.${invite.data.role}`) })}</p>
         <form onSubmit={submit} className="mt-6 space-y-4">
           <Field label={t('common.phone')}><Input value={invite.data.phone} disabled autoComplete="username" /></Field>
-          <Field label={t('invite.password')} hint={t('invite.rule')}>
-            <Input type="password" required autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-          </Field>
-          <Field label={t('invite.confirm')}>
-            <Input type="password" required autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-          </Field>
+          {invite.data.existingAccount ? (
+            <>
+              <p className="text-sm text-muted">{t('invite.existing')}</p>
+              <Field label={t('invite.existingPassword')}>
+                <Input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+              </Field>
+            </>
+          ) : (
+            <>
+              <Field label={t('invite.password')} hint={t('invite.rule')}>
+                <Input type="password" required autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+              </Field>
+              <Field label={t('invite.confirm')}>
+                <Input type="password" required autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+              </Field>
+            </>
+          )}
           {error && <p role="alert" className="rounded-lg bg-accent-soft px-3 py-2 text-sm text-accent">{error}</p>}
-          <Button type="submit" size="lg" className="w-full" disabled={busy}>{t('invite.submit')}</Button>
+          <Button type="submit" size="lg" className="w-full" disabled={busy}>{t(invite.data.existingAccount ? 'invite.join' : 'invite.submit')}</Button>
         </form>
       </Card>
     </div>

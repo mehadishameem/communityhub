@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { logout, setAccessToken, setLoggedOutHandler, setRefreshedHandler } from '../api/client'
 import type { Permission, RoleKey, Session } from '../api/types'
 
 const ROLE_PERMISSIONS: Record<RoleKey, Permission[]> = {
@@ -13,7 +14,8 @@ export const can = (session: Session | null, perm: Permission) =>
 
 interface Ctx {
   session: Session | null
-  signIn: (s: Session) => void
+  /** Accepts the API's login reply; its access token is kept in memory only. */
+  signIn: (s: Session & { accessToken?: string }) => void
   signOut: () => void
 }
 
@@ -29,14 +31,30 @@ export function SessionProvider({ children, initial }: { children: ReactNode; in
       return null
     }
   })
-  const signIn = (s: Session) => {
-    window.localStorage.setItem(KEY, JSON.stringify(s))
-    setSession(s)
+  const signIn = (s: Session & { accessToken?: string }) => {
+    if (s.accessToken) setAccessToken(s.accessToken)
+    // Only the name and role are remembered across reloads; the login itself is the server's cookie.
+    const keep: Session = { name: s.name, role: s.role, memberId: s.memberId }
+    window.localStorage.setItem(KEY, JSON.stringify(keep))
+    setSession(keep)
   }
-  const signOut = () => {
+  const forget = useCallback(() => {
     window.localStorage.removeItem(KEY)
+    setAccessToken(null)
     setSession(null)
+  }, [])
+  const signOut = () => {
+    void logout()
+    forget()
   }
+  useEffect(() => {
+    setLoggedOutHandler(forget)
+    setRefreshedHandler((s) => {
+      const keep = { name: s.name, role: s.role as Session['role'], memberId: s.memberId }
+      window.localStorage.setItem(KEY, JSON.stringify(keep))
+      setSession((old) => (old && old.name === keep.name && old.role === keep.role && old.memberId === keep.memberId ? old : keep))
+    })
+  }, [forget])
   return <SessionContext.Provider value={{ session, signIn, signOut }}>{children}</SessionContext.Provider>
 }
 

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Check, X } from 'lucide-react'
-import { useDues, useMembers, usePaymentAction, usePayments } from '../../api/hooks'
+import { useDonationAction, useDonations, useDues, useMembers, usePaymentAction, usePayments } from '../../api/hooks'
 import { useToast } from '../../lib/useToast'
 import { Button, Card, Empty, Loading, SectionTitle, Toast } from '../../components/ui'
 import { date, money, monthName } from '../../lib/format'
@@ -11,15 +11,45 @@ export default function Approvals() {
   const { data: members } = useMembers()
   const { data: dues } = useDues({})
   const action = usePaymentAction()
+  const gifts = useDonations({ all: true })
+  const giftAction = useDonationAction()
   const toast = useToast()
+  const pendingGifts = gifts.data?.filter((d) => d.status === 'submitted') ?? []
 
   if (pending.isLoading) return <Loading label={t('common.loading')} />
 
   return (
     <>
       <SectionTitle title={t('approvals.title')} subtitle={t('approvals.subtitle')} />
+      {pendingGifts.length > 0 && (
+        <div className="mb-6 space-y-3">
+          <h2 className="font-semibold">{t('approvals.gifts')}</h2>
+          {pendingGifts.map((d) => (
+            <Card key={d.id} className="flex flex-wrap items-center gap-4">
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold">{t('approvals.from', { name: d.donorName })}</p>
+                <p className="text-sm text-muted">{date(d.date)}{d.phone ? ` · ${d.phone}` : ''}</p>
+                <p className="mt-1 text-sm">
+                  <span className="uppercase text-muted">{d.method}</span> · {t('approvals.txn')}{' '}
+                  <code className="rounded bg-paper-2 px-1.5 py-0.5">{d.txnRef || '—'}</code>
+                </p>
+              </div>
+              <p className="text-xl font-semibold tabular-nums">{money(d.amount)}</p>
+              <div className="flex gap-2">
+                <Button variant="danger" size="sm" disabled={giftAction.isPending} onClick={() => giftAction.mutate({ id: d.id, action: 'reject' }, { onSuccess: () => toast.show(t('common.rejected')) })}>
+                  <X size={14} /> {t('common.reject')}
+                </Button>
+                <Button size="sm" disabled={giftAction.isPending} onClick={() => giftAction.mutate({ id: d.id, action: 'approve' }, { onSuccess: () => toast.show(t('common.approved')) })}>
+                  <Check size={14} /> {t('common.approve')}
+                </Button>
+              </div>
+            </Card>
+          ))}
+          {pending.data?.length ? <h2 className="pt-4 font-semibold">{t('approvals.dues')}</h2> : null}
+        </div>
+      )}
       {!pending.data?.length ? (
-        <Empty>{t('dash.noPending')}</Empty>
+        pendingGifts.length ? null : <Empty>{t('dash.noPending')}</Empty>
       ) : (
         <div className="space-y-3">
           {pending.data.map((p) => {

@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { ShieldCheck, UserRound, Wallet } from 'lucide-react'
 import type { RoleKey, Session } from '../../api/types'
-import { api, ApiError } from '../../api/client'
+import { api, ApiError, DEMO } from '../../api/client'
 import { useSlug } from '../../api/hooks'
 import { useSession } from '../../lib/session'
 import { Button, Card, Field, Input } from '../../components/ui'
@@ -15,7 +15,8 @@ const ROLES: { key: Exclude<RoleKey, 'owner'>; icon: typeof ShieldCheck }[] = [
   { key: 'member', icon: UserRound },
 ]
 
-const DEMO: Record<Exclude<RoleKey, 'owner'>, string> = { admin: '01700-000001', treasurer: '01700-000002', member: '01900-103655' }
+/** Sample accounts, demo mode only. */
+const SAMPLE: Record<Exclude<RoleKey, 'owner'>, string> = { admin: '01700-000001', treasurer: '01700-000002', member: '01900-103655' }
 
 export default function Login() {
   const { t } = useTranslation()
@@ -23,14 +24,14 @@ export default function Login() {
   const navigate = useNavigate()
   const { session, signIn, signOut } = useSession()
   const [role, setRole] = useState<Exclude<RoleKey, 'owner'>>('admin')
-  const [phone, setPhone] = useState(DEMO.admin)
-  const [password, setPassword] = useState('demo-password')
+  const [phone, setPhone] = useState(DEMO ? SAMPLE.admin : '')
+  const [password, setPassword] = useState(DEMO ? 'demo-password' : '')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
   const pickRole = (r: Exclude<RoleKey, 'owner'>) => {
     setRole(r)
-    setPhone(DEMO[r])
+    setPhone(SAMPLE[r])
     setPassword('demo-password')
     setError(null)
   }
@@ -52,7 +53,7 @@ export default function Login() {
     setError(null)
     setBusy(true)
     try {
-      const s = await api<Session>(`/communities/${slug}/auth/login`, { method: 'POST', body: { phone, password } })
+      const s = await api<Session & { accessToken?: string }>(`/communities/${slug}/auth/login`, { method: 'POST', body: { phone, password } })
       signIn(s)
       navigate(s.role === 'member' ? `/c/${slug}/me` : `/c/${slug}/admin`)
     } catch (err) {
@@ -71,7 +72,7 @@ export default function Login() {
           <p className="text-sm text-muted">{t('login.alreadyHelp')}</p>
           <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
             <Button onClick={() => navigate(dash)}>{t('nav.dashboard')}</Button>
-            <Button variant="secondary" onClick={signOut}>{t('login.switch')}</Button>
+            <Button variant="secondary" onClick={signOut}>{t(DEMO ? 'login.switch' : 'login.logout')}</Button>
           </div>
         </Card>
       </div>
@@ -82,7 +83,8 @@ export default function Login() {
     <div className="mx-auto max-w-md px-4 py-12">
       <Card className="p-6 sm:p-8">
         <h1 className="text-2xl font-semibold">{t('login.title')}</h1>
-        <p className="mt-1 text-sm text-muted">{t('login.subtitle')}</p>
+        <p className="mt-1 text-sm text-muted">{t(DEMO ? 'login.subtitle' : 'login.subtitleLive')}</p>
+        {DEMO && (<>
         <button
           type="button"
           onClick={google}
@@ -94,14 +96,15 @@ export default function Login() {
         </button>
         <p className="mt-2 text-center text-xs text-muted">{t('login.googleHelp')}</p>
         <div className="my-5 flex items-center gap-3 text-xs text-muted"><span className="h-px flex-1 bg-line" />{t('login.or')}<span className="h-px flex-1 bg-line" /></div>
-        <form onSubmit={submit} className="space-y-4">
+        </>)}
+        <form onSubmit={submit} className={cn('space-y-4', !DEMO && 'mt-6')}>
           <Field label={t('login.phoneOrEmail')}>
             <Input required inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="username" />
           </Field>
           <Field label={t('login.password')}>
             <Input required type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
           </Field>
-          <fieldset>
+          {DEMO && <fieldset>
             <legend className="mb-2 text-sm font-medium text-ink">{t('login.asRole')}</legend>
             <div className="space-y-2">
               {ROLES.map((r) => (
@@ -118,7 +121,7 @@ export default function Login() {
                 </label>
               ))}
             </div>
-          </fieldset>
+          </fieldset>}
           {error && <p role="alert" className="rounded-lg bg-accent-soft px-3 py-2 text-sm text-accent">{error}</p>}
           <Button type="submit" size="lg" className="w-full" disabled={busy}>{t('login.title')}</Button>
           <p className="text-center text-sm"><Link to={`/c/${slug}/forgot`} className="text-brand hover:underline">{t('login.forgot')}</Link></p>

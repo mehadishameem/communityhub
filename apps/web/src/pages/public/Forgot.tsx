@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import type { Session } from '../../api/types'
-import { api, ApiError } from '../../api/client'
+import { api, ApiError, DEMO } from '../../api/client'
 import { useSlug } from '../../api/hooks'
 import { useSession } from '../../lib/session'
 import { Button, Card, Field, Input } from '../../components/ui'
@@ -19,6 +19,17 @@ export default function Forgot() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+
+  if (!DEMO)
+    return (
+      <div className="mx-auto max-w-md px-4 py-12">
+        <Card className="space-y-4 p-6 sm:p-8">
+          <h1 className="text-2xl font-semibold">{t('forgot.title')}</h1>
+          <p className="text-sm text-muted">{t('forgot.askAdmin')}</p>
+          <Link to={`/c/${slug}/login`} className="inline-block text-sm text-brand hover:underline">{t('forgot.back')}</Link>
+        </Card>
+      </div>
+    )
 
   const run = async (fn: () => Promise<void>) => {
     setError(null)

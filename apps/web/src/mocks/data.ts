@@ -15,7 +15,8 @@ import type {
 /** Sample data for the prototype. Every amount is in poisha (1 Taka = 100 poisha). */
 
 export const TODAY = new Date('2026-12-12')
-export const CURRENT_YEAR = 2026
+/** This year in Bangladesh (UTC+6). */
+export const CURRENT_YEAR = Number(new Date(Date.now() + 6 * 3600_000).toISOString().slice(0, 4))
 export const CURRENT_MONTH = 12
 
 export const seedCommunity = (): Community => ({

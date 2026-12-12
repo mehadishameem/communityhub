@@ -78,13 +78,13 @@ const en = {
     resend: 'Make a new link', resent: 'New link made', showLink: 'Show invite link',
     remove: 'Remove {{name}}', removeTitle: 'Remove from team?', removeBody: '{{name}} will not be able to log in any more. Their past records stay.', removeConfirm: 'Remove', removed: 'Removed from team',
   },
-  invite: {
+  invite: { existing: 'You already have a CommunityHub account. Enter its password to join.', existingPassword: 'Your password', join: 'Join and log in',
     title: 'Welcome, {{name}}', resetTitle: 'Set a new password, {{name}}', resetSubtitle: 'Your admin sent you this link. Choose a new password for {{community}}.', subtitle: 'You have been invited to {{community}} as {{role}}. Choose a password to finish.',
     password: 'New password', confirm: 'Type it again', rule: 'At least 8 characters.', submit: 'Save password and log in',
     short: 'Use at least 8 characters.', mismatch: 'The two passwords do not match.',
     expired: 'This link no longer works', expiredHelp: 'It may have been used already or expired. Ask your admin for a new link.',
   },
-  forgot: {
+  forgot: { askAdmin: 'Ask your community’s owner or an admin. On the Team page they can make a reset link for you and send it by WhatsApp. Reset codes by email are coming soon.',
     title: 'Reset your password', phoneHelp: 'Enter the email saved on your account. We will email you a 6-digit code.', email: 'Email',
     noEmail: 'No email on your account? Ask your community admin. They can send you a reset link on WhatsApp.',
     send: 'Email me a code', codeHelp: 'If {{email}} is on the team, a code is on its way. Check spam too.', demoCode: 'Prototype: no email is sent. Use code 123456.',
@@ -113,7 +113,7 @@ const en = {
     until: 'until {{date}}', close: 'Close now', reopen: 'Open again', closedToast: 'Appeal closed', reopenedToast: 'Appeal open again', ended: 'Finished',
     status: { open: 'Running', ended: 'Date passed', closed: 'Closed' },
   },
-  login: {
+  login: { subtitleLive: 'Committee members log in with their phone number or email and password.', logout: 'Log out',
     title: 'Log in', google: 'Log in with Google', googleHelp: 'Members: use the Google account with your email.', or: 'or with phone or email and password', already: 'You are logged in as {{name}} ({{role}})', alreadyHelp: 'This browser remembers your login until you log out. Want to try another role?', switch: 'Log out and choose another role', subtitle: 'Members can use Google. Committee members use their phone number or email and password.', wrong: 'Wrong phone number or password.',
     phoneOrEmail: 'Phone number or email', password: 'Password', asRole: 'Or try a sample account (prototype)', forgot: 'Forgot your password?',
     roles: { owner: 'Owner', admin: 'Admin', treasurer: 'Treasurer', member: 'Member' },
@@ -154,7 +154,7 @@ const en = {
     receiveTitle: 'Receive from {{name}}', campaignPledged: '{{amount}} more promised', receivedTab: 'Received gifts',
     status: { pending: 'Pending', partial: 'Partly paid', paid: 'Paid', cancelled: 'Cancelled' },
   },
-  approvals: { title: 'Verify payments', subtitle: 'Members told us they paid. Check the transaction ID, then verify.', txn: 'TrxID' },
+  approvals: { title: 'Verify payments', subtitle: 'Members told us they paid. Check the transaction ID, then verify.', txn: 'TrxID', dues: 'Monthly dues', gifts: 'Gifts reported on the website', from: 'From {{name}}' },
   expensesPage: {
     title: 'Expenses', add: 'Add expense', file: 'Receipt (PDF or photo)', added: 'Expense added', total: 'Total spent',
   },
@@ -179,7 +179,7 @@ const en = {
     reported: 'Thank you. The treasurer will verify your payment soon.', choose: 'Which months?',
     downloadReceipt: 'Receipt', supporterNote: 'You are a supporter, so you have no monthly dues. You can give any time from the Donate page.',
   },
-  platform: {
+  platform: { closed: 'For now, new communities are set up by the CommunityHub team. Please get in touch and we will set yours up.',
     hero: 'Run your community’s members and money in one place',
     heroSub: 'Monthly dues, one-time gifts, expenses and reports, open for everyone to see. Free for small communities, in Bangla and English.',
     start: 'Start your community', demo: 'See a demo community',
@@ -270,13 +270,13 @@ const bn: Dict = {
     resend: 'নতুন লিংক তৈরি করুন', resent: 'নতুন লিংক তৈরি হয়েছে', showLink: 'আমন্ত্রণের লিংক দেখুন',
     remove: '{{name}}-কে সরান', removeTitle: 'দায়িত্ব থেকে সরাবেন?', removeBody: '{{name}} আর লগইন করতে পারবেন না। তাঁর আগের সব হিসাব থেকে যাবে।', removeConfirm: 'সরিয়ে দিন', removed: 'সরিয়ে দেওয়া হয়েছে',
   },
-  invite: {
+  invite: { existing: 'আপনার আগে থেকেই একটি CommunityHub অ্যাকাউন্ট আছে। যোগ দিতে সেই পাসওয়ার্ড দিন।', existingPassword: 'আপনার পাসওয়ার্ড', join: 'যোগ দিন ও লগইন করুন',
     title: 'স্বাগতম, {{name}}', resetTitle: '{{name}}, নতুন পাসওয়ার্ড ঠিক করুন', resetSubtitle: 'অ্যাডমিন আপনাকে এই লিংক পাঠিয়েছেন। {{community}}-এর জন্য নতুন পাসওয়ার্ড দিন।', subtitle: 'আপনাকে {{community}}-এ {{role}} হিসেবে যুক্ত করা হয়েছে। শেষ করতে একটি পাসওয়ার্ড ঠিক করুন।',
     password: 'নতুন পাসওয়ার্ড', confirm: 'আবার লিখুন', rule: 'কমপক্ষে ৮ অক্ষর।', submit: 'পাসওয়ার্ড সংরক্ষণ করে লগইন করুন',
     short: 'কমপক্ষে ৮ অক্ষর দিন।', mismatch: 'দুটি পাসওয়ার্ড মিলছে না।',
     expired: 'এই লিংকটি আর কাজ করছে না', expiredHelp: 'হয়তো আগেই ব্যবহার হয়েছে বা মেয়াদ শেষ। অ্যাডমিনের কাছে নতুন লিংক চান।',
   },
-  forgot: {
+  forgot: { askAdmin: 'কমিউনিটির প্রতিষ্ঠাতা বা অ্যাডমিনকে বলুন। “টিম” পাতা থেকে তিনি আপনার জন্য রিসেট লিংক বানিয়ে হোয়াটসঅ্যাপে পাঠাতে পারবেন। ইমেইলে কোড পাঠানোর সুবিধা শিগগির আসছে।',
     title: 'পাসওয়ার্ড নতুন করে ঠিক করুন', phoneHelp: 'আপনার অ্যাকাউন্টের ইমেইল লিখুন। ইমেইলে ৬ অঙ্কের একটি কোড যাবে।', email: 'ইমেইল',
     noEmail: 'অ্যাকাউন্টে ইমেইল নেই? কমিউনিটির অ্যাডমিনকে বলুন। তিনি হোয়াটসঅ্যাপে রিসেট লিংক পাঠাতে পারবেন।',
     send: 'ইমেইলে কোড পাঠান', codeHelp: '{{email}} নিবন্ধিত থাকলে কোড পৌঁছে যাবে। স্প্যাম ফোল্ডারও দেখুন।', demoCode: 'প্রোটোটাইপ: আসলে কোনো ইমেইল যায় না। কোড 123456 ব্যবহার করুন।',
@@ -305,7 +305,7 @@ const bn: Dict = {
     until: '{{date}} পর্যন্ত', close: 'এখনই বন্ধ করুন', reopen: 'আবার চালু করুন', closedToast: 'আহ্বান বন্ধ হয়েছে', reopenedToast: 'আহ্বান আবার চালু হয়েছে', ended: 'শেষ হয়েছে',
     status: { open: 'চলছে', ended: 'তারিখ পেরিয়েছে', closed: 'বন্ধ' },
   },
-  login: {
+  login: { subtitleLive: 'দায়িত্বপ্রাপ্তরা মোবাইল নম্বর বা ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।', logout: 'লগআউট',
     title: 'লগইন', google: 'Google দিয়ে লগইন', googleHelp: 'সদস্যরা: নিজের ইমেইলের Google অ্যাকাউন্ট দিয়ে ঢুকুন।', or: 'অথবা মোবাইল নম্বর বা ইমেইল ও পাসওয়ার্ড দিয়ে', already: 'আপনি {{name}} ({{role}}) হিসেবে লগইন করা আছেন', alreadyHelp: 'লগআউট না করা পর্যন্ত এই ব্রাউজার আপনার লগইন মনে রাখে। অন্য ভূমিকায় দেখতে চাইলে লগআউট করুন।', switch: 'লগআউট করে অন্য ভূমিকা বাছুন', subtitle: 'সদস্যরা Google দিয়ে ঢুকতে পারেন। দায়িত্বপ্রাপ্তরা মোবাইল নম্বর বা ইমেইল ও পাসওয়ার্ড দিয়ে।', wrong: 'মোবাইল নম্বর বা পাসওয়ার্ড ভুল।',
     phoneOrEmail: 'মোবাইল নম্বর বা ইমেইল', password: 'পাসওয়ার্ড', asRole: 'অথবা নমুনা অ্যাকাউন্ট দিয়ে দেখুন (প্রোটোটাইপ)', forgot: 'পাসওয়ার্ড মনে নেই?',
     roles: { owner: 'প্রতিষ্ঠাতা', admin: 'অ্যাডমিন', treasurer: 'কোষাধ্যক্ষ', member: 'সদস্য' },
@@ -346,7 +346,7 @@ const bn: Dict = {
     receiveTitle: '{{name}} এর কাছ থেকে টাকা জমা', campaignPledged: 'আরও {{amount}} এর প্রতিশ্রুতি আছে', receivedTab: 'জমা হওয়া অনুদান',
     status: { pending: 'বাকি', partial: 'আংশিক পরিশোধ', paid: 'পরিশোধিত', cancelled: 'বাতিল' },
   },
-  approvals: { title: 'পেমেন্ট যাচাই', subtitle: 'সদস্যরা জানিয়েছেন তাঁরা টাকা পাঠিয়েছেন। ট্রানজেকশন আইডি মিলিয়ে যাচাই করুন।', txn: 'TrxID' },
+  approvals: { title: 'পেমেন্ট যাচাই', subtitle: 'সদস্যরা জানিয়েছেন তাঁরা টাকা পাঠিয়েছেন। ট্রানজেকশন আইডি মিলিয়ে যাচাই করুন।', txn: 'TrxID', dues: 'মাসিক চাঁদা', gifts: 'ওয়েবসাইটে জানানো দান', from: '{{name}} পাঠিয়েছেন' },
   expensesPage: {
     title: 'খরচ', add: 'খরচ লিখুন', file: 'রসিদ (PDF বা ছবি)', added: 'খরচ যোগ হয়েছে', total: 'মোট খরচ',
   },
@@ -371,7 +371,7 @@ const bn: Dict = {
     reported: 'ধন্যবাদ। কোষাধ্যক্ষ শীঘ্রই আপনার পেমেন্ট যাচাই করবেন।', choose: 'কোন কোন মাসের?',
     downloadReceipt: 'রসিদ', supporterNote: 'আপনি শুভাকাঙ্ক্ষী সদস্য, তাই আপনার মাসিক চাঁদা নেই। যেকোনো সময় “দান করুন” পাতা থেকে অনুদান দিতে পারেন।',
   },
-  platform: {
+  platform: { closed: 'আপাতত নতুন কমিউনিটি CommunityHub টিম নিজেরা চালু করে দেয়। যোগাযোগ করুন, আমরা আপনার কমিউনিটি চালু করে দেব।',
     hero: 'আপনার সংগঠনের সদস্য আর হিসাব, এক জায়গায়',
     heroSub: 'মাসিক চাঁদা, এককালীন অনুদান, খরচ আর হিসাব বিবরণী, সবার জন্য খোলা। ছোট সংগঠনের জন্য বিনামূল্যে, বাংলা ও ইংরেজিতে।',
     start: 'আপনার সংগঠন শুরু করুন', demo: 'একটি নমুনা সংগঠন দেখুন',

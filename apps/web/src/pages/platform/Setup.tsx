@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Check } from 'lucide-react'
 import type { Community } from '../../api/types'
-import { api } from '../../api/client'
+import { api, DEMO } from '../../api/client'
 import { seedCommunity } from '../../mocks/data'
 import { useSession } from '../../lib/session'
 import { Button, Card, Field, Input } from '../../components/ui'
@@ -13,6 +13,24 @@ import { ModuleToggles } from '../../components/ModuleToggles'
 import { cn } from '../../lib/cn'
 
 export default function Setup() {
+  return DEMO ? <SetupWizard /> : <SetupClosed />
+}
+
+/** On the live site, new communities are set up by hand for now. */
+function SetupClosed() {
+  const { t } = useTranslation()
+  return (
+    <div className="mx-auto max-w-md px-4 py-16">
+      <Card className="space-y-4 p-6 text-center sm:p-8">
+        <h1 className="text-2xl font-semibold">{t('platform.wizard')}</h1>
+        <p className="text-sm text-muted">{t('platform.closed')}</p>
+        <Link to="/" className="inline-block text-sm text-brand hover:underline">CommunityHub</Link>
+      </Card>
+    </div>
+  )
+}
+
+function SetupWizard() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const qc = useQueryClient()

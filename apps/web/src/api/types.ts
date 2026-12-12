@@ -130,6 +130,8 @@ export interface Donation {
   date: string
   anonymous: boolean
   pledgeId?: string
+  /** Gifts reported on the website wait for a treasurer's check. Missing means confirmed. */
+  status?: 'submitted' | 'approved' | 'rejected'
 }
 
 /** A promise to give: stays pending until the money actually arrives. */

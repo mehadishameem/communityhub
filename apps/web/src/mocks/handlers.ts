@@ -227,6 +227,17 @@ export const handlers = [
     return HttpResponse.json(donation, { status: 201 })
   }),
 
+  http.post(`${base}/donations/:id/:action`, async ({ params }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    const d = db.donations.find((x) => x.id === params.id)
+    if (!d) return notFound()
+    if (d.status !== 'submitted') return bad('This gift is not waiting for a check')
+    d.status = params.action === 'approve' ? 'approved' : 'rejected'
+    save()
+    return HttpResponse.json(d)
+  }),
+
   http.get(`${base}/pledges`, async ({ params }) => {
     await wait()
     if (!guard(params.slug)) return notFound()

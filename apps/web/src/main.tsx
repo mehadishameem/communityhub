@@ -6,11 +6,14 @@ import './index.css'
 import './i18n'
 import { routes } from './router'
 import { SessionProvider } from './lib/session'
+import { DEMO } from './api/client'
 
 async function start() {
-  // Prototype: the mock API runs in the browser. Remove this when the Express API is ready.
-  const { worker } = await import('./mocks/browser')
-  await worker.start({ onUnhandledFrame: 'bypass', quiet: true })
+  // Demo mode (VITE_DEMO=1): the sample data runs in the browser instead of the real API.
+  if (DEMO) {
+    const { worker } = await import('./mocks/browser')
+    await worker.start({ onUnhandledFrame: 'bypass', quiet: true })
+  }
 
   const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 10_000, retry: 1 } } })
   const router = createBrowserRouter(routes)

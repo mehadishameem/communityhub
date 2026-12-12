@@ -1,3 +1,11 @@
+/**
+ * Talks to the API. On the live site the API is reached through the same address as the website
+ * (Vercel forwards /api to the server), so the login cookie is a normal first-party cookie.
+ *
+ * DEMO mode (tests, or VITE_DEMO=1) uses the in-browser mock instead and needs no login tokens.
+ */
+export const DEMO = import.meta.env.MODE === 'test' || import.meta.env.VITE_DEMO === '1'
+
 export class ApiError extends Error {
   status: number
   fields?: Record<string, string>
@@ -9,17 +17,91 @@ export class ApiError extends Error {
 }
 
 const ORIGIN = typeof window !== 'undefined' ? window.location.origin : 'http://localhost'
+const SESSION_KEY = 'communityhub-session'
+
+/** The short-lived access token lives only in memory, never in localStorage. */
+let accessToken: string | null = null
+export const setAccessToken = (token: string | null) => {
+  accessToken = token
+}
+
+/** Called when the login has really ended (refresh refused), so the app can show "logged out". */
+let onLoggedOut: (() => void) | null = null
+export const setLoggedOutHandler = (fn: () => void) => {
+  onLoggedOut = fn
+}
+/** Called after a refresh with the latest name and role. */
+let onRefreshed: ((s: { name: string; role: string; memberId?: string }) => void) | null = null
+export const setRefreshedHandler = (fn: typeof onRefreshed) => {
+  onRefreshed = fn
+}
+
+const hasSession = () => {
+  try {
+    return typeof window !== 'undefined' && !!window.localStorage.getItem(SESSION_KEY)
+  } catch {
+    return false
+  }
+}
+
+let refreshing: Promise<boolean> | null = null
+
+/** Swaps the refresh cookie for a new access token. Several callers share one request. */
+export function refreshToken(): Promise<boolean> {
+  refreshing ??= (async () => {
+    try {
+      const res = await fetch(new URL('/api/v1/auth/refresh', ORIGIN), { method: 'POST', credentials: 'same-origin', headers: { 'X-CommunityHub': '1' } })
+      if (!res.ok) return false
+      const data = (await res.json()) as { accessToken: string; name: string; role: string; memberId?: string }
+      accessToken = data.accessToken
+      onRefreshed?.(data)
+      return true
+    } catch {
+      return false
+    } finally {
+      setTimeout(() => (refreshing = null), 0)
+    }
+  })()
+  return refreshing
+}
+
+async function send(path: string, init?: { method?: string; body?: unknown }) {
+  const headers: Record<string, string> = {}
+  if (init?.body !== undefined) headers['Content-Type'] = 'application/json'
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`
+  return fetch(new URL(`/api/v1${path}`, ORIGIN), {
+    method: init?.method ?? 'GET',
+    headers,
+    credentials: 'same-origin',
+    body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
+  })
+}
+
+const isAuthPath = (path: string) => /\/auth\/(login|refresh|logout)$/.test(path) || path.includes('/invites/')
 
 export async function api<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
-  const res = await fetch(new URL(`/api/v1${path}`, ORIGIN), {
-    method: init?.method ?? 'GET',
-    headers: init?.body ? { 'Content-Type': 'application/json' } : undefined,
-    body: init?.body ? JSON.stringify(init.body) : undefined,
-  })
+  // Logged in earlier (page reload): get a token before asking for private data.
+  if (!DEMO && !accessToken && hasSession() && !isAuthPath(path)) await refreshToken()
+  let res = await send(path, init)
+  if (!DEMO && res.status === 401 && hasSession() && !isAuthPath(path)) {
+    if (await refreshToken()) res = await send(path, init)
+    else onLoggedOut?.()
+  }
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {
     const err = (data as { error?: { message?: string; fields?: Record<string, string> } }).error
     throw new ApiError(res.status, err?.message ?? 'Something went wrong', err?.fields)
   }
   return data as T
+}
+
+/** Ends the login on the server (cookie and session). */
+export async function logout() {
+  if (DEMO) return
+  try {
+    await fetch(new URL('/api/v1/auth/logout', ORIGIN), { method: 'POST', credentials: 'same-origin', headers: { 'X-CommunityHub': '1' } })
+  } catch {
+    /* logged out locally anyway */
+  }
+  accessToken = null
 }

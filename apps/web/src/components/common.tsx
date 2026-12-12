@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Languages, RotateCcw } from 'lucide-react'
 import type { Community, L, ModuleKey } from '../api/types'
 import { useCommunity } from '../api/hooks'
-import { api } from '../api/client'
+import { api, DEMO } from '../api/client'
 import { Empty } from './ui'
 
 export const Logo = ({ community, size = 36 }: { community: Community; size?: number }) =>
@@ -78,6 +78,10 @@ export function ModuleGate({ module, children }: { module: ModuleKey; children: 
 }
 
 export function DemoBanner() {
+  return DEMO ? <DemoBannerInner /> : null
+}
+
+function DemoBannerInner() {
   const { t } = useTranslation()
   const qc = useQueryClient()
   const reset = async () => {

@@ -45,9 +45,14 @@ export const useExpenses = () => {
   return useQuery({ queryKey: [slug, 'expenses'], queryFn: () => api<Expense[]>(c(slug, '/expenses')) })
 }
 
-export const useDonations = () => {
+/** Confirmed gifts only, unless `all` (the approvals page also needs the ones waiting for a check). */
+export const useDonations = (opts: { all?: boolean } = {}) => {
   const slug = useSlug()
-  return useQuery({ queryKey: [slug, 'donations'], queryFn: () => api<Donation[]>(c(slug, '/donations')) })
+  return useQuery({
+    queryKey: [slug, 'donations'],
+    queryFn: () => api<Donation[]>(c(slug, '/donations')),
+    select: opts.all ? undefined : (list: Donation[]) => list.filter((d) => !d.status || d.status === 'approved'),
+  })
 }
 
 export const useNotices = () => {
@@ -89,6 +94,16 @@ export const usePaymentAction = () => {
   return useMutation({
     mutationFn: ({ id, action }: { id: string; action: 'approve' | 'reject' }) =>
       api<Payment>(c(slug, `/payments/${id}/${action}`), { method: 'POST' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [slug] }),
+  })
+}
+
+export const useDonationAction = () => {
+  const slug = useSlug()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, action }: { id: string; action: 'approve' | 'reject' }) =>
+      api<Donation>(c(slug, `/donations/${id}/${action}`), { method: 'POST' }),
     onSuccess: () => qc.invalidateQueries({ queryKey: [slug] }),
   })
 }
