@@ -15,7 +15,8 @@
     "test": "vitest run",
     "create-owner": "node dist/scripts/create-owner.js",
     "create-owner:dev": "tsx src/scripts/create-owner.ts",
-    "check-activity": "node dist/scripts/check-activity.js"
+    "check-activity": "node dist/scripts/check-activity.js",
+    "make-platform-admin": "node dist/scripts/make-platform-admin.js"
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",

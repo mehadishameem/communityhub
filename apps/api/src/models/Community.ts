@@ -29,10 +29,20 @@ const communitySchema = new Schema(
     contact: { type: Object, default: () => ({ phones: [], email: '', address: '', hours: '' }) },
     paymentMethods: { type: Array, default: () => [] },
     content: { type: Object },
-    status: { type: String, enum: ['active', 'closed'], default: 'active' },
+    /** pending = waiting for platform approval (the owner can already set it up); rejected/closed = hidden. */
+    status: { type: String, enum: ['pending', 'active', 'rejected', 'closed'], default: 'active' },
+    /** Shown in the public list of communities on the CommunityHub home page. */
+    listed: { type: Boolean, default: true },
+    createdBy: { type: Schema.Types.ObjectId },
+    reviewedAt: { type: Date },
+    reviewNote: { type: String, maxlength: 500 },
+    /** Custom web addresses (e.g. gunaighor.org) that open this community. Set by the platform admin. */
+    domains: { type: [String], default: () => [] },
   },
   { timestamps: true, minimize: false },
 )
+
+communitySchema.index({ domains: 1 }, { unique: true, partialFilterExpression: { 'domains.0': { $exists: true } } })
 
 export type CommunityDoc = InferSchemaType<typeof communitySchema> & { _id: import('mongoose').Types.ObjectId }
 export const Community = model('Community', communitySchema)

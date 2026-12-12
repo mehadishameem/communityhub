@@ -1,0 +1,46 @@
+name: Make the community owner a CommunityHub administrator
+
+# Run by hand once: Actions → this workflow → Run workflow. The owner(s) of the chosen community
+# can then approve or reject new communities (Dashboard → CommunityHub admin).
+# Needs the ATLAS_MONGODB_URI secret (already added).
+
+on:
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: Community whose owner runs CommunityHub
+        default: gunaighor
+
+permissions:
+  contents: read
+
+jobs:
+  admin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/api
+    env:
+      ATLAS_MONGODB_URI: ${{ secrets.ATLAS_MONGODB_URI }}
+      SLUG: ${{ inputs.slug }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - name: Point at the real database
+        run: |
+          [ -n "$ATLAS_MONGODB_URI" ] || { echo "::error::Secret ATLAS_MONGODB_URI is missing."; exit 1; }
+          node -e '
+            const u = new URL(process.env.ATLAS_MONGODB_URI.trim())
+            u.pathname = "/communityhub"
+            const s = u.toString()
+            console.log("::add-mask::" + s)
+            require("fs").appendFileSync(process.env.GITHUB_ENV, "MONGODB_URI=" + s + "\n")
+          '
+      - run: npm run make-platform-admin -- --slug "$SLUG"

@@ -76,6 +76,7 @@ export function sessionTools(opts: Pick<AuthOptions, 'jwtSecret' | 'production'>
     role: membership.role,
     memberId: membership.memberId ? String(membership.memberId) : undefined,
     community: communitySlug,
+    platformAdmin: user.isPlatformAdmin ? true : undefined,
   })
   return { openSession, sessionReply }
 }
@@ -211,7 +212,7 @@ export function authRouter(opts: AuthOptions) {
   // ---- Who am I ----
   r.get('/auth/me', auth, (req, res) => {
     const { user, membership, role } = req.auth!
-    res.json({ userId: String(user._id), name: user.name, phone: user.phone, email: user.email, role, memberId: membership.memberId ? String(membership.memberId) : undefined })
+    res.json({ userId: String(user._id), name: user.name, phone: user.phone, email: user.email, role, platformAdmin: !!user.isPlatformAdmin, memberId: membership.memberId ? String(membership.memberId) : undefined })
   })
 
   // ---- My open sessions (devices) ----

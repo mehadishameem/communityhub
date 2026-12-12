@@ -21,7 +21,7 @@ const color = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a colour like #0b5d3b')
 const day = z.string().regex(DAY_RE, 'Use a date like 2026-12-31')
 
 /** Everything an admin can change in Settings. Each part is optional. */
-const settingsBody = z
+export const settingsBody = z
   .object({
     name: L(120),
     tagline: L(200),
@@ -31,6 +31,7 @@ const settingsBody = z
     brand: color,
     accent: color,
     locale: z.enum(['bn', 'en']),
+    listed: z.boolean(),
     monthlyDue: z.number().int().min(0).max(100_000_000),
     modules: z.object(Object.fromEntries(MODULE_KEYS.map((k) => [k, z.boolean()]))).partial(),
     visibility: z.object({ contributions: z.enum(['public', 'members']), finances: z.enum(['public', 'members']) }),
@@ -77,6 +78,8 @@ export const defaultContent = (c: CommunityDoc) => ({
 /** The community as the website's Community type. */
 export const publicCommunity = (c: CommunityDoc) => ({
   slug: c.slug,
+  status: c.status === 'pending' ? 'pending' : 'active',
+  listed: c.listed !== false,
   name: c.name,
   tagline: c.tagline,
   logoText: c.logoText,

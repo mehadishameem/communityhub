@@ -12,6 +12,8 @@ const userSchema = new Schema(
     passwordHash: { type: String, select: false },
     googleId: { type: String },
     status: { type: String, enum: ['active', 'disabled'], default: 'active' },
+    /** Runs CommunityHub itself: approves new communities. Set only by the make-platform-admin script. */
+    isPlatformAdmin: { type: Boolean, default: false },
     failedLogins: { type: Number, default: 0 },
     lockedUntil: { type: Date },
     passwordChangedAt: { type: Date },

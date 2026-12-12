@@ -13,12 +13,13 @@ import { membersRouter } from './modules/data/members.js'
 import { moneyRouter } from './modules/data/money.js'
 import { teamRouter } from './modules/data/team.js'
 import { importRouter } from './modules/data/import.js'
+import { platformRouter } from './modules/platform/routes.js'
 import { authRouter } from './modules/auth/routes.js'
 import { activityRouter } from './modules/activity/routes.js'
 import { configureActivity } from './modules/activity/record.js'
 
 /** Builds the Express app. Kept separate from server.ts so tests can use it without a port. */
-export function createApp(config: Pick<Config, 'APP_URL' | 'LOG_LEVEL' | 'NODE_ENV' | 'JWT_SECRET' | 'AUDIT_HASH_SECRET'> & { TRUST_PROXY_HOPS?: number }, options: { loginLimit?: number } = {}) {
+export function createApp(config: Pick<Config, 'APP_URL' | 'LOG_LEVEL' | 'NODE_ENV' | 'JWT_SECRET' | 'AUDIT_HASH_SECRET'> & { TRUST_PROXY_HOPS?: number; AUTO_APPROVE_COMMUNITIES?: '0' | '1' }, options: { loginLimit?: number; createLimit?: number } = {}) {
   configureActivity(config.AUDIT_HASH_SECRET)
   const app = express()
   app.disable('x-powered-by')
@@ -71,6 +72,7 @@ export function createApp(config: Pick<Config, 'APP_URL' | 'LOG_LEVEL' | 'NODE_E
   v1.use(importRouter(config.JWT_SECRET))
   v1.use(teamRouter({ jwtSecret: config.JWT_SECRET, production: config.NODE_ENV === 'production' }))
   v1.use(activityRouter(config.JWT_SECRET))
+  v1.use(platformRouter({ jwtSecret: config.JWT_SECRET, production: config.NODE_ENV === 'production', autoApprove: config.AUTO_APPROVE_COMMUNITIES === '1', createLimit: options.createLimit }))
   v1.use(authRouter({ jwtSecret: config.JWT_SECRET, production: config.NODE_ENV === 'production', appOrigins: config.APP_URL, loginLimit: options.loginLimit }))
   app.use('/api/v1', v1)
 

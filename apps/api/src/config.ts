@@ -16,6 +16,8 @@ const schema = z.object({
   AUDIT_HASH_SECRET: z.string().min(32, 'must be at least 32 characters'),
   /** Proxies in front of the API: Render = 1; Vercel's /api forwarding + Render = 2. */
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
+  /** '1' = new communities go live without approval. */
+  AUTO_APPROVE_COMMUNITIES: z.enum(['0', '1']).default('0'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 })
 
