@@ -1,6 +1,8 @@
 # CommunityHub progress log
 
-Last updated: 12 December 2026 (backend steps 1 to 3 done, data APIs built, website on the real API).
+Last updated: 13 December 2026 (live on the real API, old data imported, many communities, Google sign-in).
+
+**Full plain-language summary of everything built so far: [PROJECT-SUMMARY.md](PROJECT-SUMMARY.md).**
 
 This file records what has been built so far, the decisions behind it, and what comes next. Keep it
 up to date at the end of each work session, so anyone (including a new developer or a future AI
@@ -284,3 +286,4 @@ In short:
 | 12 Dec 2026 | Old Gunaighor data imported (owner-only import, report first, repeatable): 83 members, 68 old payments as gifts (1 waiting for a check), 3 expenses. Totals match the old site: 2025 gifts ৳20,280, 2026 gifts ৳24,630, expenses ৳43,805. Old admin accounts and passwords not imported; "added by" kept on each record. Receipt PDFs still on the old host | `4b52c3e` |
 | 13 Dec 2026 | Totals show all years; receipts attached; member type editable; speed: community cache, one-round-trip login check, 30-second edge cache for visitors, pages open from saved data, free keep-alive ping every 10 minutes, skeleton loaders | `dba0f21` |
 | 13 Dec 2026 | Many communities: anyone can create one at `/start` (creator becomes owner, waits for approval), CommunityHub admin page (approve, reject, close, reopen, custom domains), public list of communities, custom-domain lookup. Google sign-in and email reset codes (switch on with keys), My account page, optional R2 receipt storage. Guide: `docs/SETUP-EXTRAS.md`. CI and live check pass | `465172f` |
+| 13 Dec 2026 | Member count explained (85 in the old database: 1 anonymous, 2 Raju records merged → 83); 13 permanent members set; old "added on" times restored for expenses; Google sign-in switched on; Brevo sender verified; full summary written in `docs/PROJECT-SUMMARY.md` | — |
