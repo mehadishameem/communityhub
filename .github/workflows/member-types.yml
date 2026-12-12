@@ -1,0 +1,88 @@
+name: Set member types (old site IDs)
+
+# Run by hand. Lists the members with the given old-site IDs, and with "apply" changes their type
+# through the live API as the owner (so each change is in the activity log).
+on:
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: Old-site member IDs, comma-separated
+        required: true
+      type:
+        description: permanent (monthly) or supporter
+        default: permanent
+      apply:
+        description: Change them (false = list only)
+        type: boolean
+        default: false
+      site:
+        description: Website address
+        default: https://communityhub-lilac.vercel.app
+      slug:
+        description: Community
+        default: gunaighor
+
+permissions:
+  contents: read
+
+jobs:
+  types:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/api
+    env:
+      ATLAS_MONGODB_URI: ${{ secrets.ATLAS_MONGODB_URI }}
+      OWNER_PASSWORD: ${{ secrets.OWNER_PASSWORD }}
+      IDS: ${{ inputs.ids }}
+      TYPE: ${{ inputs.type }}
+      APPLY: ${{ inputs.apply }}
+      SITE: ${{ inputs.site }}
+      SLUG: ${{ inputs.slug }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+      - run: npm ci
+      - name: Members
+        run: |
+          node --input-type=module -e '
+            import mongoose from "mongoose"
+            const fail = (m) => { console.log("::error::" + m); process.exit(1) }
+            if (!["permanent", "supporter"].includes(process.env.TYPE)) fail("type must be permanent or supporter")
+            const ids = process.env.IDS.split(",").map((x) => x.trim()).filter(Boolean)
+            const u = new URL(process.env.ATLAS_MONGODB_URI.trim()); u.pathname = "/communityhub"
+            await mongoose.connect(u.toString(), { serverSelectionTimeoutMS: 20000 })
+            const db = mongoose.connection.db
+            const community = await db.collection("communities").findOne({ slug: process.env.SLUG })
+            if (!community) fail("Community not found")
+            const total = await db.collection("members").countDocuments({ communityId: community._id })
+            console.log("Members in " + process.env.SLUG + ": " + total)
+            const found = []
+            for (const id of ids) {
+              const m = await db.collection("members").findOne({ communityId: community._id, legacyId: { $regex: ":member:" + id + "$" } })
+              console.log("old #" + id + ": " + (m ? m.name + " (" + m.memberNo + ", now " + m.type + ", " + m.status + ")" : "NOT FOUND"))
+              if (m) found.push(m)
+            }
+            const owner = await db.collection("memberships").findOne({ communityId: community._id, role: "owner", status: "active" })
+            const user = owner && await db.collection("users").findOne({ _id: owner.userId })
+            await mongoose.disconnect()
+            if (process.env.APPLY !== "true") { console.log("List only. Nothing changed."); process.exit(0) }
+            if (!user?.phone) fail("Owner not found")
+            console.log("::add-mask::" + user.phone)
+            const api = process.env.SITE.replace(/\/$/, "") + "/api/v1/communities/" + process.env.SLUG
+            const login = await fetch(api + "/auth/login", { method: "POST", headers: { "content-type": "application/json", "user-agent": "CommunityHub member types (GitHub Actions)" }, body: JSON.stringify({ phone: user.phone, password: process.env.OWNER_PASSWORD }) })
+            const session = await login.json().catch(() => null)
+            if (login.status !== 200) fail("Owner login failed: " + login.status)
+            for (const m of found) {
+              if (m.type === process.env.TYPE) { console.log("= " + m.name + " already " + m.type); continue }
+              const r = await fetch(api + "/members/" + m._id, { method: "PATCH", headers: { "content-type": "application/json", authorization: "Bearer " + session.accessToken }, body: JSON.stringify({ type: process.env.TYPE }) })
+              const body = await r.json().catch(() => null)
+              if (r.status !== 200) fail(m.name + ": " + r.status + " " + (body?.error?.message ?? ""))
+              console.log("✓ " + m.name + " → " + body.type)
+            }
+          '
