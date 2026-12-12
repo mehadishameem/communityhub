@@ -5,5 +5,7 @@ export default defineConfig({
     environment: 'node',
     // Tests that need a real database run only when TEST_MONGODB_URI is set (CI starts a MongoDB service).
     testTimeout: 15000,
+    // Database tests share one test database, so test files run one after another.
+    fileParallelism: false,
   },
 })

@@ -57,9 +57,7 @@ describe.skipIf(!uri)('logins and sessions (real database)', () => {
     expect(res.body).toMatchObject({ name: 'আব্দুল মোতালিব', role: 'treasurer', expiresIn: 900, community: 'gunaighor' })
     expect(res.body.accessToken).toBeTruthy()
     expect(cookieFrom(res)).toMatch(/^ch_rt=/)
-    const byEmail = await login({ login: 'Treasurer@Example.org', password: PW })
-    const why = await Activity.findOne({ communityId: gunaighor, action: 'auth.login_failed' }).lean()
-    expect(byEmail.status, JSON.stringify({ body: byEmail.body, why: why?.meta })).toBe(200)
+    expect((await login({ login: 'Treasurer@Example.org', password: PW })).status).toBe(200)
 
     const rows = await Activity.find({ communityId: gunaighor, action: 'auth.login' }).lean()
     expect(rows).toHaveLength(2)
