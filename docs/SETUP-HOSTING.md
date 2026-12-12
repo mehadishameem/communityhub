@@ -19,6 +19,20 @@ be pasted into a chat or into the code. It takes about 20 minutes. Everything he
    - Add the database name `communityhub` after `.net/`, like `....mongodb.net/communityhub?retryWrites=true&w=majority`.
    - Keep this full string private. You'll paste it into Render in Part 2.
 
+## Part 1b. Test steps 2 and 3 on your Atlas database (no Render needed)
+
+This runs all the login and activity log tests on your own cluster, using a separate database
+called `communityhub_test` that is deleted afterwards. Your real data is never touched.
+
+1. Open <https://github.com/mehadishameem/communityhub/settings/secrets/actions> and click
+   **New repository secret**.
+2. Name: `ATLAS_MONGODB_URI`. Secret: the full connection string from Part 1, step 5. Click
+   **Add secret**. GitHub hides it, and it never appears in the logs.
+3. Open <https://github.com/mehadishameem/communityhub/actions/workflows/atlas-test.yml> and click
+   **Run workflow → Run workflow**.
+4. After 2 to 5 minutes it shows a green tick. A red cross means something failed. The
+   **Check the connection** step says why in plain words (wrong password, or Network Access).
+
 ## Part 2. Render (runs the API)
 
 1. Go to <https://dashboard.render.com/register> and sign up **with GitHub**. Allow Render to see the

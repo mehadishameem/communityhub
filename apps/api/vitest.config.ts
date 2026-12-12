@@ -7,5 +7,7 @@ export default defineConfig({
     testTimeout: 15000,
     // Database tests share one test database, so test files run one after another.
     fileParallelism: false,
+    // Refuses to run database tests against a database whose name doesn't end in _test.
+    setupFiles: ['./test/guard.ts'],
   },
 })

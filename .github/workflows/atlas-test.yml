@@ -1,0 +1,73 @@
+name: Test with my Atlas database
+
+# Runs the login (step 2) and activity log (step 3) tests against your own MongoDB Atlas cluster.
+# Start it by hand: Actions tab → "Test with my Atlas database" → Run workflow.
+# Needs the repository secret ATLAS_MONGODB_URI (your Atlas connection string).
+# The tests use a separate database called "communityhub_test" on the same cluster and delete it
+# afterwards. Your real "communityhub" database is never touched.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  atlas:
+    name: API tests on Atlas
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+      - run: npm ci
+
+      - name: Point the tests at a separate test database
+        env:
+          ATLAS_MONGODB_URI: ${{ secrets.ATLAS_MONGODB_URI }}
+        run: |
+          if [ -z "$ATLAS_MONGODB_URI" ]; then
+            echo "::error::The secret ATLAS_MONGODB_URI is missing. Add it under Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+          node -e '
+            const u = new URL(process.env.ATLAS_MONGODB_URI.trim())
+            u.pathname = "/communityhub_test"
+            const s = u.toString()
+            console.log("::add-mask::" + s)
+            require("fs").appendFileSync(process.env.GITHUB_ENV, "TEST_MONGODB_URI=" + s + "\n")
+            console.log("Test database: communityhub_test on " + u.hostname)
+          '
+
+      - name: Check the connection
+        run: |
+          node --input-type=module -e '
+            import mongoose from "mongoose"
+            try {
+              await mongoose.connect(process.env.TEST_MONGODB_URI, { serverSelectionTimeoutMS: 20000 })
+              const hello = await mongoose.connection.db.admin().command({ hello: 1 })
+              const info = await mongoose.connection.db.admin().command({ buildInfo: 1 })
+              console.log("Connected. MongoDB " + info.version + ", replica set: " + (hello.setName ?? "none"))
+              if (!hello.setName) { console.log("::error::Not a replica set, so transactions will not work."); process.exit(1) }
+              await mongoose.disconnect()
+            } catch (e) {
+              const m = String(e.message)
+              const hint = /bad auth|Authentication failed/i.test(m) ? "The username or password in the connection string is wrong."
+                : /timed out|Server selection/i.test(m) ? "Atlas did not answer. Check Network Access allows 0.0.0.0/0."
+                : "See the message above."
+              console.log("::error::Could not connect to Atlas. " + hint)
+              console.log(m.replace(/\/\/[^@]*@/, "//***@"))
+              process.exit(1)
+            }
+          '
+
+      # Atlas is far from GitHub's servers, so each test gets more time than in normal CI.
+      - name: Run the tests (logins, sessions, activity log, tamper check)
+        run: npx vitest run --testTimeout=90000 --hookTimeout=90000
