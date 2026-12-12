@@ -14,6 +14,9 @@ on:
       monthly_due:
         description: Monthly amount for permanent members, in taka
         default: ''
+      dues_from:
+        description: First month permanent members owe dues (YYYY-MM)
+        default: ''
       founded_year:
         description: Founding year shown as "serving since"
         default: ''
@@ -41,6 +44,7 @@ jobs:
       DUES_FUND: ${{ inputs.dues_fund }}
       MONTHLY_DUE: ${{ inputs.monthly_due }}
       FOUNDED_YEAR: ${{ inputs.founded_year }}
+      DUES_FROM: ${{ inputs.dues_from }}
       SITE: ${{ inputs.site }}
       SLUG: ${{ inputs.slug }}
     steps:
@@ -86,6 +90,7 @@ jobs:
               patch.duesFund = f.id
             }
             if (process.env.MONTHLY_DUE.trim()) patch.monthlyDue = Math.round(Number(process.env.MONTHLY_DUE) * 100)
+            if (process.env.DUES_FROM.trim()) patch.duesFrom = process.env.DUES_FROM.trim()
             if (process.env.FOUNDED_YEAR.trim()) {
               const pub = await call("GET", "/public")
               patch.content = { ...pub.content, foundedYear: Number(process.env.FOUNDED_YEAR) }
