@@ -32,7 +32,7 @@ export default function DashboardLayout() {
   const pendingMembers = allMembers?.filter((m) => m.status === 'pending').length
 
   if (!session) return <Navigate to={`/c/${slug}/login`} replace />
-  if (isLoading || !community) return <Loading label={t('common.loading')} />
+  if (isLoading || !community) return <Loading variant="page" label={t('common.loading')} />
 
   const isMember = session.role === 'member'
   const a = `/c/${slug}/admin`

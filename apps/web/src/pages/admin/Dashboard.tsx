@@ -17,7 +17,7 @@ export default function Dashboard() {
   const pending = usePayments({ status: 'submitted' })
   const { data: members } = useMembers()
   const a = `/c/${slug}/admin`
-  if (!s || !community) return <Loading label={t('common.loading')} />
+  if (!s || !community) return <Loading variant="stats" label={t('common.loading')} />
   const name = (id: string) => members?.find((m) => m.id === id)?.name ?? ''
 
   const actions = [

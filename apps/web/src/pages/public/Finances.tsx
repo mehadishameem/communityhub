@@ -32,7 +32,7 @@ export default function Finances({ embedded = false }: { embedded?: boolean }) {
           <Stat label={t('common.due')} value={money(s.outstanding)} tone="bad" />
         </div>
       ) : (
-        <Loading />
+        <Loading variant="stats" />
       )}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">

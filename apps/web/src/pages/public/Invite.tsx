@@ -29,7 +29,7 @@ export default function Invite() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
-  if (invite.isLoading) return <Loading />
+  if (invite.isLoading) return <Loading variant="card" />
   if (invite.isError || !invite.data)
     return (
       <div className="mx-auto max-w-md px-4 py-12">

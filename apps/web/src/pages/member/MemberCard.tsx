@@ -13,7 +13,7 @@ export default function MemberCard() {
   const { data: members } = useMembers()
   const name = useLocalName(community)
   const member = members?.find((m) => m.id === session?.memberId)
-  if (!community || !member) return <Loading />
+  if (!community || !member) return <Loading variant="card" />
 
   return (
     <>

@@ -28,7 +28,7 @@ export default function Settings() {
     document.documentElement.style.setProperty('--accent', form.accent)
   }, [form])
 
-  if (!form) return <Loading />
+  if (!form) return <Loading variant="card" />
   const set = <K extends keyof Community>(k: K, v: Community[K]) => setForm({ ...form, [k]: v })
   const setMethod = (i: number, patch: Partial<PaymentMethod>) =>
     set('paymentMethods', form.paymentMethods.map((m, j) => (j === i ? { ...m, ...patch } : m)))

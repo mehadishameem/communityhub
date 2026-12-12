@@ -18,7 +18,7 @@ export default function PublicLayout() {
   const name = useLocalName(community)
   const [open, setOpen] = useState(false)
 
-  if (isLoading || !community) return <Loading label={t('common.loading')} />
+  if (isLoading || !community) return <Loading variant="page" label={t('common.loading')} />
 
   const home = `/c/${slug}`
   const links = [

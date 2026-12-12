@@ -110,10 +110,51 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
   )
 }
 
-export const Loading = ({ label = '…' }: { label?: string }) => (
-  <div className="flex items-center justify-center py-16 text-sm text-muted" role="status">
-    <span className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-brand border-t-transparent" />
-    {label}
+const Bone = ({ className }: { className?: string }) => <div className={cn('animate-pulse rounded-md bg-paper-2', className)} />
+
+/** Skeleton placeholder shown while data loads. Shapes roughly match the page that will appear. */
+export const Loading = ({ label = '…', variant = 'list' }: { label?: string; variant?: 'list' | 'stats' | 'page' | 'card' }) => (
+  <div role="status" aria-busy="true" className={cn('space-y-4', variant === 'page' ? 'mx-auto max-w-6xl px-4 py-6' : 'py-2')}>
+    <span className="sr-only">{label}</span>
+    {variant === 'page' && (
+      <div className="flex items-center gap-3 pb-2">
+        <Bone className="h-10 w-10 rounded-full" />
+        <div className="flex-1 space-y-2">
+          <Bone className="h-4 w-48" />
+          <Bone className="h-3 w-32" />
+        </div>
+      </div>
+    )}
+    {variant !== 'card' && (variant === 'stats' || variant === 'page') && (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="space-y-2 rounded-xl border border-line bg-white p-4">
+            <Bone className="h-3 w-20" />
+            <Bone className="h-6 w-24" />
+          </div>
+        ))}
+      </div>
+    )}
+    {variant === 'card' ? (
+      <div className="space-y-3 rounded-xl border border-line bg-white p-5">
+        <Bone className="h-5 w-40" />
+        <Bone className="h-3 w-full" />
+        <Bone className="h-3 w-5/6" />
+        <Bone className="h-9 w-32" />
+      </div>
+    ) : (
+      <div className="divide-y divide-line rounded-xl border border-line bg-white">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <div key={i} className="flex items-center gap-3 p-4">
+            <div className="flex-1 space-y-2">
+              <Bone className={cn('h-4', i % 2 ? 'w-1/2' : 'w-2/3')} />
+              <Bone className="h-3 w-1/3" />
+            </div>
+            <Bone className="h-5 w-16" />
+          </div>
+        ))}
+      </div>
+    )}
   </div>
 )
 

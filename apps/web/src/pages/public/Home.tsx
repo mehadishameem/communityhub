@@ -74,6 +74,16 @@ export default function Home() {
             </div>
           </div>
 
+          {!s && c.visibility.finances === 'public' && (
+            <div className="relative space-y-5 rounded-2xl bg-white p-8 shadow-[0_20px_60px_-30px_rgba(0,0,0,0.35)]" aria-busy="true">
+              <div className="h-3 w-40 animate-pulse rounded-md bg-paper-2" />
+              <div className="h-10 w-48 animate-pulse rounded-md bg-paper-2" />
+              <div className="grid grid-cols-2 gap-4">
+                <div className="h-8 animate-pulse rounded-md bg-paper-2" />
+                <div className="h-8 animate-pulse rounded-md bg-paper-2" />
+              </div>
+            </div>
+          )}
           {showMoney && (
             <div className="stitch-box relative rounded-2xl bg-white p-8 shadow-[0_20px_60px_-30px_rgba(0,0,0,0.35)]">
               <p className="text-sm text-muted">{t('home.chapterImpact')} · {t('home.sinceStart')}</p>
