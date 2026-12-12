@@ -78,6 +78,13 @@ export const useSummary = (year: number) => {
   })
 }
 
+/** Years that have money records, newest first (this year at least). */
+export const useYears = () => {
+  const now = Number(new Date(Date.now() + 6 * 3600_000).toISOString().slice(0, 4))
+  const { data } = useSummary(now)
+  return data?.years?.length ? data.years : [now, now - 1]
+}
+
 /** A POST/PATCH that refreshes everything for this community afterwards. */
 export const useCommunityMutation = <TBody, TResult = unknown>(path: string, method = 'POST') => {
   const slug = useSlug()

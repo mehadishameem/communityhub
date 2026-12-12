@@ -33,6 +33,7 @@ export const settingsBody = z
     locale: z.enum(['bn', 'en']),
     listed: z.boolean(),
     monthlyDue: z.number().int().min(0).max(100_000_000),
+    duesFund: text(40),
     modules: z.object(Object.fromEntries(MODULE_KEYS.map((k) => [k, z.boolean()]))).partial(),
     visibility: z.object({ contributions: z.enum(['public', 'members']), finances: z.enum(['public', 'members']) }),
     contact: z.object({
@@ -89,6 +90,7 @@ export const publicCommunity = (c: CommunityDoc) => ({
   locale: c.locale,
   currency: c.currency ?? 'BDT',
   monthlyDue: c.monthlyDue ?? 0,
+  duesFund: c.duesFund || 'general',
   modules: { ...Object.fromEntries(MODULE_KEYS.map((k) => [k, true])), ...(c.modules as object) },
   visibility: c.visibility ?? { contributions: 'public', finances: 'public' },
   contact: c.contact ?? { phones: [], email: '', address: '', hours: '' },
@@ -112,6 +114,7 @@ export function settingsRouter(jwtSecret: string) {
     const body = settingsBody.parse(req.body)
     const communityId = req.community!._id
     if (body.modules) body.modules = { ...(req.community!.modules as object), ...body.modules }
+    if (body.duesFund) await checkFund(communityId, body.duesFund)
     const updated = await withActivity(req, async (session) => {
       const before = await Community.findById(communityId).session(session ?? null).lean<CommunityDoc>()
       const after = await Community.findByIdAndUpdate(communityId, { $set: body }, { new: true, session, runValidators: true }).lean<CommunityDoc>()

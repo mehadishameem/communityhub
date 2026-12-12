@@ -124,13 +124,17 @@ describe.skipIf(!uri)('community data APIs (real database)', () => {
   it('records dues payments: treasurer counts at once, a member’s own report waits for approval', async () => {
     const dues = (await as(treasurer).get(`/dues?memberId=${rahim}`)).body as { id: string; status: string }[]
     expect(dues).toHaveLength(1)
+    // Monthly dues go into the fund chosen in Settings (here: a permanent members' fund).
+    const duesFund = await as(owner).post('/funds', { name: 'স্থায়ী সদস্য তহবিল' })
+    expect((await as(owner).patch('/settings', { duesFund: 'nope' })).status).toBe(400)
+    expect((await as(owner).patch('/settings', { duesFund: duesFund.body.id })).body.duesFund).toBe(duesFund.body.id)
 
     // A member can only report their own payment, and needs the bKash transaction ID.
     const otherMember = await Member.create({ communityId: gunaighor, name: 'অন্য', joinedAt: '2025-01-01', status: 'active' })
     expect((await as(memberToken).post('/payments', { memberId: String(otherMember._id), dueIds: [dues[0]!.id], asMember: true })).status).toBe(403)
     expect((await as(memberToken).post('/payments', { memberId: String(rahim), dueIds: [dues[0]!.id], method: 'bkash', asMember: true })).status).toBe(400)
     const mine = await as(memberToken).post('/payments', { memberId: String(rahim), dueIds: [dues[0]!.id], method: 'bkash', txnRef: 'TX1', asMember: true })
-    expect(mine.body).toMatchObject({ status: 'submitted', amount: 50000, recordedBy: 'Rahim' })
+    expect(mine.body).toMatchObject({ status: 'submitted', amount: 50000, recordedBy: 'Rahim', fund: duesFund.body.id })
     expect((await Due.findOne({ communityId: gunaighor, _id: dues[0]!.id }))!.status).toBe('due')
 
     // Members can't approve; the treasurer can.
@@ -253,6 +257,11 @@ describe.skipIf(!uri)('community data APIs (real database)', () => {
       useFileStore(null)
     }
 
+    // Expenses can be corrected; the change is logged with before and after.
+    expect((await as(memberToken).patch(`/expenses/${exp.body.id}`, { category: 'Relief' })).status).toBe(403)
+    const fixed = await as(treasurer).patch(`/expenses/${exp.body.id}`, { category: 'Relief', description: 'শীতের কম্বল' })
+    expect(fixed.body).toMatchObject({ category: 'Relief', description: 'শীতের কম্বল', amount: 100000 })
+    expect((await Activity.findOne({ communityId: gunaighor, action: 'expense.updated' }).lean())!.changes).toEqual(expect.arrayContaining([expect.objectContaining({ field: 'category', after: 'Relief' })]))
     const spare = await as(owner).post('/funds', { name: 'খালি' })
     expect((await as(owner).del(`/funds/${spare.body.id}`)).status).toBe(200)
   })

@@ -1,11 +1,13 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FileText } from 'lucide-react'
-import { allTime, useCommunity, useExpenses, useFunds, useSlug, useSummary } from '../../api/hooks'
+import { ChevronDown, FileText } from 'lucide-react'
+import { allTime, useCommunity, useExpenses, useFunds, useSlug, useSummary, useYears } from '../../api/hooks'
 import { apiUrl } from '../../api/client'
 import { CURRENT_YEAR } from '../../mocks/data'
-import { Badge, Card, Empty, Loading, SectionTitle, Stat } from '../../components/ui'
+import { Badge, Card, Empty, Loading, SectionTitle, Select, Stat } from '../../components/ui'
 import { MonthlyChart } from '../../components/MonthlyChart'
-import { date, money } from '../../lib/format'
+import { date, money, yearStr } from '../../lib/format'
+import { cn } from '../../lib/cn'
 import { useSession } from '../../lib/session'
 
 export default function Finances({ embedded = false }: { embedded?: boolean }) {
@@ -16,6 +18,11 @@ export default function Finances({ embedded = false }: { embedded?: boolean }) {
   const { data: s } = useSummary(CURRENT_YEAR)
   const expenses = useExpenses()
   const funds = useFunds()
+  const years = useYears()
+  const [chartYear, setChartYear] = useState(CURRENT_YEAR)
+  const chart = useSummary(chartYear)
+  const [open, setOpen] = useState<string | null>(null)
+  const fundName = (key?: string) => funds.data?.find((f) => f.id === key)?.name
 
   if (community?.visibility.finances === 'members' && !session) {
     return <div className="mx-auto max-w-3xl px-4 py-12"><Empty>{t('settings.membersOnly')}</Empty></div>
@@ -37,8 +44,23 @@ export default function Finances({ embedded = false }: { embedded?: boolean }) {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <h2 className="mb-3 font-semibold">{t('dash.monthly')} · {CURRENT_YEAR}</h2>
-          {s && <MonthlyChart data={s.monthly} />}
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">{t('dash.monthly')}</h2>
+            <Select aria-label={t('common.year')} className="w-32" value={chartYear} onChange={(e) => setChartYear(Number(e.target.value))}>
+              {years.map((y) => <option key={y} value={y}>{yearStr(y)}</option>)}
+            </Select>
+          </div>
+          {chart.data ? (
+            <>
+              <MonthlyChart data={chart.data.monthly} />
+              <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
+                <span>{t('transparency.yearIn', { year: yearStr(chartYear) })}: <strong className="text-ink">{money(chart.data.collected + chart.data.donations)}</strong></span>
+                <span>{t('transparency.yearOut')}: <strong className="text-ink">{money(chart.data.spent)}</strong></span>
+              </p>
+            </>
+          ) : (
+            <div className="h-56 animate-pulse rounded-xl bg-paper-2" />
+          )}
         </Card>
         {community?.modules.funds && (
           <Card>
@@ -63,9 +85,17 @@ export default function Finances({ embedded = false }: { embedded?: boolean }) {
           {expenses.data?.map((e) => (
             <div key={e.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-4">
               <div className="min-w-0 flex-1">
-                <p className="font-medium">{e.title}</p>
+                {e.description ? (
+                  <button type="button" onClick={() => setOpen(open === e.id ? null : e.id)} aria-expanded={open === e.id} className="flex items-center gap-1 text-left font-medium hover:text-brand">
+                    {e.title}
+                    <ChevronDown size={16} className={cn('shrink-0 text-muted transition-transform', open === e.id && 'rotate-180')} />
+                  </button>
+                ) : (
+                  <p className="font-medium">{e.title}</p>
+                )}
                 <p className="text-xs text-muted">
-                  {date(e.date)} · <Badge>{e.category}</Badge>
+                  {date(e.date)} · <Badge>{t(`expenseCats.${e.category}`, { defaultValue: e.category })}</Badge>
+                  {fundName(e.fund) && <> · {fundName(e.fund)}</>}
                 </p>
               </div>
               <span className="font-semibold tabular-nums">{money(e.amount)}</span>
@@ -75,6 +105,9 @@ export default function Finances({ embedded = false }: { embedded?: boolean }) {
                 </a>
               ) : (
                 <span className="w-24" />
+              )}
+              {e.description && open === e.id && (
+                <p className="basis-full whitespace-pre-line rounded-xl bg-paper px-4 py-3 text-sm leading-relaxed text-ink/80">{e.description}</p>
               )}
             </div>
           ))}

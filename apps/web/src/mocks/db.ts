@@ -119,6 +119,7 @@ export const summary = (year = CURRENT_YEAR): Summary => {
   const contributors = new Set(yearDonations.map((d) => d.memberId ?? d.donorName)).size
 
   return {
+    years: [CURRENT_YEAR, CURRENT_YEAR - 1],
     year,
     collected,
     donations,

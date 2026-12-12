@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Plus, Trash2 } from 'lucide-react'
 import type { Community, PaymentMethod } from '../../api/types'
-import { useCommunity, useCommunityMutation } from '../../api/hooks'
+import { useCommunity, useCommunityMutation, useFunds } from '../../api/hooks'
 import { useToast } from '../../lib/useToast'
 import { Button, Card, Field, Input, Loading, SectionTitle, Select, Toast } from '../../components/ui'
 import { LogoUpload } from '../../components/LogoUpload'
@@ -15,6 +15,7 @@ export default function Settings() {
   const { t } = useTranslation()
   const { data } = useCommunity()
   const save = useCommunityMutation<Partial<Community>>('/settings', 'PATCH')
+  const funds = useFunds()
   const [form, setForm] = useState<Community | null>(null)
   const toast = useToast()
   const [params, setParams] = useSearchParams()
@@ -82,6 +83,13 @@ export default function Settings() {
           <Field label={t('settings.dues')}>
             <Input type="number" min={0} value={form.monthlyDue / 100} onChange={(e) => set('monthlyDue', Math.round(Number(e.target.value) * 100))} />
           </Field>
+          {(funds.data?.length ?? 0) > 1 && (
+            <Field label={t('settings.duesFund')}>
+              <Select value={form.duesFund ?? 'general'} onChange={(e) => set('duesFund', e.target.value)}>
+                {funds.data!.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+              </Select>
+            </Field>
+          )}
         </div>
       </Card>
       <Card>

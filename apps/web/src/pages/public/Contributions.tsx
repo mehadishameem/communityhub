@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Search } from 'lucide-react'
-import { useCommunity, useDonations, useDues, useMembers } from '../../api/hooks'
+import { useCommunity, useDonations, useDues, useMembers, useYears } from '../../api/hooks'
 import { CURRENT_MONTH, CURRENT_YEAR } from '../../mocks/data'
 import { Badge, Card, Empty, Input, Loading, Progress, SectionTitle, Select } from '../../components/ui'
 import { Tabs } from '../../components/Tabs'
@@ -19,6 +19,7 @@ function Monthly() {
   const [q, setQ] = useState('')
   const dues = useDues({ year, month })
   const members = useMembers()
+  const years = useYears()
 
   const rows = useMemo(() => {
     if (!dues.data || !members.data) return []
@@ -39,7 +40,7 @@ function Monthly() {
             {Array.from({ length: 12 }, (_, i) => <option key={i} value={i + 1}>{monthName(i + 1)}</option>)}
           </Select>
           <Select aria-label={t('common.year')} value={year} onChange={(e) => setYear(Number(e.target.value))}>
-            {[CURRENT_YEAR, CURRENT_YEAR - 1].map((y) => <option key={y} value={y}>{yearStr(y)}</option>)}
+            {years.map((y) => <option key={y} value={y}>{yearStr(y)}</option>)}
           </Select>
         </div>
         {total > 0 && (
@@ -83,17 +84,26 @@ function Monthly() {
 function OneTime() {
   const { t } = useTranslation()
   const { data, isLoading } = useDonations()
+  const years = useYears()
+  const [year, setYear] = useState<number | 'all'>('all')
   if (isLoading) return <Loading label={t('common.loading')} />
-  const thisYear = (data ?? []).filter((d) => d.date.startsWith(String(CURRENT_YEAR)))
+  const shown = (data ?? []).filter((d) => year === 'all' || d.date.startsWith(String(year))).sort((a, b) => b.date.localeCompare(a.date))
   return (
     <>
-      <Card className="mb-4 flex items-center justify-between">
-        <span className="text-muted">{t('contributions.totalOneTime')}</span>
-        <span className="font-display text-2xl font-semibold text-brand">{money(thisYear.reduce((s, d) => s + d.amount, 0))}</span>
+      <Card className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span className="block text-sm text-muted">{t('contributions.totalOneTime')} · {year === 'all' ? t('contributions.allYears') : yearStr(year)}</span>
+          <span className="font-display text-2xl font-semibold text-brand">{money(shown.reduce((s, d) => s + d.amount, 0))}</span>
+          <span className="ml-2 text-sm text-muted">({t('contributions.giftCount', { n: num(shown.length) })})</span>
+        </div>
+        <Select aria-label={t('common.year')} className="w-40" value={year} onChange={(e) => setYear(e.target.value === 'all' ? 'all' : Number(e.target.value))}>
+          <option value="all">{t('contributions.allYears')}</option>
+          {years.map((y) => <option key={y} value={y}>{yearStr(y)}</option>)}
+        </Select>
       </Card>
-      {data?.length ? (
+      {shown.length ? (
         <Card className="divide-y divide-line/70 p-0">
-          {data.map((d) => (
+          {shown.map((d) => (
             <div key={d.id} className="flex items-center gap-3 px-5 py-3">
               <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-soft sm:flex text-sm font-semibold text-accent">
                 {d.anonymous ? '?' : initials(d.donorName)}

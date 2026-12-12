@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { FileText, Plus, Upload } from 'lucide-react'
+import { FileText, Pencil, Plus, Upload } from 'lucide-react'
 import type { Expense } from '../../api/types'
 import { useCommunity, useCommunityMutation, useExpenses, useFunds, useSlug } from '../../api/hooks'
 import { api, ApiError, apiUrl } from '../../api/client'
@@ -44,8 +44,19 @@ export default function Expenses() {
   const blank = { title: '', amount: '', date: today, category: 'Relief', fund: 'general', description: '', receiptName: '' }
   const [form, setForm] = useState(blank)
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const open = params.get('new') === '1'
-  const close = () => setParams({})
+  const [editing, setEditing] = useState<Expense | null>(null)
+  const open = params.get('new') === '1' || !!editing
+  const close = () => {
+    setEditing(null)
+    setForm(blank)
+    setErrors({})
+    if (params.get('new')) setParams({})
+  }
+  const startEdit = (e: Expense) => {
+    setEditing(e)
+    setForm({ title: e.title, amount: String(e.amount / 100), date: e.date, category: e.category, fund: e.fund, description: e.description ?? '', receiptName: '' })
+  }
+  const cat = (c: string) => t(`expenseCats.${c}`, { defaultValue: c })
 
   if (isLoading) return <Loading label={t('common.loading')} />
   const total = (data ?? []).reduce((s, e) => s + e.amount, 0)
@@ -53,6 +64,16 @@ export default function Expenses() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
+      if (editing) {
+        await api(`/communities/${slug}/expenses/${editing.id}`, {
+          method: 'PATCH',
+          body: { title: form.title, amount: toPoisha(form.amount), date: form.date, category: form.category, fund: form.fund, description: form.description },
+        })
+        await qc.invalidateQueries({ queryKey: [slug] })
+        close()
+        toast.show(t('common.saved'))
+        return
+      }
       const created = await add.mutateAsync({ ...form, amount: toPoisha(form.amount), receiptName: form.receiptName || undefined, createdBy: session?.name })
       if (file && created?.id) await upload(created.id, file)
       setFile(null)
@@ -77,8 +98,9 @@ export default function Expenses() {
           <div key={e.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-4">
             <div className="min-w-0 flex-1">
               <p className="font-medium">{e.title}</p>
-              <p className="text-xs text-muted">
-                {date(e.date)} · {e.createdBy} · <Badge>{e.category}</Badge>{' '}
+              {e.description && <p className="mt-0.5 line-clamp-2 whitespace-pre-line text-sm text-muted">{e.description}</p>}
+              <p className="mt-1 text-xs text-muted">
+                {date(e.date)} · {e.createdBy} · <Badge>{cat(e.category)}</Badge>{' '}
                 {community?.modules.funds && <Badge tone="brand">{funds?.find((f) => f.id === e.fund)?.name}</Badge>}
               </p>
             </div>
@@ -93,11 +115,12 @@ export default function Expenses() {
               </label>
             )}
             <span className="font-semibold tabular-nums">{money(e.amount)}</span>
+            <button type="button" onClick={() => startEdit(e)} aria-label={t('expensesPage.edit')} className="rounded-lg p-1.5 text-muted hover:bg-paper-2 hover:text-ink"><Pencil size={16} /></button>
           </div>
         ))}
       </Card>
 
-      <Modal open={open} onClose={close} title={t('expensesPage.add')}>
+      <Modal open={open} onClose={close} title={editing ? t('expensesPage.edit') : t('expensesPage.add')}>
         <form onSubmit={submit} className="space-y-4" noValidate>
           <Field label={t('common.title')} error={errors.title && t('common.error')}>
             <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
@@ -111,7 +134,7 @@ export default function Expenses() {
             </Field>
             <Field label={t('common.category')}>
               <Select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
-                {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+                {CATEGORIES.map((c) => <option key={c} value={c}>{cat(c)}</option>)}
               </Select>
             </Field>
             {community?.modules.funds && (
@@ -125,12 +148,12 @@ export default function Expenses() {
           <Field label={t('common.description')}>
             <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
           </Field>
-          <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-line p-4 text-sm text-muted hover:bg-paper">
+          {!editing && <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-line p-4 text-sm text-muted hover:bg-paper">
             <Upload size={18} />
             <span className="flex-1">{form.receiptName || t('expensesPage.file')}</span>
             <input type="file" accept="application/pdf,image/*" className="sr-only" onChange={(e) => { const f = e.target.files?.[0] ?? null; setFile(f); setForm({ ...form, receiptName: f?.name ?? '' }) }} />
-          </label>
-          <Button type="submit" size="lg" className="w-full" disabled={add.isPending}>{t('expensesPage.add')}</Button>
+          </label>}
+          <Button type="submit" size="lg" className="w-full" disabled={add.isPending}>{editing ? t('common.save') : t('expensesPage.add')}</Button>
         </form>
       </Modal>
       <Toast message={toast.message} />

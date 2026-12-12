@@ -63,6 +63,8 @@ export interface Community {
   locale: 'en' | 'bn'
   currency: 'BDT'
   monthlyDue: number // poisha
+  /** Fund that monthly dues go into (fund key). */
+  duesFund?: string
   modules: Record<ModuleKey, boolean>
   visibility: { contributions: 'public' | 'members'; finances: 'public' | 'members' }
   contact: { phones: { name: string; number: string }[]; email: string; address: string; hours: string }
@@ -185,6 +187,8 @@ export interface Fund {
 
 export interface Summary {
   year: number
+  /** Years that have money records, newest first. */
+  years?: number[]
   collected: number
   donations: number
   spent: number

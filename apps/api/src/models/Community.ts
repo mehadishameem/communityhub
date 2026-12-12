@@ -21,6 +21,8 @@ const communitySchema = new Schema(
     currency: { type: String, enum: ['BDT'], default: 'BDT' },
     /** Monthly amount for permanent members, in poisha. */
     monthlyDue: { type: Number, default: 0, min: 0 },
+    /** Fund that monthly dues go into (a fund key). Not set = the general fund. */
+    duesFund: { type: String },
     modules: { type: Object, default: () => Object.fromEntries(MODULE_KEYS.map((k) => [k, true])) },
     visibility: {
       contributions: { type: String, enum: ['public', 'members'], default: 'public' },

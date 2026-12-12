@@ -169,6 +169,16 @@ export const handlers = [
     return HttpResponse.json([...db.expenses].sort((a, b) => b.date.localeCompare(a.date)))
   }),
 
+  http.patch(`${base}/expenses/:id`, async ({ params, request }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    const e = db.expenses.find((x) => x.id === params.id)
+    if (!e) return notFound()
+    Object.assign(e, (await request.json()) as Partial<typeof e>)
+    save()
+    return HttpResponse.json(e)
+  }),
+
   http.post(`${base}/expenses`, async ({ params, request }) => {
     await wait()
     if (!guard(params.slug)) return notFound()

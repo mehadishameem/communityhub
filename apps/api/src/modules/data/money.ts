@@ -10,7 +10,7 @@ import { DAY_RE, todayBD } from '../../lib/dates.js'
 import { toClient } from '../../lib/clientJson.js'
 import { normalisePhone } from '../../lib/identity.js'
 import { Member, Due, type MemberDoc } from '../../models/Member.js'
-import { Payment, Donation, Pledge, Expense, Campaign, Receipt, type PledgeDoc, type CampaignDoc, type ReceiptDoc } from '../../models/Money.js'
+import { Payment, Donation, Pledge, Expense, Campaign, Receipt, type PledgeDoc, type CampaignDoc, type ReceiptDoc, type ExpenseDoc } from '../../models/Money.js'
 import { withActivity } from '../activity/record.js'
 import { actorName, allowed, conflict, isStaff, mustLogIn, optionalAuth, ownMemberId, publicFormLimit, visibleTo } from './access.js'
 import { checkFund } from './ledger.js'
@@ -84,7 +84,8 @@ export function moneyRouter(jwtSecret: string) {
     dueIds: z.array(id).min(1, 'Choose at least one month').max(60),
     method: method.default('cash'),
     txnRef: text(60).default(''),
-    fund: text(40).default('general'),
+    /** Left out: the community's dues fund (Settings), else the general fund. */
+    fund: text(40).optional(),
     paidAt: day.optional(),
     /** A member reporting their own payment: waits for a treasurer. */
     asMember: z.boolean().optional(),
@@ -96,7 +97,8 @@ export function moneyRouter(jwtSecret: string) {
     const treasurer = allowed(req, 'payments.record') && !body.asMember
     if (!treasurer && body.memberId !== ownMemberId(req)) throw forbidden('You can only report your own payments')
     if (needsTxn(body.method, body.txnRef)) throw badRequest('Transaction ID is required for mobile payments', { txnRef: 'required' })
-    await checkFund(communityId, body.fund)
+    const fund = body.fund ?? req.community!.duesFund ?? 'general'
+    await checkFund(communityId, fund)
     const status = treasurer ? 'approved' : 'submitted'
 
     const payment = await withActivity(req, async (session) => {
@@ -118,7 +120,7 @@ export function moneyRouter(jwtSecret: string) {
             method: body.method,
             txnRef: body.txnRef,
             status,
-            fund: body.fund,
+            fund,
             paidAt: body.paidAt ?? todayBD(),
             recordedBy: actorName(req),
           },
@@ -423,6 +425,32 @@ export function moneyRouter(jwtSecret: string) {
       }
     })
     res.status(201).json(expense.toJSON())
+  })
+
+  // Correct an expense (title, date, amount, category, fund, description). Before/after go into the activity log.
+  r.patch(`${base}/expenses/:id`, resolveCommunity, auth, permit('expenses.create'), async (req, res) => {
+    const expenseId = id.parse(req.params.id)
+    const body = expenseBody.omit({ receiptName: true }).partial().strict().parse(req.body)
+    const communityId = req.community!._id
+    if (body.fund) await checkFund(communityId, body.fund)
+    const updated = await withActivity(req, async (session) => {
+      const before = await Expense.findOne({ communityId, _id: oid(expenseId) }).session(session ?? null).lean<ExpenseDoc>()
+      if (!before) throw notFound('Expense not found')
+      const after = await Expense.findOneAndUpdate({ communityId, _id: before._id }, { $set: body }, { new: true, session, runValidators: true })
+      const fields = Object.keys(body) as (keyof typeof body)[]
+      return {
+        result: after!,
+        activity: {
+          communityId,
+          action: 'expense.updated',
+          actor: actorOf(req),
+          entity: { type: 'expense', id: before._id, label: after!.title },
+          before: Object.fromEntries(fields.map((f) => [f, (before as Record<string, unknown>)[f]])),
+          after: Object.fromEntries(fields.map((f) => [f, (after!.toObject() as Record<string, unknown>)[f]])),
+        },
+      }
+    })
+    res.json(updated.toJSON())
   })
 
   // ---------------- Receipts ----------------

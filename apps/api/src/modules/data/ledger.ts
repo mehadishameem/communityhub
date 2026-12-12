@@ -1,3 +1,4 @@
+import { todayBD } from '../../lib/dates.js'
 import type { ClientSession, Types } from 'mongoose'
 import { Fund, Payment, Donation, Expense, Pledge, type PaymentDoc, type DonationDoc, type ExpenseDoc, type PledgeDoc } from '../../models/Money.js'
 import { Member, Due, type MemberDoc, type DueDoc } from '../../models/Member.js'
@@ -80,7 +81,16 @@ export async function yearSummary(communityId: Types.ObjectId, year: number) {
   const y = String(year)
   const inYear = { $gte: `${y}-01-01`, $lte: `${y}-12-31` }
   const all = async (model: Summable, match: Record<string, unknown>) => (await sumBy(model, { communityId, ...match }, 'communityId')).get(String(communityId)) ?? 0
-  const [allCollected, allDonations, allSpent] = await Promise.all([all(Payment, { status: 'approved' }), all(Donation, { status: 'approved' }), all(Expense, {})])
+  const [allCollected, allDonations, allSpent, firstPay, firstGift, firstSpend] = await Promise.all([
+    all(Payment, { status: 'approved' }),
+    all(Donation, { status: 'approved' }),
+    all(Expense, {}),
+    Payment.findOne({ communityId }).sort({ paidAt: 1 }).select('paidAt').lean<{ paidAt?: string }>(),
+    Donation.findOne({ communityId }).sort({ date: 1 }).select('date').lean<{ date?: string }>(),
+    Expense.findOne({ communityId }).sort({ date: 1 }).select('date').lean<{ date?: string }>(),
+  ])
+  const thisYear = Number(todayBD().slice(0, 4))
+  const firstYear = Math.min(thisYear, ...[firstPay?.paidAt, firstGift?.date, firstSpend?.date].filter(Boolean).map((d) => Number(d!.slice(0, 4))))
   const [approved, gifts, expenses, dues, members, pledges] = await Promise.all([
     Payment.find({ communityId, status: 'approved', paidAt: inYear }).select('memberId amount paidAt').lean<PaymentDoc[]>(),
     Donation.find({ communityId, status: 'approved', date: inYear }).select('memberId donorName amount date').lean<DonationDoc[]>(),
@@ -107,6 +117,8 @@ export async function yearSummary(communityId: Types.ObjectId, year: number) {
   const owing = new Set(open.map((d) => String(d.memberId)))
   return {
     year,
+    /** Years that have money records, newest first (for year pickers). */
+    years: Array.from({ length: thisYear - firstYear + 1 }, (_, i) => thisYear - i),
     collected,
     donations,
     spent,
