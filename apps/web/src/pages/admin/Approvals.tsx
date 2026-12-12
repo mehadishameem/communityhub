@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { useMethodLabel } from '../../components/MethodSelect'
 import { Check, X } from 'lucide-react'
 import { useDonationAction, useDonations, useDues, useMembers, usePaymentAction, usePayments } from '../../api/hooks'
 import { useToast } from '../../lib/useToast'
@@ -7,6 +8,7 @@ import { date, money, monthName } from '../../lib/format'
 
 export default function Approvals() {
   const { t } = useTranslation()
+  const methodLabel = useMethodLabel()
   const pending = usePayments({ status: 'submitted' })
   const { data: members } = useMembers()
   const { data: dues } = useDues({})
@@ -30,7 +32,7 @@ export default function Approvals() {
                 <p className="font-semibold">{t('approvals.from', { name: d.donorName })}</p>
                 <p className="text-sm text-muted">{date(d.date)}{d.phone ? ` · ${d.phone}` : ''}</p>
                 <p className="mt-1 text-sm">
-                  <span className="uppercase text-muted">{d.method}</span> · {t('approvals.txn')}{' '}
+                  <span className="text-muted">{methodLabel(d.method)}</span> · {t('approvals.txn')}{' '}
                   <code className="rounded bg-paper-2 px-1.5 py-0.5">{d.txnRef || '—'}</code>
                 </p>
               </div>
@@ -61,7 +63,7 @@ export default function Approvals() {
                   <p className="font-semibold">{m?.name}</p>
                   <p className="text-sm text-muted">{months} · {date(p.paidAt)}</p>
                   <p className="mt-1 text-sm">
-                    <span className="uppercase text-muted">{p.method}</span> · {t('approvals.txn')}{' '}
+                    <span className="text-muted">{methodLabel(p.method)}</span> · {t('approvals.txn')}{' '}
                     <code className="rounded bg-paper-2 px-1.5 py-0.5">{p.txnRef || '—'}</code>
                   </p>
                 </div>

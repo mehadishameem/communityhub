@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { METHODS, normMethod } from '../../components/MethodSelect'
 import { useTranslation } from 'react-i18next'
 import { Plus, Trash2 } from 'lucide-react'
 import type { Community, PaymentMethod } from '../../api/types'
@@ -110,8 +111,8 @@ export default function Settings() {
         <div className="space-y-3">
           {form.paymentMethods.map((m, i) => (
             <div key={m.id} className="grid grid-cols-[7rem_1fr_auto] gap-2 sm:grid-cols-[8rem_1fr_1fr_auto]">
-              <Select aria-label={t('common.method')} value={m.type} onChange={(e) => setMethod(i, { type: e.target.value as PaymentMethod['type'] })}>
-                <option value="bkash">bKash</option><option value="nagad">Nagad</option><option value="bank">Bank</option><option value="cash">Cash</option>
+              <Select aria-label={t('common.method')} value={normMethod(m.type)} onChange={(e) => setMethod(i, { type: e.target.value as PaymentMethod['type'] })}>
+                {METHODS.map((x) => <option key={x} value={x}>{t(`methods.${x}`)}</option>)}
               </Select>
               <Input aria-label="Label" className="hidden sm:block" value={m.label} onChange={(e) => setMethod(i, { label: e.target.value })} />
               <Input aria-label="Account" value={m.account} onChange={(e) => setMethod(i, { account: e.target.value })} />
@@ -120,7 +121,7 @@ export default function Settings() {
               </Button>
             </div>
           ))}
-          <Button type="button" variant="secondary" size="sm" onClick={() => set('paymentMethods', [...form.paymentMethods, { id: `pm-${Date.now()}`, type: 'bkash', label: 'bKash', account: '' }])}>
+          <Button type="button" variant="secondary" size="sm" onClick={() => set('paymentMethods', [...form.paymentMethods, { id: `pm-${Date.now()}`, type: 'mobile', label: 'bKash', account: '' }])}>
             <Plus size={14} /> {t('common.add')}
           </Button>
         </div>

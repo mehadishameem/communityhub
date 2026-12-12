@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
+import { MethodSelect, normMethod, useMethodLabel } from './MethodSelect'
 import { useTranslation } from 'react-i18next'
-import type { Due, Member, Payment, PaymentMethod } from '../api/types'
+import type { Due, Member, Payment, PayMethod } from '../api/types'
 import { useCommunity, useCommunityRequest, useDues, useFunds, usePayments } from '../api/hooks'
 import { ApiError } from '../api/client'
 import { Badge, Button, Field, Input, Loading, Modal, Select } from './ui'
@@ -27,6 +28,7 @@ export function MemberLedger({ member, onClose, onPay, onToast }: { member: Memb
   const dues = useDues({ memberId: member.id })
   const payments = usePayments({ memberId: member.id })
   const [panel, setPanel] = useState<Panel>(null)
+  const methodLabel = useMethodLabel()
 
   const all = useMemo(() => [...(dues.data ?? [])].sort((a, b) => ym(a) - ym(b)), [dues.data])
   const years = useMemo(() => [...new Set(all.map((d) => d.year))].sort((a, b) => b - a), [all])
@@ -111,7 +113,7 @@ export function MemberLedger({ member, onClose, onPay, onToast }: { member: Memb
                       <div className="min-w-0 flex-1">
                         <p className={cn('font-medium tabular-nums', p.status === 'reversed' || p.status === 'rejected' ? 'text-muted line-through' : '')}>{money(p.amount)}</p>
                         <p className="text-xs text-muted">
-                          {date(p.paidAt)} · {p.method}{p.txnRef && ` · ${p.txnRef}`}
+                          {date(p.paidAt)} · {methodLabel(p.method)}{p.txnRef && ` · ${p.txnRef}`}
                         </p>
                         <p className="text-xs text-muted">{t('ledger.monthsOf', { months: p.dueIds.map((id) => byId.get(id)).filter(Boolean).map((d) => label(d!)).join(', ') || '—' })}</p>
                         {p.status === 'reversed' && <p className="text-xs text-accent">{t('ledger.reversedBy', { reason: p.reverseReason ?? '' })}</p>}
@@ -144,14 +146,6 @@ export function MemberLedger({ member, onClose, onPay, onToast }: { member: Memb
       )}
     </Modal>
   )
-}
-
-/** One option per kind of payment (the community's own labels), always including the current one. */
-export const methodOptions = (list: PaymentMethod[], current: PaymentMethod['type']) => {
-  const seen = new Map<string, string>()
-  for (const m of list) if (!seen.has(m.type)) seen.set(m.type, m.label)
-  if (!seen.has(current)) seen.set(current, current)
-  return [...seen.entries()] as [PaymentMethod['type'], string][]
 }
 
 const errorText = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback)
@@ -201,10 +195,9 @@ export function ReverseForm({ path, help, onDone, onCancel }: { path: string; he
 
 function PaymentEdit({ payment, onDone, onCancel }: { payment: Payment; onDone: (m: string) => void; onCancel: () => void }) {
   const { t } = useTranslation()
-  const { data: community } = useCommunity()
   const { data: funds } = useFunds()
   const req = useCommunityRequest()
-  const [form, setForm] = useState({ method: payment.method, txnRef: payment.txnRef ?? '', paidAt: payment.paidAt, fund: payment.fund, reason: '' })
+  const [form, setForm] = useState({ method: normMethod(payment.method) as PayMethod, txnRef: payment.txnRef ?? '', paidAt: payment.paidAt, fund: payment.fund, reason: '' })
   const [error, setError] = useState<string | null>(null)
   return (
     <form
@@ -222,11 +215,7 @@ function PaymentEdit({ payment, onDone, onCancel }: { payment: Payment; onDone: 
       <Box>
         <p className="text-xs text-muted">{t('ledger.editHelp')}</p>
         <div className="grid grid-cols-2 gap-3">
-          <Field label={t('common.method')}>
-            <Select value={form.method} onChange={(e) => setForm({ ...form, method: e.target.value as PaymentMethod['type'] })}>
-              {methodOptions(community?.paymentMethods ?? [], payment.method).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-            </Select>
-          </Field>
+          <MethodSelect value={form.method} onChange={(m) => setForm({ ...form, method: m })} />
           <Field label={t('donate.txn')}><Input value={form.txnRef} onChange={(e) => setForm({ ...form, txnRef: e.target.value })} /></Field>
           <Field label={t('common.date')}><Input type="date" required max={today()} value={form.paidAt} onChange={(e) => setForm({ ...form, paidAt: e.target.value })} /></Field>
           <Field label={t('common.fund')}>
@@ -307,7 +296,7 @@ function AdvanceForm({ member, onDone, onCancel }: { member: Member; onDone: (m:
   const { data: community } = useCommunity()
   const req = useCommunityRequest()
   const [months, setMonths] = useState(3)
-  const [method, setMethod] = useState<PaymentMethod['type']>('cash')
+  const [method, setMethod] = useState<PayMethod>('cash')
   const [txnRef, setTxnRef] = useState('')
   const [error, setError] = useState<string | null>(null)
   const each = community?.monthlyDue ?? 0
@@ -332,11 +321,7 @@ function AdvanceForm({ member, onDone, onCancel }: { member: Member; onDone: (m:
               {[1, 2, 3, 4, 5, 6, 9, 12].map((n) => <option key={n} value={n}>{t('ledger.months', { count: n })}</option>)}
             </Select>
           </Field>
-          <Field label={t('common.method')}>
-            <Select value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod['type'])}>
-              {community?.paymentMethods.map((m) => <option key={m.id} value={m.type}>{m.label}</option>)}
-            </Select>
-          </Field>
+          <MethodSelect value={method} onChange={setMethod} />
         </div>
         {method !== 'cash' && <Field label={t('donate.txn')}><Input value={txnRef} onChange={(e) => setTxnRef(e.target.value)} /></Field>}
         <div className="flex items-center justify-between text-sm">

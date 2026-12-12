@@ -2,7 +2,8 @@ import { Schema, model, type InferSchemaType, type Types } from 'mongoose'
 import { tenantPlugin } from '../lib/tenantPlugin.js'
 import { clientJsonPlugin } from '../lib/clientJson.js'
 
-const METHODS = ['bkash', 'nagad', 'bank', 'cash'] as const
+/** cash, mobile banking, bank. bkash and nagad are older records, shown as mobile banking. */
+const METHODS = ['cash', 'mobile', 'bank', 'bkash', 'nagad'] as const
 const cid = { type: Schema.Types.ObjectId, required: true, index: true, immutable: true }
 /** Amounts are whole poisha. */
 const money = { type: Number, required: true, min: 1, validate: Number.isInteger }

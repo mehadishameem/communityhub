@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { useMethodLabel } from '../../components/MethodSelect'
 import { useTranslation } from 'react-i18next'
 import { CreditCard, Gift, Megaphone, Receipt, UserPlus } from 'lucide-react'
 import { useState } from 'react'
@@ -16,6 +17,7 @@ export default function Dashboard() {
   const { data: community } = useCommunity()
   const { data: s } = useSummary(CURRENT_YEAR)
   const years = useYears()
+  const methodLabel = useMethodLabel()
   const [chartYear, setChartYear] = useState(CURRENT_YEAR)
   const chart = useSummary(chartYear)
   const pending = usePayments({ status: 'submitted' })
@@ -82,7 +84,7 @@ export default function Dashboard() {
               <ul className="space-y-3">
                 {pending.data.map((p) => (
                   <li key={p.id} className="flex justify-between text-sm">
-                    <span>{name(p.memberId)}<span className="block text-xs text-muted">{date(p.paidAt)} · {p.method}</span></span>
+                    <span>{name(p.memberId)}<span className="block text-xs text-muted">{date(p.paidAt)} · {methodLabel(p.method)}</span></span>
                     <span className="font-semibold tabular-nums">{money(p.amount)}</span>
                   </li>
                 ))}

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { MethodSelect } from '../../components/MethodSelect'
 import { useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Banknote, Check, Copy, Smartphone, Wallet } from 'lucide-react'
@@ -11,7 +12,7 @@ import { useCampaigns, useCommunity, useCommunityMutation } from '../../api/hook
 import { Button, Card, Field, Input, SectionTitle, Select } from '../../components/ui'
 import { toPoisha } from '../../lib/format'
 
-const icons = { bkash: Smartphone, nagad: Smartphone, bank: Banknote, cash: Wallet }
+const icons = { mobile: Smartphone, bkash: Smartphone, nagad: Smartphone, bank: Banknote, cash: Wallet }
 
 function MethodCard({ m }: { m: PaymentMethod }) {
   const { t } = useTranslation()
@@ -86,7 +87,7 @@ export default function Donate() {
   const [later, setLater] = useState(false)
   const [phone, setPhone] = useState('')
   const [dueDate, setDueDate] = useState('')
-  const [form, setForm] = useState({ donorName: '', amount: '', campaignId: params.get('campaign') ?? '', fund: 'general', method: 'bkash', txnRef: '', anonymous: false })
+  const [form, setForm] = useState({ donorName: '', amount: '', campaignId: params.get('campaign') ?? '', fund: 'general', method: 'mobile', txnRef: '', anonymous: false })
   const [done, setDone] = useState(false)
 
   const submit = async (e: React.FormEvent) => {
@@ -163,11 +164,7 @@ export default function Donate() {
                 </div>
               ) : (
               <div className="grid grid-cols-2 gap-3">
-                <Field label={t('common.method')}>
-                  <Select value={form.method} onChange={(e) => setForm({ ...form, method: e.target.value })}>
-                    {community?.paymentMethods.map((m) => <option key={m.id} value={m.type}>{m.label}</option>)}
-                  </Select>
-                </Field>
+                <MethodSelect value={form.method} onChange={(m) => setForm({ ...form, method: m })} />
                 <Field label={t('donate.txn')}>
                   <Input value={form.txnRef} onChange={(e) => setForm({ ...form, txnRef: e.target.value })} />
                 </Field>

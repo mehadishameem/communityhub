@@ -44,7 +44,7 @@ export const settingsBody = z
       hours: text(120),
     }),
     paymentMethods: z
-      .array(z.object({ id: text(40).min(1), type: z.enum(['bkash', 'nagad', 'bank', 'cash']), label: text(80).min(1), account: text(80), note: text(200).optional() }))
+      .array(z.object({ id: text(40).min(1), type: z.enum(['mobile', 'bkash', 'nagad', 'bank', 'cash']), label: text(80).min(1), account: text(80), note: text(200).optional() }))
       .max(10),
     content: z.object({
       headline: L(200),

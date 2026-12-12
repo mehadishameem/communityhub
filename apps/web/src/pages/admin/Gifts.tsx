@@ -1,11 +1,12 @@
 import { useState } from 'react'
+import { MethodSelect, normMethod, useMethodLabel } from '../../components/MethodSelect'
 import { useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Plus } from 'lucide-react'
-import type { Donation, PaymentMethod, Pledge } from '../../api/types'
+import type { Donation, PayMethod, Pledge } from '../../api/types'
 import { PurposeSelect } from '../../components/PurposeSelect'
-import { useCampaigns, useCommunity, useCommunityMutation, useCommunityRequest, useDonations, useFunds, useMembers, usePledges } from '../../api/hooks'
-import { ReverseForm, methodOptions } from '../../components/MemberLedger'
+import { useCampaigns, useCommunityMutation, useCommunityRequest, useDonations, useFunds, useMembers, usePledges } from '../../api/hooks'
+import { ReverseForm } from '../../components/MemberLedger'
 import { PledgeList } from '../../components/PledgeList'
 import { ApiError } from '../../api/client'
 import { useToast } from '../../lib/useToast'
@@ -17,10 +18,10 @@ import { date, money, toPoisha } from '../../lib/format'
 export default function Gifts() {
   const { t } = useTranslation()
   const [params, setParams] = useSearchParams()
-  const { data: community } = useCommunity()
   const { data: everything, isLoading } = useDonations({ all: true })
   // Confirmed gifts, plus reversed ones (struck through, with the reason). Ones still waiting are on the Verify page.
   const data = everything?.filter((d) => !d.status || d.status === 'approved' || d.status === 'reversed')
+  const methodLabel = useMethodLabel()
   const [fixing, setFixing] = useState<{ gift: Donation; mode: 'edit' | 'reverse' } | null>(null)
   const { data: members } = useMembers()
   const { data: campaigns } = useCampaigns()
@@ -31,7 +32,7 @@ export default function Gifts() {
   const pendingCount = pledges?.filter((p) => p.status === 'pending' || p.status === 'partial').length ?? 0
   const toast = useToast()
   const today = new Date().toISOString().slice(0, 10)
-  const blank = { kind: 'gift' as 'gift' | 'pledge', dueDate: '', from: 'member' as 'member' | 'other', memberId: '', donorName: '', phone: '', amount: '', method: 'cash' as PaymentMethod['type'], txnRef: '', fund: 'general', campaignId: '', date: today, note: '' }
+  const blank = { kind: 'gift' as 'gift' | 'pledge', dueDate: '', from: 'member' as 'member' | 'other', memberId: '', donorName: '', phone: '', amount: '', method: 'cash' as PayMethod, txnRef: '', fund: 'general', campaignId: '', date: today, note: '' }
   const [form, setForm] = useState(() => ({ ...blank, kind: (params.get('view') === 'pledges' ? 'pledge' : 'gift') as 'gift' | 'pledge' }))
   const [error, setError] = useState<string | null>(null)
   const open = params.get('new') === '1'
@@ -114,7 +115,7 @@ export default function Gifts() {
             <div className="min-w-0 flex-1">
               <p className="font-medium">{d.anonymous ? t('common.anonymous') : d.donorName}</p>
               <p className="text-xs text-muted">
-                {date(d.date)} · {d.method}{d.txnRef && ` · ${d.txnRef}`}
+                {date(d.date)} · {methodLabel(d.method)}{d.txnRef && ` · ${d.txnRef}`}
                 {d.campaignId && ` · ${campaigns?.find((c) => c.id === d.campaignId)?.title ?? ''}`}
               </p>
               {d.note && <p className="text-xs text-muted">{d.note}</p>}
@@ -162,11 +163,7 @@ export default function Gifts() {
             ) : (
               <Field label={t('common.date')}><Input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></Field>
             )}
-            {form.kind === 'gift' && <Field label={t('common.method')}>
-              <Select value={form.method} onChange={(e) => setForm({ ...form, method: e.target.value as PaymentMethod['type'] })}>
-                {community?.paymentMethods.map((m) => <option key={m.id} value={m.type}>{m.label}</option>)}
-              </Select>
-            </Field>}
+            {form.kind === 'gift' && <MethodSelect value={form.method} onChange={(m) => setForm({ ...form, method: m })} />}
             {form.kind === 'gift' && <Field label={`${t('donate.txn')} (${t('common.optional')})`}><Input value={form.txnRef} onChange={(e) => setForm({ ...form, txnRef: e.target.value })} /></Field>}
             <div className="col-span-2"><PurposeSelect value={form} onChange={(p) => setForm({ ...form, ...p })} /></div>
           </div>
@@ -192,7 +189,6 @@ export default function Gifts() {
 /** Fix a gift's details. The old and new values are kept in the activity log. */
 function GiftEdit({ gift, onDone, onCancel }: { gift: Donation; onDone: (m: string) => void; onCancel: () => void }) {
   const { t } = useTranslation()
-  const { data: community } = useCommunity()
   const { data: funds } = useFunds()
   const req = useCommunityRequest()
   const [form, setForm] = useState({
@@ -200,7 +196,7 @@ function GiftEdit({ gift, onDone, onCancel }: { gift: Donation; onDone: (m: stri
     anonymous: gift.anonymous,
     amount: String(gift.amount / 100),
     date: gift.date,
-    method: gift.method,
+    method: normMethod(gift.method) as PayMethod,
     txnRef: gift.txnRef ?? '',
     fund: gift.fund,
     note: gift.note ?? '',
@@ -238,11 +234,7 @@ function GiftEdit({ gift, onDone, onCancel }: { gift: Donation; onDone: (m: stri
       <div className="grid grid-cols-2 gap-3">
         <Field label={`${t('common.amount')} (৳)`}><Input required type="number" min={1} inputMode="numeric" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></Field>
         <Field label={t('common.date')}><Input type="date" required value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></Field>
-        <Field label={t('common.method')}>
-          <Select value={form.method} onChange={(e) => setForm({ ...form, method: e.target.value as PaymentMethod['type'] })}>
-            {methodOptions(community?.paymentMethods ?? [], gift.method).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </Select>
-        </Field>
+        <MethodSelect value={form.method} onChange={(m) => setForm({ ...form, method: m })} />
         <Field label={t('donate.txn')}><Input value={form.txnRef} onChange={(e) => setForm({ ...form, txnRef: e.target.value })} /></Field>
         {!gift.campaignId && (
           <div className="col-span-2">

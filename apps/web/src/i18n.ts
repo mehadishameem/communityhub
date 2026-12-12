@@ -139,9 +139,10 @@ const en = {
   },
   duesPage: {
     title: 'Monthly dues', subtitle: 'Permanent members only. Tap a red box to record a payment, or a name to see every year and fix mistakes.',
-    record: 'Record dues for {{name}}', total: 'Total', txnHelp: 'Needed for bKash, Nagad and bank',
-    recorded: 'Payment recorded',
+    record: 'Record dues for {{name}}', total: 'Total', txnHelp: 'Needed for mobile banking, so the treasurer can check it. Add the service too, e.g. bKash 8N7A6K2L9Q',
+    recorded: 'Payment recorded', txnOptional: 'Transaction ID and which service, e.g. bKash 8N7A6K2L9Q (optional)',
   },
+  methods: { cash: 'Cash', mobile: 'Mobile banking', bank: 'Bank' },
   ledger: {
     open: 'Open {{name}}', owesAll: 'Owes in all', allClear: 'Nothing owed', months: '{{count}} months', arrears: 'Earlier years still owed',
     arrearsShort: 'from earlier years', payments: 'Payments', advance: 'Pay in advance', advanceMonths: 'How many months ahead',
@@ -364,9 +365,10 @@ const bn: Dict = {
   },
   duesPage: {
     title: 'মাসিক চাঁদা', subtitle: 'শুধু স্থায়ী সদস্যদের জন্য। চাঁদা জমা নিতে লাল ঘরে চাপ দিন; সব বছরের হিসাব দেখতে বা ভুল ঠিক করতে নামে চাপ দিন।',
-    record: '{{name}} এর চাঁদা জমা', total: 'মোট', txnHelp: 'বিকাশ, নগদ ও ব্যাংকের জন্য দরকার',
-    recorded: 'চাঁদা জমা হয়েছে',
+    record: '{{name}} এর চাঁদা জমা', total: 'মোট', txnHelp: 'মোবাইল ব্যাংকিংয়ে দরকার, যাতে কোষাধ্যক্ষ মিলিয়ে দেখতে পারেন। সার্ভিসের নামও লিখুন, যেমন বিকাশ 8N7A6K2L9Q',
+    recorded: 'চাঁদা জমা হয়েছে', txnOptional: 'ট্রানজেকশন আইডি ও কোন সার্ভিস, যেমন বিকাশ 8N7A6K2L9Q (ঐচ্ছিক)',
   },
+  methods: { cash: 'নগদ', mobile: 'মোবাইল ব্যাংকিং', bank: 'ব্যাংক' },
   ledger: {
     open: '{{name}} এর হিসাব খুলুন', owesAll: 'মোট বাকি', allClear: 'কোনো বাকি নেই', months: '{{count}} মাস', arrears: 'আগের বছরের বাকি',
     arrearsShort: 'আগের বছরের', payments: 'জমার তালিকা', advance: 'অগ্রিম জমা', advanceMonths: 'কত মাসের অগ্রিম',

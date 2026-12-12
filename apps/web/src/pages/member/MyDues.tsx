@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useMethodLabel } from '../../components/MethodSelect'
 import { useTranslation } from 'react-i18next'
 import { CheckCircle2, Download } from 'lucide-react'
 import { useDues, useMembers, usePayments } from '../../api/hooks'
@@ -20,6 +21,7 @@ export default function MyDues() {
   const payments = usePayments({ memberId })
   const [open, setOpen] = useState(false)
   const [year, setYear] = useState<number | null>(null)
+  const methodLabel = useMethodLabel()
   const toast = useToast()
 
   if (dues.isLoading || !member) return <Loading label={t('common.loading')} />
@@ -96,7 +98,7 @@ export default function MyDues() {
             <div key={p.id} className="flex items-center gap-3 px-5 py-3">
               <div className="flex-1">
                 <p className={`font-medium tabular-nums ${p.status === 'reversed' || p.status === 'rejected' ? 'text-muted line-through' : ''}`}>{money(p.amount)}</p>
-                <p className="text-xs text-muted">{date(p.paidAt)} · {p.method}{p.txnRef && ` · ${p.txnRef}`}</p>
+                <p className="text-xs text-muted">{date(p.paidAt)} · {methodLabel(p.method)}{p.txnRef && ` · ${p.txnRef}`}</p>
                 {p.status === 'reversed' && p.reverseReason && <p className="text-xs text-accent">{t('ledger.reversedBy', { reason: p.reverseReason })}</p>}
               </div>
               <Badge tone={p.status === 'approved' ? 'green' : p.status === 'submitted' ? 'amber' : p.status === 'reversed' ? 'slate' : 'red'}>{t(`common.${p.status}`)}</Badge>

@@ -126,7 +126,7 @@ export const handlers = [
     const body = (await request.json()) as Partial<Payment> & { asMember?: boolean }
     if (!body.memberId) return bad('Member is required', { memberId: 'required' })
     if (!body.dueIds?.length) return bad('Choose at least one month', { dueIds: 'required' })
-    if ((body.method === 'bkash' || body.method === 'nagad') && !body.txnRef?.trim())
+    if (body.asMember && body.method && body.method !== 'cash' && body.method !== 'bank' && !body.txnRef?.trim())
       return bad('Transaction ID is required for mobile payments', { txnRef: 'required' })
     const dues = db.dues.filter((d) => body.dueIds!.includes(d.id) && d.status === 'due')
     if (!dues.length) return bad('Those months are already paid')
@@ -183,7 +183,6 @@ export const handlers = [
     if (payment.status === 'reversed' || payment.status === 'rejected') return bad('A rejected or reversed payment cannot be changed')
     const body = (await request.json()) as Partial<Payment>
     const next = { ...payment, ...Object.fromEntries(Object.entries(body).filter(([k, v]) => v !== undefined && ['method', 'txnRef', 'paidAt', 'fund'].includes(k))) }
-    if ((next.method === 'bkash' || next.method === 'nagad') && !next.txnRef?.trim()) return bad('Transaction ID is required for mobile payments', { txnRef: 'required' })
     Object.assign(payment, next)
     save()
     return HttpResponse.json(payment)
@@ -301,7 +300,7 @@ export const handlers = [
       amount: body.amount,
       campaignId: body.campaignId || undefined,
       fund: body.fund ?? 'general',
-      method: body.method ?? 'bkash',
+      method: body.method ?? 'mobile',
       date: body.date ?? new Date().toISOString().slice(0, 10),
       anonymous: !!body.anonymous,
     }

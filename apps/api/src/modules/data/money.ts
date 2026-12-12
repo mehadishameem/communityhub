@@ -20,7 +20,8 @@ const oid = (v: string) => new Types.ObjectId(v)
 /** Whole poisha, up to 10 crore taka. */
 const amount = z.number().int('Amount must be whole poisha').positive('Amount is required').max(10_000_000_000)
 const day = z.string().regex(DAY_RE, 'Use a date like 2026-12-31')
-const method = z.enum(['bkash', 'nagad', 'bank', 'cash'])
+/** Cash, mobile banking (bKash, Nagad, Rocket...) or bank. Older names are still accepted. */
+const method = z.enum(['cash', 'mobile', 'bank', 'bkash', 'nagad']).transform((m) => (m === 'bkash' || m === 'nagad' ? 'mobile' : m))
 const text = (max: number) => z.string().trim().max(max)
 const optionalId = z.union([id, z.literal('')]).optional().transform((v) => v || undefined)
 const phone = text(20).optional().transform((v, ctx) => {
@@ -48,7 +49,8 @@ async function adjustPledge(communityId: Types.ObjectId, pledgeId: Types.ObjectI
   if (!done.modifiedCount && delta !== 0) throw conflict('This promise changed just now. Please try again.')
 }
 
-const needsTxn = (m: string | undefined, txnRef: string | undefined) => (m === 'bkash' || m === 'nagad') && !txnRef?.trim()
+/** Someone reporting their own mobile payment must give the transaction ID, so a treasurer can check it. */
+const needsTxn = (m: string | undefined, txnRef: string | undefined) => (m === 'mobile' || m === 'bkash' || m === 'nagad') && !txnRef?.trim()
 
 /** An open appeal, or a clear error. Its fund decides where the money goes. */
 async function openCampaign(communityId: Types.ObjectId, campaignId: string | undefined) {
@@ -113,7 +115,7 @@ export function moneyRouter(jwtSecret: string) {
     const communityId = req.community!._id
     const treasurer = allowed(req, 'payments.record') && !body.asMember
     if (!treasurer && body.memberId !== ownMemberId(req)) throw forbidden('You can only report your own payments')
-    if (needsTxn(body.method, body.txnRef)) throw badRequest('Transaction ID is required for mobile payments', { txnRef: 'required' })
+    if (!treasurer && needsTxn(body.method, body.txnRef)) throw badRequest('Transaction ID is required for mobile payments', { txnRef: 'required' })
     const fund = body.fund ?? req.community!.duesFund ?? 'general'
     await checkFund(communityId, fund)
     const status = treasurer ? 'approved' : 'submitted'
@@ -224,7 +226,6 @@ export function moneyRouter(jwtSecret: string) {
       if (!before) throw notFound('Payment not found')
       if (before.status === 'rejected' || before.status === 'reversed') throw badRequest('A rejected or reversed payment cannot be changed')
       const set = Object.fromEntries(Object.entries(body).filter(([, v]) => v !== undefined))
-      if (needsTxn(set.method ?? before.method, set.txnRef ?? before.txnRef)) throw badRequest('Transaction ID is required for mobile payments', { txnRef: 'required' })
       if (!Object.keys(set).length) throw badRequest('Nothing to change')
       const after = await Payment.findOneAndUpdate({ communityId, _id: before._id, status: before.status }, { $set: set }, { new: true, session, runValidators: true })
       if (!after) throw conflict('Someone else changed this payment just now')
@@ -300,7 +301,6 @@ export function moneyRouter(jwtSecret: string) {
     const communityId = community._id
     const monthlyDue = community.monthlyDue ?? 0
     if (monthlyDue <= 0) throw badRequest('Set a monthly amount in Settings first')
-    if (needsTxn(body.method, body.txnRef)) throw badRequest('Transaction ID is required for mobile payments', { txnRef: 'required' })
     const fund = body.fund ?? community.duesFund ?? 'general'
     await checkFund(communityId, fund)
     await ensureCurrentDues(community)
@@ -377,7 +377,7 @@ export function moneyRouter(jwtSecret: string) {
     amount,
     campaignId: optionalId,
     fund: text(40).default('general'),
-    method: method.default('bkash'),
+    method: method.default('mobile'),
     date: day.optional(),
     anonymous: z.boolean().optional(),
   })

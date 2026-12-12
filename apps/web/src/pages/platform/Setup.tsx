@@ -74,7 +74,7 @@ function SetupWizard() {
       modules: form.modules,
       monthlyDue: Math.round(Number(form.monthlyDue) * 100),
       paymentMethods: [
-        ...(form.bkash ? [{ id: 'pm1', type: 'bkash' as const, label: 'bKash', account: form.bkash }] : []),
+        ...(form.bkash ? [{ id: 'pm1', type: 'mobile' as const, label: 'bKash', account: form.bkash }] : []),
         ...(form.bankAccount ? [{ id: 'pm2', type: 'bank' as const, label: form.bankName || 'Bank', account: form.bankAccount }] : []),
         { id: 'pm3', type: 'cash' as const, label: 'Cash', account: 'Pay the treasurer in person' },
       ],

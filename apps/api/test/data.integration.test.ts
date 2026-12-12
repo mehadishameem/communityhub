@@ -204,10 +204,11 @@ describe.skipIf(!uri)('community data APIs (real database)', () => {
 
     // Fixing details keeps the payment; changing to bKash needs the transaction ID.
     expect((await as(memberToken).patch(`/payments/${pay.body.id}`, { paidAt: '2026-01-06' })).status).toBe(403)
-    expect((await as(treasurer).patch(`/payments/${pay.body.id}`, { method: 'bkash' })).status).toBe(400)
+    // Older names map to mobile banking; a treasurer's entry doesn't need the transaction ID.
+    expect((await as(treasurer).patch(`/payments/${pay.body.id}`, { method: 'bkash' })).body.method).toBe('mobile')
     expect((await as(treasurer).patch(`/payments/${pay.body.id}`, { memberId: String(rahim) })).status).toBe(400)
     const fixed = await as(treasurer).patch(`/payments/${pay.body.id}`, { method: 'bkash', txnRef: 'BK9', paidAt: '2026-01-06', reason: 'wrong date' })
-    expect(fixed.body).toMatchObject({ method: 'bkash', txnRef: 'BK9', paidAt: '2026-01-06', amount: 50000 })
+    expect(fixed.body).toMatchObject({ method: 'mobile', txnRef: 'BK9', paidAt: '2026-01-06', amount: 50000 })
     expect((await Activity.findOne({ communityId: gunaighor, action: 'payment.updated' }).lean())!.reason).toBe('wrong date')
 
     // Reversing needs a reason; the month is owed again and the money leaves the totals.

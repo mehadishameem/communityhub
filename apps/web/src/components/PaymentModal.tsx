@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
+import { MethodSelect } from './MethodSelect'
 import { useTranslation } from 'react-i18next'
-import type { Due, Member, Payment, PaymentMethod } from '../api/types'
-import { useCommunity, useCommunityMutation } from '../api/hooks'
+import type { Due, Member, PayMethod, Payment } from '../api/types'
+import { useCommunityMutation } from '../api/hooks'
 import { ApiError } from '../api/client'
-import { Button, Field, Input, Modal, Select } from './ui'
+import { Button, Field, Input, Modal } from './ui'
 import { money, monthName, yearStr } from '../lib/format'
 import { cn } from '../lib/cn'
 import { CURRENT_YEAR } from '../mocks/data'
@@ -21,10 +22,9 @@ interface Props {
 
 export function PaymentModal({ open, onClose, onDone, member, dues, preselect, asMember, recordedBy }: Props) {
   const { t } = useTranslation()
-  const { data: community } = useCommunity()
   const mutation = useCommunityMutation<Partial<Payment> & { asMember?: boolean }>('/payments')
   const [selected, setSelected] = useState<string[]>([])
-  const [method, setMethod] = useState<PaymentMethod['type']>(asMember ? 'bkash' : 'cash')
+  const [method, setMethod] = useState<PayMethod>(asMember ? 'mobile' : 'cash')
   const [txnRef, setTxnRef] = useState('')
   const [error, setError] = useState<string | null>(null)
 
@@ -76,14 +76,10 @@ export function PaymentModal({ open, onClose, onDone, member, dues, preselect, a
           </div>
         </div>
         <div>
-          <Field label={t('common.method')}>
-            <Select value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod['type'])}>
-              {community?.paymentMethods.map((m) => <option key={m.id} value={m.type}>{m.label}</option>)}
-            </Select>
-          </Field>
+          <MethodSelect value={method} onChange={setMethod} />
         </div>
-        {(method === 'bkash' || method === 'nagad' || method === 'bank') && (
-          <Field label={t('donate.txn')} hint={t('duesPage.txnHelp')}>
+        {method !== 'cash' && (
+          <Field label={t('donate.txn')} hint={asMember ? t('duesPage.txnHelp') : t('duesPage.txnOptional')}>
             <Input value={txnRef} onChange={(e) => setTxnRef(e.target.value)} placeholder="8N7A6K2L9Q" />
           </Field>
         )}

@@ -1,11 +1,12 @@
 import { useState } from 'react'
+import { MethodSelect } from './MethodSelect'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CalendarClock } from 'lucide-react'
-import type { Donation, PaymentMethod, Pledge } from '../api/types'
-import { useCampaigns, useCommunity, usePledges, useSlug } from '../api/hooks'
+import type { Donation, PayMethod, Pledge } from '../api/types'
+import { useCampaigns, usePledges, useSlug } from '../api/hooks'
 import { api, ApiError } from '../api/client'
-import { Badge, Button, Card, Empty, Field, Input, Loading, Modal, Progress, Select } from './ui'
+import { Badge, Button, Card, Empty, Field, Input, Loading, Modal, Progress } from './ui'
 import { date, money, pct, toPoisha } from '../lib/format'
 import { TODAY } from '../mocks/data'
 
@@ -16,11 +17,10 @@ export function PledgeList({ manage = false, onToast }: { manage?: boolean; onTo
   const { t } = useTranslation()
   const slug = useSlug()
   const qc = useQueryClient()
-  const { data: community } = useCommunity()
   const { data, isLoading } = usePledges()
   const { data: campaigns } = useCampaigns()
   const [target, setTarget] = useState<Pledge | null>(null)
-  const [form, setForm] = useState({ amount: '', method: 'cash' as PaymentMethod['type'], txnRef: '' })
+  const [form, setForm] = useState({ amount: '', method: 'cash' as PayMethod, txnRef: '' })
   const [error, setError] = useState<string | null>(null)
 
   const done = () => qc.invalidateQueries({ queryKey: [slug] })
@@ -115,11 +115,7 @@ export function PledgeList({ manage = false, onToast }: { manage?: boolean; onTo
               <Input required type="number" min={1} inputMode="numeric" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
             </Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label={t('common.method')}>
-                <Select value={form.method} onChange={(e) => setForm({ ...form, method: e.target.value as PaymentMethod['type'] })}>
-                  {community?.paymentMethods.map((m) => <option key={m.id} value={m.type}>{m.label}</option>)}
-                </Select>
-              </Field>
+              <MethodSelect value={form.method} onChange={(m) => setForm({ ...form, method: m })} />
               <Field label={`${t('donate.txn')} (${t('common.optional')})`}>
                 <Input value={form.txnRef} onChange={(e) => setForm({ ...form, txnRef: e.target.value })} />
               </Field>

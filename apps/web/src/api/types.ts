@@ -18,9 +18,13 @@ export type Permission =
   | 'reports.view'
   | 'settings.manage'
 
+/** How a payment was made. 'bkash' and 'nagad' are older records (shown as mobile banking). */
+export type PayMethod = 'cash' | 'mobile' | 'bank' | 'bkash' | 'nagad'
+
+/** An account people can pay into (shown on the donate page). */
 export interface PaymentMethod {
   id: string
-  type: 'bkash' | 'nagad' | 'bank' | 'cash'
+  type: PayMethod
   label: string
   account: string
   note?: string
@@ -109,7 +113,7 @@ export interface Payment {
   memberId: string
   dueIds: string[]
   amount: number
-  method: PaymentMethod['type']
+  method: PayMethod
   txnRef: string
   status: 'submitted' | 'approved' | 'rejected' | 'reversed'
   fund: string
@@ -144,7 +148,7 @@ export interface Donation {
   amount: number
   campaignId?: string
   fund: string
-  method: PaymentMethod['type']
+  method: PayMethod
   date: string
   anonymous: boolean
   pledgeId?: string
