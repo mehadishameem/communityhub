@@ -55,7 +55,7 @@ export default function PublicLayout() {
           <div className="ml-auto flex items-center gap-1 lg:ml-2">
             <LangToggle />
             <Link to={dashLink} className="hidden rounded-full px-3.5 py-2 text-sm text-muted hover:text-ink sm:inline-flex">
-              {session ? t('nav.dashboard') : t('nav.login')}
+              {session ? `${t('nav.dashboard')} · ${session.name}` : t('nav.login')}
             </Link>
             {community.modules.donations && (
               <Link to={`${home}/donate`} className="hidden rounded-full bg-accent px-4 py-2 text-sm font-semibold text-white hover:brightness-95 sm:inline-flex">
@@ -99,7 +99,7 @@ export default function PublicLayout() {
           <div className="flex flex-col gap-2 text-sm">
             {links.map((x) => <Link key={x.to} to={x.to} className="hover:text-white">{x.label}</Link>)}
             <Link to={`${home}/donate`} className="hover:text-white">{t('nav.donate')}</Link>
-            <Link to={dashLink} className="hover:text-white">{t('nav.login')}</Link>
+            <Link to={dashLink} className="hover:text-white">{session ? t('nav.dashboard') : t('nav.login')}</Link>
           </div>
         </div>
         <div className="border-t border-white/10">

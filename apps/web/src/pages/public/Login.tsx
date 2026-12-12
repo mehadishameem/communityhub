@@ -18,7 +18,7 @@ export default function Login() {
   const { t } = useTranslation()
   const slug = useSlug()
   const navigate = useNavigate()
-  const { signIn } = useSession()
+  const { session, signIn, signOut } = useSession()
   const { data: members } = useMembers()
   const [role, setRole] = useState<Exclude<RoleKey, 'owner'>>('admin')
 
@@ -32,6 +32,22 @@ export default function Login() {
       signIn({ name: role === 'admin' ? 'Shameem' : 'Motalib', role })
       navigate(`/c/${slug}/admin`)
     }
+  }
+
+  if (session) {
+    const dash = session.role === 'member' ? `/c/${slug}/me` : `/c/${slug}/admin`
+    return (
+      <div className="mx-auto max-w-md px-4 py-12">
+        <Card className="space-y-4 p-6 text-center sm:p-8">
+          <h1 className="text-2xl font-semibold">{t('login.already', { name: session.name, role: t(`login.roles.${session.role === 'owner' ? 'admin' : session.role}`) })}</h1>
+          <p className="text-sm text-muted">{t('login.alreadyHelp')}</p>
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+            <Button onClick={() => navigate(dash)}>{t('nav.dashboard')}</Button>
+            <Button variant="secondary" onClick={signOut}>{t('login.switch')}</Button>
+          </div>
+        </Card>
+      </div>
+    )
   }
 
   return (

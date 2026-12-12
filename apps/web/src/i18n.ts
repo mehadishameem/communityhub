@@ -63,7 +63,7 @@ const en = {
     spentFrom: 'Paid from which fund',
   },
   login: {
-    title: 'Log in', subtitle: 'This is a prototype. Choose a role to see what each person sees.',
+    title: 'Log in', already: 'You are logged in as {{name}} ({{role}})', alreadyHelp: 'This browser remembers your login until you log out. Want to try another role?', switch: 'Log out and choose another role', subtitle: 'This is a prototype. Choose a role to see what each person sees.',
     phoneOrEmail: 'Phone number or email', password: 'Password', asRole: 'Log in as', forgot: 'Forgot your password?',
     roles: { admin: 'Admin', treasurer: 'Treasurer', member: 'Member' },
     roleHelp: {
@@ -204,7 +204,7 @@ const bn: Dict = {
     spentFrom: 'কোন খাত থেকে খরচ',
   },
   login: {
-    title: 'লগইন', subtitle: 'এটি একটি প্রোটোটাইপ। কে কী দেখেন তা দেখতে একটি ভূমিকা বেছে নিন।',
+    title: 'লগইন', already: 'আপনি {{name}} ({{role}}) হিসেবে লগইন করা আছেন', alreadyHelp: 'লগআউট না করা পর্যন্ত এই ব্রাউজার আপনার লগইন মনে রাখে। অন্য ভূমিকায় দেখতে চাইলে লগআউট করুন।', switch: 'লগআউট করে অন্য ভূমিকা বাছুন', subtitle: 'এটি একটি প্রোটোটাইপ। কে কী দেখেন তা দেখতে একটি ভূমিকা বেছে নিন।',
     phoneOrEmail: 'মোবাইল নম্বর বা ইমেইল', password: 'পাসওয়ার্ড', asRole: 'যে ভূমিকায় ঢুকবেন', forgot: 'পাসওয়ার্ড মনে নেই?',
     roles: { admin: 'অ্যাডমিন', treasurer: 'কোষাধ্যক্ষ', member: 'সদস্য' },
     roleHelp: {
