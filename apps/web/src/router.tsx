@@ -22,6 +22,9 @@ import Notices from './pages/admin/Notices'
 import Settings from './pages/admin/Settings'
 import More from './pages/admin/More'
 import Gifts from './pages/admin/Gifts'
+import Team from './pages/admin/Team'
+import Invite from './pages/public/Invite'
+import Forgot from './pages/public/Forgot'
 
 export const routes: RouteObject[] = [
   { path: '/', element: <Landing /> },
@@ -36,6 +39,8 @@ export const routes: RouteObject[] = [
       { path: 'donate', element: <ModuleGate module="donations"><Donate /></ModuleGate> },
       { path: 'contact', element: <Contact /> },
       { path: 'login', element: <Login /> },
+      { path: 'forgot', element: <Forgot /> },
+      { path: 'invite/:token', element: <Invite /> },
     ],
   },
   {
@@ -59,6 +64,7 @@ export const routes: RouteObject[] = [
       { path: 'reports', element: <ModuleGate module="reports"><Reports /></ModuleGate> },
       { path: 'notices', element: <ModuleGate module="notices"><Notices /></ModuleGate> },
       { path: 'settings', element: <Settings /> },
+      { path: 'team', element: <Team /> },
       { path: 'more', element: <More /> },
     ],
   },

@@ -1,4 +1,4 @@
-import type { Community, Donation, Due, Expense, Fund, Member, Notice, Payment, Pledge, Campaign, Summary } from '../api/types'
+import type { Community, Donation, Due, Expense, Fund, Member, Notice, Payment, Pledge, Campaign, Summary, TeamMember } from '../api/types'
 import {
   CURRENT_YEAR,
   seedCampaigns,
@@ -10,6 +10,7 @@ import {
   seedMembers,
   seedNotices,
   seedPledges,
+  seedTeam,
 } from './data'
 
 export interface DB {
@@ -23,9 +24,14 @@ export interface DB {
   campaigns: Campaign[]
   funds: Fund[]
   pledges: Pledge[]
+  team: TeamMember[]
+  /** Passwords by team member id. Prototype only: the real backend stores bcrypt hashes. */
+  passwords: Record<string, string>
+  /** Open reset codes by phone. Prototype only. */
+  resetCodes: Record<string, string>
 }
 
-const STORAGE_KEY = 'communityhub-demo-db-v5'
+const STORAGE_KEY = 'communityhub-demo-db-v6'
 
 export const createSeed = (): DB => {
   const community = seedCommunity()
@@ -42,6 +48,9 @@ export const createSeed = (): DB => {
     campaigns: seedCampaigns(),
     funds: seedFunds(),
     pledges: seedPledges(),
+    team: seedTeam(),
+    passwords: { t1: 'demo-password', t2: 'demo-password', t3: 'demo-password' },
+    resetCodes: {},
   }
 }
 

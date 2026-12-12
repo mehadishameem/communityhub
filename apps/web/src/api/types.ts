@@ -191,6 +191,20 @@ export interface Summary {
   topOutstanding: { memberId: string; name: string; total: number }[]
 }
 
+/** A person who can log in to manage the community (not every member). */
+export interface TeamMember {
+  id: string
+  name: string
+  phone: string
+  role: RoleKey
+  status: 'active' | 'invited'
+  memberId?: string
+  invitedAt?: string
+  lastLoginAt?: string
+  /** Only present while an invite is open. The real backend stores a hash and sends the link by SMS. */
+  inviteToken?: string
+}
+
 export interface Session {
   name: string
   role: RoleKey

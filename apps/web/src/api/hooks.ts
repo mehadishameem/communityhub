@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'react-router'
 import { api } from './client'
 import type {
+  TeamMember,
   Campaign, Community, Donation, Due, Expense, Fund, Member, Notice, Payment, Pledge, Summary,
 } from './types'
 
@@ -95,4 +96,9 @@ export const usePaymentAction = () => {
 export const usePledges = () => {
   const slug = useSlug()
   return useQuery({ queryKey: [slug, 'pledges'], queryFn: () => api<Pledge[]>(c(slug, '/pledges')) })
+}
+
+export const useTeam = () => {
+  const slug = useSlug()
+  return useQuery({ queryKey: [slug, 'team'], queryFn: () => api<TeamMember[]>(c(slug, '/team')) })
 }

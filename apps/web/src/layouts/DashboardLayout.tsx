@@ -1,7 +1,7 @@
 import { Link, NavLink, Navigate, Outlet } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import {
-  BarChart3, CheckCircle2, Gift, LayoutGrid, CreditCard, ExternalLink, Home, IdCard, LogOut, Megaphone, Receipt, Settings, Users, Wallet,
+  BarChart3, CheckCircle2, Gift, LayoutGrid, CreditCard, ExternalLink, Home, IdCard, LogOut, Megaphone, Receipt, Settings, UserCog, Users, Wallet,
 } from 'lucide-react'
 import type { ModuleKey, Permission } from '../api/types'
 import { useCommunity, useMembers, usePayments, useSlug } from '../api/hooks'
@@ -51,6 +51,7 @@ export default function DashboardLayout() {
         { to: `${a}/expenses`, label: t('nav.expenses'), icon: Receipt, perm: 'expenses.create', module: 'expenses' },
         { to: `${a}/reports`, label: t('nav.reports'), icon: BarChart3, perm: 'reports.view', module: 'reports' },
         { to: `${a}/notices`, label: t('nav.notices'), icon: Megaphone, perm: 'members.manage', module: 'notices' },
+        { to: `${a}/team`, label: t('nav.team'), icon: UserCog, perm: 'settings.manage' },
         { to: `${a}/settings`, label: t('nav.settings'), icon: Settings, perm: 'settings.manage' },
       ]
   const visible = items.filter((i) => (!i.perm || can(session, i.perm)) && (!i.module || community.modules[i.module]))
@@ -93,7 +94,7 @@ export default function DashboardLayout() {
               </button>
             </div>
             <p className="px-3 pt-1 text-xs text-muted/70">
-              {session.name} · {t(`login.roles.${session.role === 'owner' ? 'admin' : session.role}`)}
+              {session.name} · {t(`login.roles.${session.role}`)}
             </p>
           </div>
         </aside>

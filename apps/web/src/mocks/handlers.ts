@@ -1,5 +1,5 @@
 import { http, HttpResponse, delay } from 'msw'
-import type { Community, Expense, Member, Notice, Payment, Donation, Pledge } from '../api/types'
+import type { TeamMember, Community, Expense, Member, Notice, Payment, Donation, Pledge } from '../api/types'
 import { db, fundBalances, newId, resetDb, save, summary } from './db'
 
 const base = '/api/v1/communities/:slug'
@@ -9,6 +9,9 @@ const bad = (message: string, fields?: Record<string, string>) =>
   HttpResponse.json({ error: { code: 'validation', message, fields } }, { status: 400 })
 
 const guard = (slug: unknown) => slug === db.community.slug
+const digits = (v?: string) => (v ?? '').replace(/\D/g, '')
+/** Prototype only: the reset code that would arrive by SMS. */
+export const DEMO_CODE = '123456'
 
 /** Give a newly active member a number and, if permanent, this month's due. */
 const activate = (member: Member) => {
@@ -355,6 +358,138 @@ export const handlers = [
     db.community = { ...db.community, ...body, slug: db.community.slug }
     save()
     return HttpResponse.json(db.community, { status: 201 })
+  }),
+
+  // ---- Team: who can log in and manage this community ----
+  http.get(`${base}/team`, async ({ params }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    return HttpResponse.json(db.team)
+  }),
+
+  http.post(`${base}/team`, async ({ params, request }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    const body = (await request.json()) as Partial<TeamMember>
+    if (!body.name?.trim()) return bad('Name is required', { name: 'required' })
+    const phone = digits(body.phone)
+    if (phone.length !== 11 || !phone.startsWith('01')) return bad('Enter an 11-digit mobile number', { phone: 'invalid' })
+    if (db.team.some((x) => digits(x.phone) === phone)) return bad('This number is already on the team', { phone: 'taken' })
+    if (body.role !== 'admin' && body.role !== 'treasurer') return bad('Choose admin or treasurer')
+    const person: TeamMember = {
+      id: newId('t'),
+      name: body.name.trim(),
+      phone: body.phone!.trim(),
+      role: body.role,
+      status: 'invited',
+      invitedAt: new Date().toISOString().slice(0, 10),
+      inviteToken: newId('inv'),
+    }
+    db.team.push(person)
+    save()
+    return HttpResponse.json(person, { status: 201 })
+  }),
+
+  http.patch(`${base}/team/:id`, async ({ params, request }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    const person = db.team.find((x) => x.id === params.id)
+    if (!person) return notFound()
+    const body = (await request.json()) as { role?: TeamMember['role'] }
+    if (person.role === 'owner') return bad('The owner’s role cannot be changed here')
+    if (body.role !== 'admin' && body.role !== 'treasurer') return bad('Choose admin or treasurer')
+    person.role = body.role
+    save()
+    return HttpResponse.json(person)
+  }),
+
+  http.post(`${base}/team/:id/resend`, async ({ params }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    const person = db.team.find((x) => x.id === params.id)
+    if (!person || person.status !== 'invited') return notFound()
+    person.inviteToken = newId('inv')
+    person.invitedAt = new Date().toISOString().slice(0, 10)
+    save()
+    return HttpResponse.json(person)
+  }),
+
+  http.delete(`${base}/team/:id`, async ({ params }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    const person = db.team.find((x) => x.id === params.id)
+    if (!person) return notFound()
+    if (person.role === 'owner') return bad('The owner cannot be removed')
+    db.team = db.team.filter((x) => x.id !== person.id)
+    delete db.passwords[person.id]
+    save()
+    return HttpResponse.json({ ok: true })
+  }),
+
+  // ---- Invite link: the new person sets their own password ----
+  http.get(`${base}/invites/:token`, async ({ params }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    const person = db.team.find((x) => x.inviteToken === params.token && x.status === 'invited')
+    if (!person) return HttpResponse.json({ error: { code: 'not_found', message: 'This invite link has expired or was already used' } }, { status: 404 })
+    return HttpResponse.json({ name: person.name, role: person.role, phone: person.phone })
+  }),
+
+  http.post(`${base}/invites/:token`, async ({ params, request }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    const person = db.team.find((x) => x.inviteToken === params.token && x.status === 'invited')
+    if (!person) return HttpResponse.json({ error: { code: 'not_found', message: 'This invite link has expired or was already used' } }, { status: 404 })
+    const { password } = (await request.json()) as { password?: string }
+    if (!password || password.length < 8) return bad('Use at least 8 characters', { password: 'short' })
+    db.passwords[person.id] = password
+    person.status = 'active'
+    person.inviteToken = undefined
+    person.lastLoginAt = new Date().toISOString().slice(0, 10)
+    save()
+    return HttpResponse.json({ name: person.name, role: person.role })
+  }),
+
+  http.post(`${base}/auth/login`, async ({ params, request }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    const { phone, password } = (await request.json()) as { phone?: string; password?: string }
+    const person = db.team.find((x) => digits(x.phone) === digits(phone) && x.status === 'active')
+    if (person && db.passwords[person.id] === password) {
+      person.lastLoginAt = new Date().toISOString().slice(0, 10)
+      save()
+      return HttpResponse.json({ name: person.name, role: person.role, memberId: person.memberId })
+    }
+    // Prototype: members use the shared demo password. The real app will log members in with an SMS code.
+    const member = db.members.find((m) => digits(m.phone) === digits(phone) && m.status === 'active')
+    if (!person && member && password === 'demo-password') return HttpResponse.json({ name: member.name, role: 'member', memberId: member.id })
+    return HttpResponse.json({ error: { code: 'unauthorized', message: 'Wrong phone number or password' } }, { status: 401 })
+  }),
+
+  // ---- Forgot password: a 6-digit code by SMS ----
+  http.post(`${base}/auth/forgot`, async ({ params, request }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    const { phone } = (await request.json()) as { phone?: string }
+    const person = db.team.find((x) => digits(x.phone) === digits(phone) && x.status === 'active')
+    // Same answer either way, so nobody can find out which numbers are on the team.
+    if (person) db.resetCodes[digits(phone)] = DEMO_CODE
+    save()
+    return HttpResponse.json({ ok: true })
+  }),
+
+  http.post(`${base}/auth/reset`, async ({ params, request }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    const { phone, code, password } = (await request.json()) as { phone?: string; code?: string; password?: string }
+    const key = digits(phone)
+    if (!db.resetCodes[key] || db.resetCodes[key] !== code?.trim()) return bad('That code is not right', { code: 'invalid' })
+    if (!password || password.length < 8) return bad('Use at least 8 characters', { password: 'short' })
+    const person = db.team.find((x) => digits(x.phone) === key)!
+    db.passwords[person.id] = password
+    delete db.resetCodes[key]
+    save()
+    return HttpResponse.json({ name: person.name, role: person.role })
   }),
 
   http.post('/api/v1/demo/reset', async () => {
