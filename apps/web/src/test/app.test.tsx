@@ -223,8 +223,8 @@ describe('team and passwords', () => {
     await userEvent.click(await screen.findByText('Invite someone'))
     await userEvent.type(screen.getByLabelText('Name'), 'Karim')
     await userEvent.type(screen.getByLabelText(/^Phone/), '01811-223344')
-    await userEvent.click(screen.getByText('Send invite by SMS'))
-    expect(await screen.findByText('Invite sent')).toBeInTheDocument()
+    await userEvent.click(screen.getByText('Create invite link'))
+    expect(await screen.findByText('Invite link ready')).toBeInTheDocument()
     const person = db.team.find((p) => p.name === 'Karim')!
     expect(person).toMatchObject({ role: 'treasurer', status: 'invited' })
     expect(db.passwords[person.id]).toBeUndefined()
@@ -248,14 +248,14 @@ describe('team and passwords', () => {
     await userEvent.click(screen.getByText('Invite someone'))
     await userEvent.type(screen.getByLabelText('Name'), 'Dup')
     await userEvent.type(screen.getByLabelText(/^Phone/), '01700000002')
-    await userEvent.click(screen.getByText('Send invite by SMS'))
+    await userEvent.click(screen.getByText('Create invite link'))
     expect(await screen.findByText('This number is already on the team')).toBeInTheDocument()
   })
 
-  it('resets a forgotten password with the SMS code', async () => {
+  it('resets a forgotten password with a free email code', async () => {
     const { router } = renderAt('/c/gunaighor/forgot')
-    await userEvent.type(await screen.findByLabelText(/^Phone/), '01700-000002')
-    await userEvent.click(screen.getByText('Send code'))
+    await userEvent.type(await screen.findByLabelText('Email'), 'treasurer@example.org')
+    await userEvent.click(screen.getByText('Email me a code'))
     await userEvent.type(await screen.findByLabelText('6-digit code'), '111111')
     await userEvent.type(screen.getByLabelText(/^New password/), 'new-pass-123')
     await userEvent.click(screen.getByText('Save new password'))
@@ -265,5 +265,26 @@ describe('team and passwords', () => {
     await userEvent.click(screen.getByText('Save new password'))
     await waitFor(() => expect(router.state.location.pathname).toBe('/c/gunaighor/admin'))
     expect(db.passwords.t2).toBe('new-pass-123')
+  })
+
+  it('lets an admin make a reset link the person uses to choose a new password', async () => {
+    renderAt('/c/gunaighor/admin/team', admin)
+    await userEvent.click(await screen.findByLabelText('Password reset link for আব্দুল মোতালিব'))
+    expect(await screen.findByText(/Send on WhatsApp/)).toHaveAttribute('href', expect.stringContaining('https://wa.me/8801700000002'))
+    const token = db.team.find((p) => p.id === 't2')!.inviteToken!
+    const { router } = renderAt(`/c/gunaighor/invite/${token}`)
+    expect(await screen.findByText('Set a new password, আব্দুল মোতালিব')).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText(/^New password/), 'fresh-pass-99')
+    await userEvent.type(screen.getByLabelText('Type it again'), 'fresh-pass-99')
+    await userEvent.click(screen.getByText('Save password and log in'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/c/gunaighor/admin'))
+    expect(db.passwords.t2).toBe('fresh-pass-99')
+    expect(db.team.find((p) => p.id === 't2')!.inviteToken).toBeUndefined()
+  })
+
+  it('logs a member in with Google', async () => {
+    const { router } = renderAt('/c/gunaighor/login')
+    await userEvent.click(await screen.findByText('Log in with Google'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/c/gunaighor/me'))
   })
 })

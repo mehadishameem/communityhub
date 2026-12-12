@@ -247,8 +247,8 @@ export const seedFunds = (): Fund[] => [
 ]
 
 export const seedTeam = (): TeamMember[] => [
-  { id: 't1', name: 'মেহেদী হাসান শামীম', phone: '01700-000001', role: 'owner', status: 'active', lastLoginAt: '2026-12-12' },
-  { id: 't2', name: 'আব্দুল মোতালিব', phone: '01700-000002', role: 'treasurer', status: 'active', lastLoginAt: '2026-12-10' },
+  { id: 't1', name: 'মেহেদী হাসান শামীম', phone: '01700-000001', email: 'owner@example.org', role: 'owner', status: 'active', lastLoginAt: '2026-12-12' },
+  { id: 't2', name: 'আব্দুল মোতালিব', phone: '01700-000002', email: 'treasurer@example.org', role: 'treasurer', status: 'active', lastLoginAt: '2026-12-10' },
   { id: 't3', name: 'মো. ইউসুফ', phone: '01700-000003', role: 'admin', status: 'active', lastLoginAt: '2026-11-28' },
   { id: 't4', name: 'নাসিমা আক্তার', phone: '01700-000004', role: 'treasurer', status: 'invited', invitedAt: '2026-12-11', inviteToken: 'demo-invite' },
 ]

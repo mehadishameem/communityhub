@@ -21,7 +21,7 @@ export default function Invite() {
   const name = useLocalName(community)
   const invite = useQuery({
     queryKey: [slug, 'invite', token],
-    queryFn: () => api<{ name: string; role: RoleKey; phone: string }>(`/communities/${slug}/invites/${token}`),
+    queryFn: () => api<{ name: string; role: RoleKey; phone: string; reset?: boolean }>(`/communities/${slug}/invites/${token}`),
     retry: false,
   })
   const [password, setPassword] = useState('')
@@ -60,8 +60,8 @@ export default function Invite() {
     <div className="mx-auto max-w-md px-4 py-12">
       <Card className="p-6 sm:p-8">
         <span className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-brand-soft text-brand"><KeyRound size={20} /></span>
-        <h1 className="text-2xl font-semibold">{t('invite.title', { name: invite.data.name })}</h1>
-        <p className="mt-1 text-sm text-muted">{t('invite.subtitle', { community: name, role: t(`team.roles.${invite.data.role}`) })}</p>
+        <h1 className="text-2xl font-semibold">{t(invite.data.reset ? 'invite.resetTitle' : 'invite.title', { name: invite.data.name })}</h1>
+        <p className="mt-1 text-sm text-muted">{invite.data.reset ? t('invite.resetSubtitle', { community: name }) : t('invite.subtitle', { community: name, role: t(`team.roles.${invite.data.role}`) })}</p>
         <form onSubmit={submit} className="mt-6 space-y-4">
           <Field label={t('common.phone')}><Input value={invite.data.phone} disabled autoComplete="username" /></Field>
           <Field label={t('invite.password')} hint={t('invite.rule')}>

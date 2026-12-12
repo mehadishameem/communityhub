@@ -196,6 +196,8 @@ export interface TeamMember {
   id: string
   name: string
   phone: string
+  /** Optional. Used for free password-reset codes by email. */
+  email?: string
   role: RoleKey
   status: 'active' | 'invited'
   memberId?: string

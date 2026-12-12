@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Check, Copy, Crown, MessageSquare, Plus, Trash2, UserCog } from 'lucide-react'
+import { Check, Copy, Crown, KeyRound, Link2, MessageCircle, Plus, Trash2, UserCog } from 'lucide-react'
 import type { RoleKey, TeamMember } from '../../api/types'
 import { api, ApiError } from '../../api/client'
 import { useSlug, useTeam } from '../../api/hooks'
@@ -12,6 +12,11 @@ import { date } from '../../lib/format'
 type Role = Exclude<RoleKey, 'owner' | 'member'>
 
 const inviteLink = (slug: string, token?: string) => `${window.location.origin}/c/${slug}/invite/${token ?? ''}`
+/** Opens WhatsApp with the message ready to send: free, and most people already use it. */
+const whatsapp = (phone: string, text: string) => {
+  const d = phone.replace(/\D/g, '')
+  return `https://wa.me/${d.startsWith('88') ? d : `88${d}`}?text=${encodeURIComponent(text)}`
+}
 
 export default function Team() {
   const { t } = useTranslation()
@@ -20,9 +25,10 @@ export default function Team() {
   const { data, isLoading } = useTeam()
   const toast = useToast()
   const [open, setOpen] = useState(false)
-  const [form, setForm] = useState({ name: '', phone: '', role: 'treasurer' as Role })
+  const [form, setForm] = useState({ name: '', phone: '', email: '', role: 'treasurer' as Role })
   const [error, setError] = useState<string | null>(null)
   const [sent, setSent] = useState<TeamMember | null>(null)
+  const [kind, setKind] = useState<'invite' | 'reset'>('invite')
   const [copied, setCopied] = useState(false)
   const [removing, setRemoving] = useState<TeamMember | null>(null)
 
@@ -40,8 +46,9 @@ export default function Team() {
     setError(null)
     try {
       const person = await call.mutateAsync({ path: '', method: 'POST', body: form })
+      setKind('invite')
       setSent(person)
-      setForm({ name: '', phone: '', role: 'treasurer' })
+      setForm({ name: '', phone: '', email: '', role: 'treasurer' })
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t('common.error'))
     }
@@ -97,9 +104,17 @@ export default function Team() {
                     <option value="treasurer">{t('team.roles.treasurer')}</option>
                   </Select>
                 </div>
-                {p.status === 'invited' && (
-                  <Button variant="ghost" size="sm" onClick={() => setSent(p)} aria-label={t('team.showLink')}>
-                    <MessageSquare size={16} />
+                {p.status === 'invited' ? (
+                  <Button variant="ghost" size="sm" onClick={() => { setKind('invite'); setSent(p) }} aria-label={t('team.showLink')} title={t('team.showLink')}>
+                    <Link2 size={16} />
+                  </Button>
+                ) : (
+                  <Button variant="ghost" size="sm" aria-label={t('team.resetFor', { name: p.name })} title={t('team.resetFor', { name: p.name })} onClick={async () => {
+                    const r = await call.mutateAsync({ path: `/${p.id}/reset-link`, method: 'POST' })
+                    setKind('reset')
+                    setSent(r)
+                  }}>
+                    <KeyRound size={16} />
                   </Button>
                 )}
                 <Button variant="ghost" size="sm" onClick={() => setRemoving(p)} aria-label={t('team.remove', { name: p.name })}>
@@ -124,10 +139,18 @@ export default function Team() {
         <p className="mt-4 text-sm text-muted">{t('team.membersNote')}</p>
       </Card>
 
-      <Modal open={open || !!sent} onClose={closeInvite} title={sent ? t('team.sentTitle') : t('team.invite')}>
+      <Modal open={open || !!sent} onClose={closeInvite} title={sent ? t(kind === 'reset' ? 'team.resetTitle' : 'team.sentTitle') : t('team.invite')}>
         {sent ? (
           <div className="space-y-4">
-            <p className="text-sm">{t('team.sentBody', { name: sent.name, phone: sent.phone })}</p>
+            <p className="text-sm">{t(kind === 'reset' ? 'team.resetBody' : 'team.sentBody', { name: sent.name })}</p>
+            <a
+              href={whatsapp(sent.phone, t(kind === 'reset' ? 'team.waReset' : 'team.waInvite', { name: sent.name, link: inviteLink(slug, sent.inviteToken) }))}
+              target="_blank"
+              rel="noreferrer"
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-4 py-3 font-semibold text-white hover:brightness-95"
+            >
+              <MessageCircle size={18} /> {t('team.whatsapp', { phone: sent.phone })}
+            </a>
             <div className="flex items-center gap-2 rounded-xl bg-paper p-3 text-xs">
               <code className="min-w-0 flex-1 break-all">{inviteLink(slug, sent.inviteToken)}</code>
               <Button variant="secondary" size="sm" onClick={() => copy(inviteLink(slug, sent.inviteToken))}>
@@ -135,17 +158,22 @@ export default function Team() {
               </Button>
             </div>
             <p className="text-xs text-muted">{t('team.linkNote')}</p>
-            <Button variant="secondary" className="w-full" onClick={async () => {
-              const p = await call.mutateAsync({ path: `/${sent.id}/resend`, method: 'POST' })
-              setSent(p)
-              toast.show(t('team.resent'))
-            }}>{t('team.resend')}</Button>
+            {kind === 'invite' && (
+              <Button variant="secondary" className="w-full" onClick={async () => {
+                const p = await call.mutateAsync({ path: `/${sent.id}/resend`, method: 'POST' })
+                setSent(p)
+                toast.show(t('team.resent'))
+              }}>{t('team.resend')}</Button>
+            )}
           </div>
         ) : (
           <form onSubmit={invite} className="space-y-4">
             <Field label={t('common.name')}><Input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
             <Field label={t('common.phone')} hint={t('team.phoneHint')}>
               <Input required inputMode="tel" placeholder="01XXX-XXXXXX" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+            </Field>
+            <Field label={`${t('team.email')} (${t('common.optional')})`} hint={t('team.emailHint')}>
+              <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
             </Field>
             <fieldset>
               <legend className="mb-2 text-sm font-medium">{t('team.role')}</legend>
