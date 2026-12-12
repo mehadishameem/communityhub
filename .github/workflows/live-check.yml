@@ -56,5 +56,12 @@ jobs:
             const sum = await (await fetch(site + "/api/v1/communities/" + slug + "/reports/summary?year=2025")).json().catch(() => null)
             const sum26 = await (await fetch(site + "/api/v1/communities/" + slug + "/reports/summary?year=2026")).json().catch(() => null)
             if (sum && sum26) console.log("5. Totals (taka): 2025 gifts " + sum.donations / 100 + ", spent " + sum.spent / 100 + "; 2026 gifts " + sum26.donations / 100 + ", spent " + sum26.spent / 100)
+            if (sum26?.allTime) console.log("6. Since the start (taka): received " + (sum26.allTime.collected + sum26.allTime.donations) / 100 + ", spent " + sum26.allTime.spent / 100 + ", in hand " + sum26.allTime.balance / 100)
+            const exps = await (await fetch(site + "/api/v1/communities/" + slug + "/expenses")).json().catch(() => [])
+            for (const e of exps.filter((x) => x.hasReceipt)) {
+              const r = await fetch(site + "/api/v1/communities/" + slug + "/expenses/" + e.id + "/receipt")
+              const head = Buffer.from(await r.arrayBuffer()).subarray(0, 5).toString()
+              console.log("7. Receipt for " + e.title + ": " + r.status + " " + r.headers.get("content-type") + (head === "%PDF-" ? " (PDF OK)" : ""))
+            }
             console.log("All checks passed.")
           '
