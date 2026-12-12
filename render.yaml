@@ -7,7 +7,7 @@ services:
     plan: free
     region: singapore
     rootDir: apps/api
-    buildCommand: npm ci && npm run build
+    buildCommand: npm ci --include=dev && npm run build   # TypeScript is a dev tool, needed to build
     startCommand: npm start
     healthCheckPath: /api/v1/health
     autoDeploy: true
