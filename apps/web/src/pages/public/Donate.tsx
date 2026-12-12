@@ -163,7 +163,7 @@ export default function Donate() {
                   </Field>
                 </div>
               ) : (
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <MethodSelect value={form.method} onChange={(m) => setForm({ ...form, method: m })} />
                 <Field label={t('donate.txn')}>
                   <Input value={form.txnRef} onChange={(e) => setForm({ ...form, txnRef: e.target.value })} />
