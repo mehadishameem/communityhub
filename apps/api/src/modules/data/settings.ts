@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { Types } from 'mongoose'
 import { createHash, randomBytes } from 'node:crypto'
-import { resolveCommunity } from '../../middleware/tenant.js'
+import { forgetCommunity, resolveCommunity } from '../../middleware/tenant.js'
 import { actorOf, permit } from '../../middleware/auth.js'
 import { badRequest, notFound } from '../../lib/errors.js'
 import { DAY_RE, thisMonthBD, todayBD } from '../../lib/dates.js'
@@ -125,6 +125,7 @@ export function settingsRouter(jwtSecret: string) {
         },
       }
     })
+    forgetCommunity(updated.slug)
     res.json(publicCommunity(updated))
   })
 

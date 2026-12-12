@@ -71,7 +71,10 @@ async function send(path: string, init?: { method?: string; body?: unknown }) {
   if (file) headers['Content-Type'] = file.type || 'application/octet-stream'
   else if (init?.body !== undefined) headers['Content-Type'] = 'application/json'
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`
-  return fetch(new URL(`/api/v1${path}`, ORIGIN), {
+  const url = new URL(`/api/v1${path}`, ORIGIN)
+  // Logged-in reads skip the shared edge cache (visitors' copies), so admins always see their changes.
+  if (accessToken && (init?.method ?? 'GET') === 'GET') url.searchParams.set('_u', '1')
+  return fetch(url, {
     method: init?.method ?? 'GET',
     headers,
     credentials: 'same-origin',

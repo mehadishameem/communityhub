@@ -31,13 +31,13 @@ export const requireAuth = (secret: string): RequestHandler => async (req, _res,
   const claims = token ? await verifyAccessToken(token, secret) : null
   if (!claims || !Types.ObjectId.isValid(claims.sid)) return next(unauthorized())
 
-  const session = await Session.findById(claims.sid).lean<SessionDoc>()
-  if (!session || session.revokedAt || session.expiresAt < new Date() || String(session.userId) !== claims.sub) return next(unauthorized('Your session has ended. Please log in again.'))
-
-  const [user, membership] = await Promise.all([
+  // Session, person and role are looked up together (one database round trip instead of two).
+  const [session, user, membership] = await Promise.all([
+    Session.findById(claims.sid).lean<SessionDoc>(),
     User.findById(claims.sub).lean<UserDoc>(),
-    Membership.findOne({ communityId: session.communityId, userId: session.userId, status: 'active' }).lean<MembershipDoc>(),
+    Types.ObjectId.isValid(claims.cid) ? Membership.findOne({ communityId: new Types.ObjectId(claims.cid), userId: new Types.ObjectId(claims.sub), status: 'active' }).lean<MembershipDoc>() : null,
   ])
+  if (!session || session.revokedAt || session.expiresAt < new Date() || String(session.userId) !== claims.sub || String(session.communityId) !== claims.cid) return next(unauthorized('Your session has ended. Please log in again.'))
   if (!user || user.status !== 'active' || !membership) return next(unauthorized('Your access has ended. Please log in again.'))
 
   // A token from community A must never be used on community B's addresses.

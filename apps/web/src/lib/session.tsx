@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { logout, setAccessToken, setLoggedOutHandler, setRefreshedHandler } from '../api/client'
 import type { Permission, RoleKey, Session } from '../api/types'
 
@@ -38,11 +39,14 @@ export function SessionProvider({ children, initial }: { children: ReactNode; in
     window.localStorage.setItem(KEY, JSON.stringify(keep))
     setSession(keep)
   }
+  const qc = useQueryClient()
   const forget = useCallback(() => {
     window.localStorage.removeItem(KEY)
     setAccessToken(null)
     setSession(null)
-  }, [])
+    // Private data (phones, unconfirmed payments) must not stay on the device after logout.
+    qc.clear()
+  }, [qc])
   const signOut = () => {
     void logout()
     forget()

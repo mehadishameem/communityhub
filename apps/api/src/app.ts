@@ -49,6 +49,20 @@ export function createApp(config: Pick<Config, 'APP_URL' | 'LOG_LEVEL' | 'NODE_E
   app.use(cookieParser())
   app.use('/api/', rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-8', legacyHeaders: false }))
 
+  // Caching. Pages everyone sees the same way (community profile, funds, appeals, notices, totals,
+  // expenses, dues) may be kept by Vercel's edge for 30 seconds and served while refreshing, but
+  // only for visitors who are not logged in, and only successful answers. Everything else: no-store.
+  const SHARED = /^\/communities\/[^/]+\/(public|funds|campaigns|notices|reports\/summary|expenses|dues)$/
+  app.use('/api/v1', (req, res, next) => {
+    const shared = req.method === 'GET' && !req.get('authorization') && SHARED.test(req.path) && !('_u' in req.query)
+    const json = res.json.bind(res)
+    res.json = (body) => {
+      if (!res.get('Cache-Control')) res.set('Cache-Control', shared && res.statusCode === 200 ? 'public, max-age=0, s-maxage=30, stale-while-revalidate=120' : 'private, no-store')
+      return json(body)
+    }
+    next()
+  })
+
   const v1 = express.Router()
   v1.use(healthRouter)
   v1.use(settingsRouter(config.JWT_SECRET))

@@ -79,6 +79,11 @@ describe.skipIf(!uri)('community data APIs (real database)', () => {
     expect(pub.body).toMatchObject({ slug: 'gunaighor', monthlyDue: 50000, visibility: { contributions: 'public', finances: 'public' } })
     expect(pub.body.content.headline.en).toBe('Gunaighor')
 
+    // Visitors' copies of shared pages may be cached briefly; logged-in answers never are.
+    expect(pub.headers['cache-control']).toContain('s-maxage=30')
+    expect((await as(owner).get('/public')).headers['cache-control']).toBe('private, no-store')
+    expect((await visitor.get('/members')).headers['cache-control']).toBe('private, no-store')
+
     expect((await as(treasurer).patch('/settings', { monthlyDue: 1 })).status).toBe(403)
     expect((await as(owner).patch('/settings', { brand: 'red' })).status).toBe(400)
     const res = await as(owner).patch('/settings', { monthlyDue: 60000, contact: { phones: [{ name: 'সভাপতি', number: '01700000001' }], email: '', address: 'গুনাইঘর', hours: '' } })

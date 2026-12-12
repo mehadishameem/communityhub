@@ -1,7 +1,9 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient } from '@tanstack/react-query'
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
+import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister'
 import './index.css'
 import './i18n'
 import { routes } from './router'
@@ -15,16 +17,18 @@ async function start() {
     await worker.start({ onUnhandledFrame: 'bypass', quiet: true })
   }
 
-  const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 10_000, retry: 1 } } })
+  // Pages open instantly from the last copy kept on this device, then refresh in the background.
+  const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, gcTime: 24 * 3600_000, retry: 1 } } })
+  const persister = createSyncStoragePersister({ storage: window.localStorage, key: 'communityhub-cache-v1', throttleTime: 2000 })
   const router = createBrowserRouter(routes)
 
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <QueryClientProvider client={queryClient}>
+      <PersistQueryClientProvider client={queryClient} persistOptions={{ persister, maxAge: 24 * 3600_000, buster: DEMO ? 'demo' : 'live-1' }}>
         <SessionProvider>
           <RouterProvider router={router} />
         </SessionProvider>
-      </QueryClientProvider>
+      </PersistQueryClientProvider>
     </StrictMode>,
   )
 }
