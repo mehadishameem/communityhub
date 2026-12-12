@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Due, Member, Payment, PaymentMethod } from '../api/types'
-import { useCommunity, useCommunityMutation, useFunds } from '../api/hooks'
+import { useCommunity, useCommunityMutation } from '../api/hooks'
 import { ApiError } from '../api/client'
 import { Button, Field, Input, Modal, Select } from './ui'
 import { money, monthName } from '../lib/format'
@@ -21,12 +21,11 @@ interface Props {
 export function PaymentModal({ open, onClose, onDone, member, dues, preselect, asMember, recordedBy }: Props) {
   const { t } = useTranslation()
   const { data: community } = useCommunity()
-  const { data: funds } = useFunds()
   const mutation = useCommunityMutation<Partial<Payment> & { asMember?: boolean }>('/payments')
   const [selected, setSelected] = useState<string[]>([])
   const [method, setMethod] = useState<PaymentMethod['type']>(asMember ? 'bkash' : 'cash')
   const [txnRef, setTxnRef] = useState('')
-  const [fund, setFund] = useState('general')
+  const fund = 'general' // monthly dues always go to the general fund
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -73,19 +72,12 @@ export function PaymentModal({ open, onClose, onDone, member, dues, preselect, a
             ))}
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div>
           <Field label={t('common.method')}>
             <Select value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod['type'])}>
               {community?.paymentMethods.map((m) => <option key={m.id} value={m.type}>{m.label}</option>)}
             </Select>
           </Field>
-          {community?.modules.funds && !asMember ? (
-            <Field label={t('common.fund')}>
-              <Select value={fund} onChange={(e) => setFund(e.target.value)}>
-                {funds?.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-              </Select>
-            </Field>
-          ) : <div />}
         </div>
         {(method === 'bkash' || method === 'nagad' || method === 'bank') && (
           <Field label={t('donate.txn')} hint={t('duesPage.txnHelp')}>

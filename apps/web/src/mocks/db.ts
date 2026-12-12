@@ -25,7 +25,7 @@ export interface DB {
   pledges: Pledge[]
 }
 
-const STORAGE_KEY = 'communityhub-demo-db-v3'
+const STORAGE_KEY = 'communityhub-demo-db-v4'
 
 export const createSeed = (): DB => {
   const community = seedCommunity()

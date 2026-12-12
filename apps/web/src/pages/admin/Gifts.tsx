@@ -3,7 +3,8 @@ import { useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Plus } from 'lucide-react'
 import type { Donation, PaymentMethod, Pledge } from '../../api/types'
-import { useCampaigns, useCommunity, useCommunityMutation, useDonations, useFunds, useMembers, usePledges } from '../../api/hooks'
+import { PurposeSelect } from '../../components/PurposeSelect'
+import { useCampaigns, useCommunity, useCommunityMutation, useDonations, useMembers, usePledges } from '../../api/hooks'
 import { PledgeList } from '../../components/PledgeList'
 import { ApiError } from '../../api/client'
 import { useToast } from '../../lib/useToast'
@@ -18,7 +19,6 @@ export default function Gifts() {
   const { data: community } = useCommunity()
   const { data, isLoading } = useDonations()
   const { data: members } = useMembers()
-  const { data: funds } = useFunds()
   const { data: campaigns } = useCampaigns()
   const add = useCommunityMutation<Partial<Donation>>('/donations')
   const addPledge = useCommunityMutation<Partial<Pledge>>('/pledges')
@@ -156,21 +156,7 @@ export default function Gifts() {
               </Select>
             </Field>}
             {form.kind === 'gift' && <Field label={`${t('donate.txn')} (${t('common.optional')})`}><Input value={form.txnRef} onChange={(e) => setForm({ ...form, txnRef: e.target.value })} /></Field>}
-            {community?.modules.funds && (
-              <Field label={t('common.fund')}>
-                <Select value={form.fund} onChange={(e) => setForm({ ...form, fund: e.target.value })}>
-                  {funds?.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-                </Select>
-              </Field>
-            )}
-            {community?.modules.campaigns && (
-              <Field label={t('donate.campaign')}>
-                <Select value={form.campaignId} onChange={(e) => setForm({ ...form, campaignId: e.target.value })}>
-                  <option value="">{t('donate.general')}</option>
-                  {campaigns?.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
-                </Select>
-              </Field>
-            )}
+            <div className="col-span-2"><PurposeSelect value={form} onChange={(p) => setForm({ ...form, ...p })} /></div>
           </div>
           {error && <p role="alert" className="rounded-lg bg-accent-soft px-3 py-2 text-sm text-accent">{error}</p>}
           <Button type="submit" size="lg" className="w-full" disabled={add.isPending || addPledge.isPending}>{form.kind === 'pledge' ? t('pledges.new') : t('gifts.record')}</Button>

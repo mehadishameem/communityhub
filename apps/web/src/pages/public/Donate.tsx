@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Banknote, Check, Copy, Smartphone, Wallet } from 'lucide-react'
 import type { Member, Pledge } from '../../api/types'
+import { PurposeSelect } from '../../components/PurposeSelect'
 import { Tabs } from '../../components/Tabs'
 import { money } from '../../lib/format'
 import type { Donation, PaymentMethod } from '../../api/types'
@@ -85,7 +86,7 @@ export default function Donate() {
   const [later, setLater] = useState(false)
   const [phone, setPhone] = useState('')
   const [dueDate, setDueDate] = useState('')
-  const [form, setForm] = useState({ donorName: '', amount: '', campaignId: params.get('campaign') ?? '', method: 'bkash', txnRef: '', anonymous: false })
+  const [form, setForm] = useState({ donorName: '', amount: '', campaignId: params.get('campaign') ?? '', fund: 'general', method: 'bkash', txnRef: '', anonymous: false })
   const [done, setDone] = useState(false)
 
   const submit = async (e: React.FormEvent) => {
@@ -96,7 +97,7 @@ export default function Donate() {
         phone,
         amount: toPoisha(form.amount),
         campaignId: form.campaignId || undefined,
-        fund: form.campaignId === 'c1' ? 'flood' : 'general',
+        fund: form.campaignId ? campaigns?.find((c) => c.id === form.campaignId)?.fund ?? 'general' : form.fund,
         dueDate: dueDate || undefined,
       })
       setDone(true)
@@ -106,7 +107,7 @@ export default function Donate() {
       donorName: form.donorName,
       amount: toPoisha(form.amount),
       campaignId: form.campaignId || undefined,
-      fund: form.campaignId === 'c1' ? 'flood' : 'general',
+      fund: form.campaignId ? campaigns?.find((c) => c.id === form.campaignId)?.fund ?? 'general' : form.fund,
       method: form.method as PaymentMethod['type'],
       txnRef: form.txnRef,
       anonymous: form.anonymous,
@@ -150,14 +151,7 @@ export default function Donate() {
               <Field label={t('common.amount') + ' (৳)'}>
                 <Input type="number" min={1} required inputMode="numeric" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
               </Field>
-              {community?.modules.campaigns && (
-                <Field label={t('donate.campaign')}>
-                  <Select value={form.campaignId} onChange={(e) => setForm({ ...form, campaignId: e.target.value })}>
-                    <option value="">{t('donate.general')}</option>
-                    {campaigns?.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
-                  </Select>
-                </Field>
-              )}
+              <PurposeSelect label={t('donate.campaign')} value={form} onChange={(p) => setForm({ ...form, ...p })} />
               {later ? (
                 <div className="grid grid-cols-2 gap-3">
                   <Field label={t('common.phone')}>

@@ -46,17 +46,21 @@ const en = {
   },
   transparency: {
     title: 'Income and spending', subtitle: 'Every Taka that came in and went out, with receipts.', income: 'Income',
-    monthlyDues: 'Monthly dues', oneTime: 'One-time gifts', expenseList: 'How the money was spent', funds: 'Funds',
+    monthlyDues: 'Monthly dues', oneTime: 'One-time gifts', expenseList: 'How the money was spent', funds: 'Money in each fund',
     viewReceipt: 'Receipt',
   },
   donate: {
     title: 'Stand with us', subtitle: 'Become a permanent member, or give once whenever you can.',
     onceTab: 'Give once', joinTab: 'Become a permanent member', howTo: 'Where to send', tellUs: 'Tell us you sent it',
-    yourName: 'Your name', anonymous: 'Do not show my name', campaign: 'For', general: 'General fund',
+    yourName: 'Your name', anonymous: 'Do not show my name', campaign: 'What is it for?', general: 'General fund',
     txn: 'Transaction ID', thanks: 'Thank you. We will check and record your gift shortly.',
     joinIntro: 'Permanent members pay {{amount}} every month. Fill this in and the committee will call you.',
     village: 'Village or area', joinThanks: 'Thank you. Your application has been sent to the committee.',
     joinSubmit: 'Send application', payNow: 'I have sent it', payLater: 'I will give later', pledgeThanks: 'Thank you for your promise. We will remind you before the date.',
+  },
+  purpose: {
+    label: 'What is this money for?', hint: 'General fund money can be used for any work. Zakat and relief money is spent only on that.', funds: 'Funds', appeals: 'Current appeals',
+    spentFrom: 'Paid from which fund',
   },
   login: {
     title: 'Log in', subtitle: 'This is a prototype. Choose a role to see what each person sees.',
@@ -115,7 +119,7 @@ const en = {
     story: 'Our story',
     moduleNames: {
       members: 'Members', dues: 'Monthly dues', donations: 'One-time gifts', expenses: 'Expenses', reports: 'Reports',
-      notices: 'Notice board', campaigns: 'Appeals', funds: 'Separate funds',
+      notices: 'Notice board', campaigns: 'Appeals', funds: 'Keep funds separate (zakat, relief)',
     },
   },
   portal: {
@@ -152,7 +156,7 @@ const bn: Dict = {
     approved: 'যাচাইকৃত', rejected: 'বাতিল', approve: 'যাচাই করুন', reject: 'বাতিল করুন', year: 'বছর', month: 'মাস',
     amount: 'টাকার পরিমাণ', date: 'তারিখ', name: 'নাম', phone: 'মোবাইল নম্বর', method: 'পরিশোধের মাধ্যম', status: 'অবস্থা',
     copy: 'কপি', copied: 'কপি হয়েছে', none: 'এখনও কিছু নেই', demo: 'নমুনা তথ্যসহ প্রোটোটাইপ',
-    resetDemo: 'নমুনা তথ্য আগের মতো করুন', error: 'কোথাও সমস্যা হয়েছে', retry: 'আবার চেষ্টা করুন', fund: 'তহবিল',
+    resetDemo: 'নমুনা তথ্য আগের মতো করুন', error: 'কোথাও সমস্যা হয়েছে', retry: 'আবার চেষ্টা করুন', fund: 'খাত',
     receipt: 'রসিদ', category: 'খাত', description: 'বিস্তারিত', title: 'শিরোনাম', next: 'পরের ধাপ', back: 'আগের ধাপ',
     taka: 'টাকা', optional: 'ঐচ্ছিক', perMonth: '/ মাস', seeAll: 'সব দেখুন', anonymous: 'নাম প্রকাশে অনিচ্ছুক',
   },
@@ -183,17 +187,21 @@ const bn: Dict = {
   },
   transparency: {
     title: 'আয়-ব্যয়ের হিসাব', subtitle: 'কত টাকা এসেছে আর কোথায় খরচ হয়েছে, রসিদসহ।', income: 'মোট আয়',
-    monthlyDues: 'মাসিক চাঁদা', oneTime: 'এককালীন অনুদান', expenseList: 'টাকা যেখানে খরচ হয়েছে', funds: 'তহবিলভিত্তিক হিসাব',
+    monthlyDues: 'মাসিক চাঁদা', oneTime: 'এককালীন অনুদান', expenseList: 'টাকা যেখানে খরচ হয়েছে', funds: 'কোন খাতে কত টাকা আছে',
     viewReceipt: 'রসিদ',
   },
   donate: {
     title: 'আমাদের পাশে থাকুন', subtitle: 'স্থায়ী সদস্য হোন, অথবা যখন পারেন এককালীন দান করুন।',
     onceTab: 'এককালীন দান', joinTab: 'স্থায়ী সদস্য হোন', howTo: 'যেখানে পাঠাবেন', tellUs: 'টাকা পাঠিয়ে আমাদের জানান',
-    yourName: 'আপনার নাম', anonymous: 'আমার নাম প্রকাশ করবেন না', campaign: 'কোন কাজে', general: 'সাধারণ তহবিল',
+    yourName: 'আপনার নাম', anonymous: 'আমার নাম প্রকাশ করবেন না', campaign: 'কিসের জন্য দিচ্ছেন', general: 'সাধারণ তহবিল',
     txn: 'ট্রানজেকশন আইডি', thanks: 'ধন্যবাদ। আমরা যাচাই করে শীঘ্রই আপনার অনুদান হিসাবে তুলব।',
     joinIntro: 'স্থায়ী সদস্যরা প্রতি মাসে {{amount}} চাঁদা দেন। নিচের তথ্যগুলো দিন, কমিটি আপনাকে ফোন করবে।',
     village: 'গ্রাম বা এলাকা', joinThanks: 'ধন্যবাদ। আপনার আবেদন কমিটির কাছে পাঠানো হয়েছে।',
     joinSubmit: 'আবেদন পাঠান', payNow: 'টাকা পাঠিয়েছি', payLater: 'পরে দেব (প্রতিশ্রুতি)', pledgeThanks: 'আপনার প্রতিশ্রুতির জন্য ধন্যবাদ। নির্ধারিত তারিখের আগে আমরা মনে করিয়ে দেব।',
+  },
+  purpose: {
+    label: 'টাকা কোন খাতে যাবে', hint: 'সাধারণ তহবিলের টাকা যেকোনো কাজে খরচ করা যায়। যাকাত ও ত্রাণের টাকা শুধু সেই কাজেই খরচ হয়।', funds: 'খাত', appeals: 'চলমান সহায়তা আহ্বান',
+    spentFrom: 'কোন খাত থেকে খরচ',
   },
   login: {
     title: 'লগইন', subtitle: 'এটি একটি প্রোটোটাইপ। কে কী দেখেন তা দেখতে একটি ভূমিকা বেছে নিন।',
@@ -252,7 +260,7 @@ const bn: Dict = {
     story: 'আমাদের গল্প',
     moduleNames: {
       members: 'সদস্য তালিকা', dues: 'মাসিক চাঁদা', donations: 'এককালীন অনুদান', expenses: 'খরচ', reports: 'হিসাব বিবরণী',
-      notices: 'নোটিশ বোর্ড', campaigns: 'সহায়তা আহ্বান', funds: 'আলাদা তহবিল',
+      notices: 'নোটিশ বোর্ড', campaigns: 'সহায়তা আহ্বান', funds: 'খাত আলাদা রাখা (যাকাত, ত্রাণ)',
     },
   },
   portal: {

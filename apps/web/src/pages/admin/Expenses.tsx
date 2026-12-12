@@ -85,7 +85,7 @@ export default function Expenses() {
               </Select>
             </Field>
             {community?.modules.funds && (
-              <Field label={t('common.fund')}>
+              <Field label={t('purpose.spentFrom')}>
                 <Select value={form.fund} onChange={(e) => setForm({ ...form, fund: e.target.value })}>
                   {funds?.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
                 </Select>

@@ -161,6 +161,8 @@ export interface Campaign {
   goal: number
   raised: number
   endsAt: string
+  /** Which fund money for this appeal goes into */
+  fund?: string
 }
 
 export interface Fund {
