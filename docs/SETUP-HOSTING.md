@@ -41,7 +41,7 @@ called `communityhub_test` that is deleted afterwards. Your real data is never t
    `render.yaml` and shows one service: **communityhub-api** (Free).
 3. It asks for two values:
    - **MONGODB_URI:** paste the full connection string from Part 1, step 5.
-   - **APP_URL:** your Vercel address, for example `https://communityhub-xxxx.vercel.app` (no slash
+   - **APP_URL:** your Vercel address, `https://communityhub-lilac.vercel.app` (no slash
      at the end). You'll find it under Domains on the Vercel project page.
 
    `JWT_SECRET` and `AUDIT_HASH_SECRET` are created automatically.

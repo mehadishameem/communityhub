@@ -21,7 +21,7 @@ services:
       - key: MONGODB_URI
         sync: false        # paste from MongoDB Atlas when Render asks
       - key: APP_URL
-        sync: false        # your Vercel address, e.g. https://communityhub-xxxx.vercel.app
+        sync: false        # your Vercel address, https://communityhub-lilac.vercel.app
       - key: JWT_SECRET
         generateValue: true
       - key: AUDIT_HASH_SECRET
