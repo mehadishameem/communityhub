@@ -47,6 +47,8 @@ jobs:
               console.log("   " + path + ": " + r.status + (Array.isArray(body) ? " (" + body.length + " items)" : ""))
               if (r.status !== 200 && r.status !== 401) fail(path + " answered " + r.status)
             }
+            const pub = await (await fetch(site + "/api/v1/communities/" + slug + "/public")).json().catch(() => null)
+            console.log("   Community: founded " + pub?.content?.foundedYear + ", monthly amount " + (pub?.monthlyDue ?? 0) / 100 + " taka, tagline " + JSON.stringify(pub?.tagline))
             const dir = await (await fetch(site + "/api/v1/communities")).json().catch(() => null)
             if (!Array.isArray(dir) || !dir.some((c) => c.slug === slug)) fail("Public list of communities should include " + slug)
             console.log("   Public list of communities: " + dir.map((c) => c.slug).join(", "))
