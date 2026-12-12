@@ -1,4 +1,4 @@
-import type { Community, Donation, Due, Expense, Fund, Member, Notice, Payment, Campaign, Summary } from '../api/types'
+import type { Community, Donation, Due, Expense, Fund, Member, Notice, Payment, Pledge, Campaign, Summary } from '../api/types'
 import {
   CURRENT_YEAR,
   seedCampaigns,
@@ -9,6 +9,7 @@ import {
   seedFunds,
   seedMembers,
   seedNotices,
+  seedPledges,
 } from './data'
 
 export interface DB {
@@ -21,9 +22,10 @@ export interface DB {
   notices: Notice[]
   campaigns: Campaign[]
   funds: Fund[]
+  pledges: Pledge[]
 }
 
-const STORAGE_KEY = 'communityhub-demo-db-v2'
+const STORAGE_KEY = 'communityhub-demo-db-v3'
 
 export const createSeed = (): DB => {
   const community = seedCommunity()
@@ -39,6 +41,7 @@ export const createSeed = (): DB => {
     notices: seedNotices(),
     campaigns: seedCampaigns(),
     funds: seedFunds(),
+    pledges: seedPledges(),
   }
 }
 
@@ -118,6 +121,7 @@ export const summary = (year = CURRENT_YEAR): Summary => {
     supporters: activeMembers.length - permanent.length,
     membersPaid,
     contributors,
+    pledgedOutstanding: db.pledges.filter((p) => p.status === 'pending' || p.status === 'partial').reduce((s, p) => s + p.amount - p.paid, 0),
     monthly: Array.from({ length: 12 }, (_, i) => {
       const mm = `${year}-${String(i + 1).padStart(2, '0')}`
       return {

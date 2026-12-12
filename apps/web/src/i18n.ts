@@ -41,7 +41,7 @@ const en = {
   },
   contributions: {
     title: 'Contributions', subtitle: 'Monthly dues from permanent members and one-time gifts from everyone.',
-    monthlyTab: 'Monthly dues', oneTimeTab: 'One-time gifts', paidCount: '{{paid}} of {{total}} permanent members have paid',
+    monthlyTab: 'Monthly dues', oneTimeTab: 'One-time gifts', pledgesTab: 'Promises', paidCount: '{{paid}} of {{total}} permanent members have paid',
     search: 'Search by name', member: 'Member', nonMember: 'Well-wisher', totalOneTime: 'One-time gifts this year',
   },
   transparency: {
@@ -56,7 +56,7 @@ const en = {
     txn: 'Transaction ID', thanks: 'Thank you. We will check and record your gift shortly.',
     joinIntro: 'Permanent members pay {{amount}} every month. Fill this in and the committee will call you.',
     village: 'Village or area', joinThanks: 'Thank you. Your application has been sent to the committee.',
-    joinSubmit: 'Send application',
+    joinSubmit: 'Send application', payNow: 'I have sent it', payLater: 'I will give later', pledgeThanks: 'Thank you for your promise. We will remind you before the date.',
   },
   login: {
     title: 'Log in', subtitle: 'This is a prototype. Choose a role to see what each person sees.',
@@ -90,6 +90,14 @@ const en = {
     title: 'One-time gifts', subtitle: 'Gifts from members and well-wishers, outside the monthly dues.',
     record: 'Record a gift', fromMember: 'From a member', fromOther: 'From someone else', pickMember: 'Choose member',
     recorded: 'Gift recorded', note: 'Note',
+  },
+  pledges: {
+    title: 'Promises', subtitle: 'Money people have promised. It counts as income only when it is actually paid.',
+    new: 'New promise', promised: 'Promised', paidSoFar: 'Paid', remaining: 'Still due', dueBy: 'By {{date}}',
+    overdue: 'Overdue', receive: 'Receive money', cancel: 'Cancel', recorded: 'Promise recorded',
+    received: 'Payment received', totalPending: 'Promised, not yet paid', dueDate: 'Will pay by',
+    receiveTitle: 'Receive from {{name}}', campaignPledged: '{{amount}} more promised', receivedTab: 'Received gifts',
+    status: { pending: 'Pending', partial: 'Partly paid', paid: 'Paid', cancelled: 'Cancelled' },
   },
   approvals: { title: 'Verify payments', subtitle: 'Members told us they paid. Check the transaction ID, then verify.', txn: 'TrxID' },
   expensesPage: {
@@ -170,7 +178,7 @@ const bn: Dict = {
   },
   contributions: {
     title: 'চাঁদা ও অনুদান', subtitle: 'স্থায়ী সদস্যদের মাসিক চাঁদা আর সবার এককালীন অনুদানের হিসাব।',
-    monthlyTab: 'মাসিক চাঁদা', oneTimeTab: 'এককালীন অনুদান', paidCount: '{{total}} জন স্থায়ী সদস্যের মধ্যে {{paid}} জন পরিশোধ করেছেন',
+    monthlyTab: 'মাসিক চাঁদা', oneTimeTab: 'এককালীন অনুদান', pledgesTab: 'প্রতিশ্রুতি', paidCount: '{{total}} জন স্থায়ী সদস্যের মধ্যে {{paid}} জন পরিশোধ করেছেন',
     search: 'নাম দিয়ে খুঁজুন', member: 'সদস্য', nonMember: 'শুভাকাঙ্ক্ষী', totalOneTime: 'এ বছরের এককালীন অনুদান',
   },
   transparency: {
@@ -185,7 +193,7 @@ const bn: Dict = {
     txn: 'ট্রানজেকশন আইডি', thanks: 'ধন্যবাদ। আমরা যাচাই করে শীঘ্রই আপনার অনুদান হিসাবে তুলব।',
     joinIntro: 'স্থায়ী সদস্যরা প্রতি মাসে {{amount}} চাঁদা দেন। নিচের তথ্যগুলো দিন, কমিটি আপনাকে ফোন করবে।',
     village: 'গ্রাম বা এলাকা', joinThanks: 'ধন্যবাদ। আপনার আবেদন কমিটির কাছে পাঠানো হয়েছে।',
-    joinSubmit: 'আবেদন পাঠান',
+    joinSubmit: 'আবেদন পাঠান', payNow: 'টাকা পাঠিয়েছি', payLater: 'পরে দেব (প্রতিশ্রুতি)', pledgeThanks: 'আপনার প্রতিশ্রুতির জন্য ধন্যবাদ। নির্ধারিত তারিখের আগে আমরা মনে করিয়ে দেব।',
   },
   login: {
     title: 'লগইন', subtitle: 'এটি একটি প্রোটোটাইপ। কে কী দেখেন তা দেখতে একটি ভূমিকা বেছে নিন।',
@@ -219,6 +227,14 @@ const bn: Dict = {
     title: 'এককালীন অনুদান', subtitle: 'মাসিক চাঁদার বাইরে সদস্য ও শুভাকাঙ্ক্ষীদের অনুদান।',
     record: 'অনুদান জমা নিন', fromMember: 'সদস্যের কাছ থেকে', fromOther: 'অন্য কারও কাছ থেকে', pickMember: 'সদস্য বাছুন',
     recorded: 'অনুদান জমা হয়েছে', note: 'মন্তব্য',
+  },
+  pledges: {
+    title: 'প্রতিশ্রুতি', subtitle: 'যাঁরা টাকা দেওয়ার কথা দিয়েছেন। টাকা হাতে এলেই তবে আয় হিসেবে গোনা হয়।',
+    new: 'নতুন প্রতিশ্রুতি লিখুন', promised: 'প্রতিশ্রুত', paidSoFar: 'পরিশোধ', remaining: 'বাকি', dueBy: '{{date}} এর মধ্যে',
+    overdue: 'সময় পেরিয়ে গেছে', receive: 'টাকা জমা নিন', cancel: 'বাতিল করুন', recorded: 'প্রতিশ্রুতি লেখা হয়েছে',
+    received: 'টাকা জমা হয়েছে', totalPending: 'প্রতিশ্রুত কিন্তু এখনও বাকি', dueDate: 'কবের মধ্যে দেবেন',
+    receiveTitle: '{{name}} এর কাছ থেকে টাকা জমা', campaignPledged: 'আরও {{amount}} এর প্রতিশ্রুতি আছে', receivedTab: 'জমা হওয়া অনুদান',
+    status: { pending: 'বাকি', partial: 'আংশিক পরিশোধ', paid: 'পরিশোধিত', cancelled: 'বাতিল' },
   },
   approvals: { title: 'পেমেন্ট যাচাই', subtitle: 'সদস্যরা জানিয়েছেন তাঁরা টাকা পাঠিয়েছেন। ট্রানজেকশন আইডি মিলিয়ে যাচাই করুন।', txn: 'TrxID' },
   expensesPage: {

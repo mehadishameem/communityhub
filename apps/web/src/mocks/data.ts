@@ -8,6 +8,7 @@ import type {
   Member,
   Notice,
   Payment,
+  Pledge,
 } from '../api/types'
 
 /** Sample data for the prototype. Every amount is in poisha (1 Taka = 100 poisha). */
@@ -215,7 +216,15 @@ export const seedDonations = (): Donation[] => [
   { id: 'dn6', donorName: 'জাহাঙ্গীর আলম', memberId: 'm7', amount: 200000, fund: 'general', method: 'cash', date: '2026-11-02', anonymous: false },
   { id: 'dn7', donorName: 'শিরিন সুলতানা', memberId: 'm14', amount: 1000000, fund: 'zakat', method: 'bkash', date: '2026-03-28', anonymous: false },
   { id: 'dn8', donorName: 'নুসরাত জাহান', memberId: 'm16', amount: 150000, fund: 'general', method: 'nagad', date: '2026-09-15', anonymous: false },
-  { id: 'dn9', donorName: 'আব্দুল করিম', memberId: 'm1', amount: 1000000, campaignId: 'c1', fund: 'flood', method: 'cash', date: '2026-07-01', anonymous: false },
+  { id: 'dn9', donorName: 'আব্দুল করিম', memberId: 'm1', amount: 1000000, campaignId: 'c1', fund: 'flood', method: 'cash', date: '2026-07-01', anonymous: false, pledgeId: 'pl4' },
+  { id: 'dn10', donorName: 'ডা. সেলিনা পারভীন', amount: 400000, campaignId: 'c2', fund: 'general', method: 'bkash', date: '2026-12-03', anonymous: false, pledgeId: 'pl2' },
+]
+
+export const seedPledges = (): Pledge[] => [
+  { id: 'pl1', donorName: 'কামাল হোসেন', memberId: 'm11', amount: 50000, paid: 0, campaignId: 'c2', fund: 'general', dueDate: '2026-12-20', createdAt: '2026-12-06', status: 'pending', note: 'মাসিক সভায় ঘোষণা' },
+  { id: 'pl2', donorName: 'ডা. সেলিনা পারভীন', phone: '01700-777888', amount: 1000000, paid: 400000, campaignId: 'c2', fund: 'general', dueDate: '2026-12-31', createdAt: '2026-11-25', status: 'partial' },
+  { id: 'pl3', donorName: 'মনিরুল হক', memberId: 'm13', amount: 200000, paid: 0, fund: 'general', dueDate: '2026-12-15', createdAt: '2026-12-01', status: 'pending' },
+  { id: 'pl4', donorName: 'আব্দুল করিম', memberId: 'm1', amount: 1000000, paid: 1000000, campaignId: 'c1', fund: 'flood', dueDate: '2026-07-05', createdAt: '2026-06-25', status: 'paid' },
 ]
 
 export const seedNotices = (): Notice[] => [
@@ -226,7 +235,7 @@ export const seedNotices = (): Notice[] => [
 
 export const seedCampaigns = (): Campaign[] => [
   { id: 'c1', title: 'বন্যা ত্রাণ ২০২৬', description: 'জুলাইয়ের বন্যায় ক্ষতিগ্রস্ত পরিবারের জন্য খাবার ও বিশুদ্ধ পানি।', goal: 8000000, raised: 7400000, endsAt: '2026-08-31' },
-  { id: 'c2', title: '১০০ পরিবারের জন্য শীতের কম্বল', description: 'একটি কম্বলের দাম ৭০০ টাকা। প্রতিটি অসহায় পরিবারের কাছে পৌঁছাতে পাশে থাকুন।', goal: 7000000, raised: 4300000, endsAt: '2026-12-31' },
+  { id: 'c2', title: '১০০ পরিবারের জন্য শীতের কম্বল', description: 'একটি কম্বলের দাম ৭০০ টাকা। প্রতিটি অসহায় পরিবারের কাছে পৌঁছাতে পাশে থাকুন।', goal: 7000000, raised: 4700000, endsAt: '2026-12-31' },
 ]
 
 export const seedFunds = (): Fund[] => [

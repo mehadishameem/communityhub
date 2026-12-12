@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'react-router'
 import { api } from './client'
 import type {
-  Campaign, Community, Donation, Due, Expense, Fund, Member, Notice, Payment, Summary,
+  Campaign, Community, Donation, Due, Expense, Fund, Member, Notice, Payment, Pledge, Summary,
 } from './types'
 
 export const useSlug = () => useParams().slug ?? 'gunaighor'
@@ -90,4 +90,9 @@ export const usePaymentAction = () => {
       api<Payment>(c(slug, `/payments/${id}/${action}`), { method: 'POST' }),
     onSuccess: () => qc.invalidateQueries({ queryKey: [slug] }),
   })
+}
+
+export const usePledges = () => {
+  const slug = useSlug()
+  return useQuery({ queryKey: [slug, 'pledges'], queryFn: () => api<Pledge[]>(c(slug, '/pledges')) })
 }

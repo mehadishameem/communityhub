@@ -42,6 +42,13 @@ export default function Dashboard() {
         <Stat label={t('common.due')} value={money(s.outstanding)} tone="bad" hint={`${t('dash.paymentRate')}: ${num(pct(s.membersPaid, s.permanentMembers))}%`} />
       </div>
 
+      {s.pledgedOutstanding > 0 && community.modules.donations && (
+        <Link to={`${a}/gifts?view=pledges`} className="mt-3 flex items-center justify-between rounded-xl border border-accent/30 bg-accent-soft px-5 py-3 text-sm">
+          <span>{t('pledges.totalPending')}</span>
+          <span className="font-display text-lg font-semibold text-accent">{money(s.pledgedOutstanding)} →</span>
+        </Link>
+      )}
+
       <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {actions.map((x) => (
           <Link key={x.to} to={x.to} className="flex items-center gap-3 rounded-xl bg-white p-4 text-sm font-medium ring-1 ring-line hover:ring-brand">

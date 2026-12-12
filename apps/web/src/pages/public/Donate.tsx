@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Banknote, Check, Copy, Smartphone, Wallet } from 'lucide-react'
-import type { Member } from '../../api/types'
+import type { Member, Pledge } from '../../api/types'
 import { Tabs } from '../../components/Tabs'
 import { money } from '../../lib/format'
 import type { Donation, PaymentMethod } from '../../api/types'
@@ -81,11 +81,27 @@ export default function Donate() {
   const { data: community } = useCommunity()
   const { data: campaigns } = useCampaigns()
   const mutation = useCommunityMutation<Partial<Donation> & { txnRef?: string }>('/donations')
+  const pledge = useCommunityMutation<Partial<Pledge>>('/pledges')
+  const [later, setLater] = useState(false)
+  const [phone, setPhone] = useState('')
+  const [dueDate, setDueDate] = useState('')
   const [form, setForm] = useState({ donorName: '', amount: '', campaignId: params.get('campaign') ?? '', method: 'bkash', txnRef: '', anonymous: false })
   const [done, setDone] = useState(false)
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (later) {
+      await pledge.mutateAsync({
+        donorName: form.donorName,
+        phone,
+        amount: toPoisha(form.amount),
+        campaignId: form.campaignId || undefined,
+        fund: form.campaignId === 'c1' ? 'flood' : 'general',
+        dueDate: dueDate || undefined,
+      })
+      setDone(true)
+      return
+    }
     await mutation.mutateAsync({
       donorName: form.donorName,
       amount: toPoisha(form.amount),
@@ -122,10 +138,15 @@ export default function Donate() {
           <h2 className="mb-4 font-semibold">{t('donate.tellUs')}</h2>
           {done ? (
             <div className="rounded-xl bg-brand-soft p-6 text-center text-brand" role="status">
-              <Check className="mx-auto mb-2" /> {t('donate.thanks')}
+              <Check className="mx-auto mb-2" /> {later ? t('donate.pledgeThanks') : t('donate.thanks')}
             </div>
           ) : (
             <form onSubmit={submit} className="space-y-4">
+              <Tabs
+                value={later ? 'later' : 'now'}
+                onChange={(v) => setLater(v === 'later')}
+                items={[{ value: 'now', label: t('donate.payNow') }, { value: 'later', label: t('donate.payLater') }]}
+              />
               <Field label={t('common.amount') + ' (৳)'}>
                 <Input type="number" min={1} required inputMode="numeric" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
               </Field>
@@ -137,6 +158,16 @@ export default function Donate() {
                   </Select>
                 </Field>
               )}
+              {later ? (
+                <div className="grid grid-cols-2 gap-3">
+                  <Field label={t('common.phone')}>
+                    <Input required inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                  </Field>
+                  <Field label={t('pledges.dueDate')}>
+                    <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+                  </Field>
+                </div>
+              ) : (
               <div className="grid grid-cols-2 gap-3">
                 <Field label={t('common.method')}>
                   <Select value={form.method} onChange={(e) => setForm({ ...form, method: e.target.value })}>
@@ -147,14 +178,15 @@ export default function Donate() {
                   <Input value={form.txnRef} onChange={(e) => setForm({ ...form, txnRef: e.target.value })} />
                 </Field>
               </div>
+              )}
               <Field label={t('donate.yourName')}>
-                <Input value={form.donorName} disabled={form.anonymous} onChange={(e) => setForm({ ...form, donorName: e.target.value })} />
+                <Input required={later} value={form.donorName} disabled={form.anonymous && !later} onChange={(e) => setForm({ ...form, donorName: e.target.value })} />
               </Field>
-              <label className="flex items-center gap-2 text-sm">
+              {!later && <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" className="h-4 w-4 accent-brand" checked={form.anonymous} onChange={(e) => setForm({ ...form, anonymous: e.target.checked })} />
                 {t('donate.anonymous')}
-              </label>
-              <Button type="submit" className="w-full" disabled={mutation.isPending}>{t('common.submit')}</Button>
+              </label>}
+              <Button type="submit" className="w-full" disabled={mutation.isPending || pledge.isPending}>{t('common.submit')}</Button>
             </form>
           )}
         </Card>

@@ -127,6 +127,23 @@ export interface Donation {
   method: PaymentMethod['type']
   date: string
   anonymous: boolean
+  pledgeId?: string
+}
+
+/** A promise to give: stays pending until the money actually arrives. */
+export interface Pledge {
+  id: string
+  donorName: string
+  memberId?: string
+  phone?: string
+  amount: number
+  paid: number
+  campaignId?: string
+  fund: string
+  dueDate?: string
+  createdAt: string
+  status: 'pending' | 'partial' | 'paid' | 'cancelled'
+  note?: string
 }
 
 export interface Notice {
@@ -164,6 +181,7 @@ export interface Summary {
   supporters: number
   membersPaid: number
   contributors: number
+  pledgedOutstanding: number
   monthly: { month: number; collected: number; spent: number }[]
   topContributors: { memberId: string; name: string; total: number }[]
   topOutstanding: { memberId: string; name: string; total: number }[]

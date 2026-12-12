@@ -131,3 +131,60 @@ describe('dues and payments', () => {
     expect(await screen.findByText(/no monthly dues/)).toBeInTheDocument()
   })
 })
+
+describe('promises (pending until paid)', () => {
+  it('a promise stays pending, then partly paid, then paid', async () => {
+    renderAt('/c/gunaighor/admin/gifts?view=pledges&new=1', treasurer)
+    const dialog = await screen.findByRole('dialog', { name: 'New promise' })
+    await userEvent.click(within(dialog).getByRole('tab', { name: 'From someone else' }))
+    await userEvent.type(within(dialog).getByLabelText('Name'), 'Promise Maker')
+    await userEvent.type(within(dialog).getByLabelText('Amount (৳)'), '500')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'New promise' }))
+    await waitFor(() => expect(db.pledges.find((p) => p.donorName === 'Promise Maker')?.status).toBe('pending'))
+    const giftsBefore = db.donations.length
+
+    // Receive 200 of 500
+    const row = (await screen.findByText('Promise Maker')).closest('div.px-5') as HTMLElement
+    await userEvent.click(within(row).getByRole('button', { name: 'Receive money' }))
+    let pay = await screen.findByRole('dialog')
+    const amount = within(pay).getByLabelText('Amount (৳)')
+    await userEvent.clear(amount)
+    await userEvent.type(amount, '200')
+    await userEvent.click(within(pay).getByRole('button', { name: 'Receive money' }))
+    await waitFor(() => expect(db.pledges.find((p) => p.donorName === 'Promise Maker')!.status).toBe('partial'))
+    expect(db.donations.length).toBe(giftsBefore + 1)
+
+    // Paying more than what is left is refused
+    const row2 = (await screen.findByText('Promise Maker')).closest('div.px-5') as HTMLElement
+    await userEvent.click(within(row2).getByRole('button', { name: 'Receive money' }))
+    pay = await screen.findByRole('dialog')
+    const amount2 = within(pay).getByLabelText('Amount (৳)')
+    expect(amount2).toHaveValue(300)
+    await userEvent.clear(amount2)
+    await userEvent.type(amount2, '400')
+    await userEvent.click(within(pay).getByRole('button', { name: 'Receive money' }))
+    expect(await within(pay).findByRole('alert')).toHaveTextContent('More than the amount still due')
+
+    // Pay the remaining 300
+    await userEvent.clear(amount2)
+    await userEvent.type(amount2, '300')
+    await userEvent.click(within(pay).getByRole('button', { name: 'Receive money' }))
+    await waitFor(() => expect(db.pledges.find((p) => p.donorName === 'Promise Maker')!.status).toBe('paid'))
+    expect(db.pledges.find((p) => p.donorName === 'Promise Maker')!.paid).toBe(50000)
+  })
+
+  it('a visitor can promise to give later from the donate page', async () => {
+    renderAt('/c/gunaighor/donate?campaign=c2')
+    await userEvent.click(await screen.findByRole('tab', { name: 'I will give later' }))
+    await userEvent.type(screen.getByLabelText('Amount (৳)'), '500')
+    await userEvent.type(screen.getByLabelText('Phone'), '01700000000')
+    await userEvent.type(screen.getByLabelText('Your name'), 'Later Giver')
+    const raisedBefore = db.campaigns.find((c) => c.id === 'c2')!.raised
+    await userEvent.click(screen.getByRole('button', { name: 'Submit' }))
+    expect(await screen.findByText(/Thank you for your promise/)).toBeInTheDocument()
+    const p = db.pledges.find((x) => x.donorName === 'Later Giver')!
+    expect(p).toMatchObject({ status: 'pending', amount: 50000, campaignId: 'c2' })
+    expect(db.campaigns.find((c) => c.id === 'c2')!.raised).toBe(raisedBefore) // not counted until paid
+  })
+})
+

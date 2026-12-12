@@ -5,7 +5,7 @@ import {
   ArrowRight, BookOpen, Check, Droplet, GraduationCap, HandHeart, Landmark, Package, Phone, Pin, Quote, Stethoscope, Trophy, Wrench,
 } from 'lucide-react'
 import type { ServiceIcon } from '../../api/types'
-import { useCampaigns, useCommunity, useNotices, useSlug, useSummary } from '../../api/hooks'
+import { useCampaigns, useCommunity, useNotices, usePledges, useSlug, useSummary } from '../../api/hooks'
 import { CURRENT_YEAR } from '../../mocks/data'
 import { Chapter, Progress } from '../../components/ui'
 import { useL } from '../../components/common'
@@ -34,6 +34,7 @@ export default function Home() {
   const { data: s } = useSummary(CURRENT_YEAR)
   const { data: notices } = useNotices()
   const { data: campaigns } = useCampaigns()
+  const { data: pledges } = usePledges()
   useScrollToHash()
   if (!c) return null
   const m = c.modules
@@ -232,6 +233,10 @@ export default function Home() {
                       <span className="text-sm text-muted">{t('home.raisedOf', { raised: money(cp.raised), goal: money(cp.goal) })}</span>
                     </div>
                     <div className="mt-3"><Progress value={p} /></div>
+                    {(() => {
+                      const promised = (pledges ?? []).filter((x) => x.campaignId === cp.id && (x.status === 'pending' || x.status === 'partial')).reduce((sum, x) => sum + x.amount - x.paid, 0)
+                      return promised > 0 ? <p className="mt-2 text-sm text-muted">{t('pledges.campaignPledged', { amount: money(promised) })}</p> : null
+                    })()}
                     <div className="mt-6 flex items-center justify-between">
                       <span className="text-sm text-muted">{t('home.daysLeft', { date: date(cp.endsAt) })}</span>
                       {m.donations && (

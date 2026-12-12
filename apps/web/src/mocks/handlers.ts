@@ -1,5 +1,5 @@
 import { http, HttpResponse, delay } from 'msw'
-import type { Community, Expense, Member, Notice, Payment, Donation } from '../api/types'
+import type { Community, Expense, Member, Notice, Payment, Donation, Pledge } from '../api/types'
 import { db, fundBalances, newId, resetDb, save, summary } from './db'
 
 const base = '/api/v1/communities/:slug'
@@ -222,6 +222,85 @@ export const handlers = [
     if (campaign) campaign.raised += donation.amount
     save()
     return HttpResponse.json(donation, { status: 201 })
+  }),
+
+  http.get(`${base}/pledges`, async ({ params }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    const order = { pending: 0, partial: 1, paid: 2, cancelled: 3 }
+    return HttpResponse.json([...db.pledges].sort((a, b) => order[a.status] - order[b.status] || b.createdAt.localeCompare(a.createdAt)))
+  }),
+
+  /** Someone promises an amount. Nothing is counted as income until it is paid. */
+  http.post(`${base}/pledges`, async ({ params, request }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    const body = (await request.json()) as Partial<Pledge>
+    const member = db.members.find((m) => m.id === body.memberId)
+    if (!member && !body.donorName?.trim()) return bad('Name is required', { donorName: 'required' })
+    if (!body.amount || body.amount <= 0) return bad('Amount is required', { amount: 'required' })
+    const pledge: Pledge = {
+      id: newId('pl'),
+      donorName: member?.name ?? body.donorName!.trim(),
+      memberId: member?.id,
+      phone: body.phone,
+      amount: body.amount,
+      paid: 0,
+      campaignId: body.campaignId || undefined,
+      fund: body.fund ?? 'general',
+      dueDate: body.dueDate || undefined,
+      createdAt: new Date().toISOString().slice(0, 10),
+      status: 'pending',
+      note: body.note,
+    }
+    db.pledges.push(pledge)
+    save()
+    return HttpResponse.json(pledge, { status: 201 })
+  }),
+
+  /** Money received against a promise, in full or in part. */
+  http.post(`${base}/pledges/:id/pay`, async ({ params, request }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    const pledge = db.pledges.find((p) => p.id === params.id)
+    if (!pledge) return notFound()
+    if (pledge.status === 'paid' || pledge.status === 'cancelled') return bad('This promise is already closed')
+    const body = (await request.json()) as Partial<Donation>
+    const remaining = pledge.amount - pledge.paid
+    const amount = body.amount ?? remaining
+    if (amount <= 0) return bad('Amount is required', { amount: 'required' })
+    if (amount > remaining) return bad('More than the amount still due', { amount: 'too_much' })
+    const donation: Donation = {
+      id: newId('dn'),
+      donorName: pledge.donorName,
+      memberId: pledge.memberId,
+      amount,
+      campaignId: pledge.campaignId,
+      fund: pledge.fund,
+      method: body.method ?? 'cash',
+      txnRef: body.txnRef,
+      date: body.date ?? new Date().toISOString().slice(0, 10),
+      anonymous: false,
+      pledgeId: pledge.id,
+    }
+    db.donations.push(donation)
+    pledge.paid += amount
+    pledge.status = pledge.paid >= pledge.amount ? 'paid' : 'partial'
+    const campaign = db.campaigns.find((c) => c.id === pledge.campaignId)
+    if (campaign) campaign.raised += amount
+    save()
+    return HttpResponse.json(pledge)
+  }),
+
+  http.post(`${base}/pledges/:id/cancel`, async ({ params }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    const pledge = db.pledges.find((p) => p.id === params.id)
+    if (!pledge) return notFound()
+    if (pledge.status === 'paid') return bad('A paid promise cannot be cancelled')
+    pledge.status = 'cancelled'
+    save()
+    return HttpResponse.json(pledge)
   }),
 
   http.get(`${base}/notices`, async ({ params }) => {

@@ -6,6 +6,7 @@ import { useCommunity, useDonations, useDues, useMembers } from '../../api/hooks
 import { CURRENT_MONTH, CURRENT_YEAR } from '../../mocks/data'
 import { Badge, Card, Empty, Input, Loading, Progress, SectionTitle, Select } from '../../components/ui'
 import { Tabs } from '../../components/Tabs'
+import { PledgeList } from '../../components/PledgeList'
 import { date, money, monthName, num, pct, yearStr } from '../../lib/format'
 import { useSession } from '../../lib/session'
 
@@ -118,7 +119,7 @@ export default function Contributions() {
   const { data: community } = useCommunity()
   const { session } = useSession()
   const [params, setParams] = useSearchParams()
-  const tab = (params.get('tab') as 'monthly' | 'once') ?? (community?.modules.dues === false ? 'once' : 'monthly')
+  const tab = (params.get('tab') as 'monthly' | 'once' | 'pledges') ?? (community?.modules.dues === false ? 'once' : 'monthly')
 
   if (community?.visibility.contributions === 'members' && !session) {
     return <div className="mx-auto max-w-3xl px-4 py-12"><Empty>{t('settings.membersOnly')}</Empty></div>
@@ -126,7 +127,7 @@ export default function Contributions() {
 
   const items = [
     ...(community?.modules.dues ? [{ value: 'monthly' as const, label: t('contributions.monthlyTab') }] : []),
-    ...(community?.modules.donations ? [{ value: 'once' as const, label: t('contributions.oneTimeTab') }] : []),
+    ...(community?.modules.donations ? [{ value: 'once' as const, label: t('contributions.oneTimeTab') }, { value: 'pledges' as const, label: t('contributions.pledgesTab') }] : []),
   ]
 
   return (
@@ -135,7 +136,7 @@ export default function Contributions() {
       {items.length > 1 && (
         <div className="mb-6"><Tabs value={tab} onChange={(v) => setParams({ tab: v })} items={items} /></div>
       )}
-      {tab === 'monthly' ? <Monthly /> : <OneTime />}
+      {tab === 'monthly' ? <Monthly /> : tab === 'pledges' ? <PledgeList /> : <OneTime />}
     </div>
   )
 }
