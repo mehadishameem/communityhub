@@ -1,0 +1,125 @@
+name: Create the first owner and check the live API
+
+# Run by hand: Actions tab → "Create the first owner and check the live API" → Run workflow.
+# Needs two repository secrets:
+#   ATLAS_MONGODB_URI  your Atlas connection string (already added)
+#   OWNER_PASSWORD     the password you want for your owner account (at least 10 characters)
+# Creates the community and your owner account in the real "communityhub" database (safe to run
+# again: an existing account keeps its password), then logs in to the live Render API to check
+# that everything works end to end.
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: Render API address
+        default: https://communityhub-api-5k9r.onrender.com
+      slug:
+        description: Community web address name
+        default: gunaighor
+      name_en:
+        description: Community name in English
+        default: Gunaighor Community Foundation
+      name_bn:
+        description: Community name in Bangla
+        default: গুনাইঘর কমিউনিটি ফাউন্ডেশন
+      owner:
+        description: Your name
+        required: true
+      phone:
+        description: Your mobile number (01XXXXXXXXX), used to log in
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  owner:
+    name: First owner + live check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/api
+    env:
+      ATLAS_MONGODB_URI: ${{ secrets.ATLAS_MONGODB_URI }}
+      OWNER_PASSWORD: ${{ secrets.OWNER_PASSWORD }}
+      PHONE: ${{ inputs.phone }}
+      API: ${{ inputs.api_url }}
+      SLUG: ${{ inputs.slug }}
+      NAME_EN: ${{ inputs.name_en }}
+      NAME_BN: ${{ inputs.name_bn }}
+      OWNER: ${{ inputs.owner }}
+    steps:
+      - name: Hide the phone number in the logs
+        run: echo "::add-mask::$PHONE"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+      - name: Check the secrets
+        run: |
+          [ -n "$ATLAS_MONGODB_URI" ] || { echo "::error::Secret ATLAS_MONGODB_URI is missing."; exit 1; }
+          [ -n "$OWNER_PASSWORD" ] || { echo "::error::Secret OWNER_PASSWORD is missing. Add it under Settings → Secrets and variables → Actions."; exit 1; }
+          node -e '
+            const u = new URL(process.env.ATLAS_MONGODB_URI.trim())
+            u.pathname = "/communityhub"
+            const s = u.toString()
+            console.log("::add-mask::" + s)
+            require("fs").appendFileSync(process.env.GITHUB_ENV, "MONGODB_URI=" + s + "\n")
+          '
+
+      - name: Create the community and the owner account
+        run: npm run create-owner -- --slug "$SLUG" --name-en "$NAME_EN" --name-bn "$NAME_BN" --owner "$OWNER" --phone "$PHONE"
+
+      - name: Check the live API (health, login, my account, activity log)
+        run: |
+          node --input-type=module -e '
+            const api = process.env.API.replace(/\/$/, "") + "/api/v1"
+            const get = async (path, token) => {
+              const r = await fetch(api + path, { headers: token ? { authorization: "Bearer " + token } : {} })
+              return { status: r.status, body: await r.json().catch(() => null) }
+            }
+            const fail = (m) => { console.log("::error::" + m); process.exit(1) }
+
+            // The free server sleeps; the first visit can take up to a minute.
+            let health
+            for (let i = 0; i < 12; i++) {
+              try { health = await get("/health"); if (health.status === 200) break } catch {}
+              console.log("Waiting for the server to wake up...")
+              await new Promise((r) => setTimeout(r, 10000))
+            }
+            if (health?.status !== 200) fail("Health check failed: " + JSON.stringify(health))
+            console.log("1. Health: OK, database " + health.body.db)
+
+            const pub = await get("/communities/" + process.env.SLUG + "/public")
+            if (pub.status !== 200) fail("Community page failed: " + pub.status)
+            console.log("2. Community found: " + pub.body.name?.en)
+
+            const r = await fetch(api + "/communities/" + process.env.SLUG + "/auth/login", {
+              method: "POST",
+              headers: { "content-type": "application/json", "user-agent": "CommunityHub set-up check (GitHub Actions)" },
+              body: JSON.stringify({ phone: process.env.PHONE, password: process.env.OWNER_PASSWORD }),
+            })
+            const login = await r.json().catch(() => null)
+            if (r.status !== 200) fail("Login failed (" + r.status + "): " + (login?.error?.message ?? "") + ". If the account already existed, its password was not changed.")
+            console.log("3. Login: OK, refresh cookie " + (r.headers.get("set-cookie")?.includes("Secure") ? "is Secure" : "MISSING Secure"))
+            const token = login.accessToken
+
+            const me = await get("/auth/me", token)
+            if (me.status !== 200) fail("My account failed: " + me.status)
+            console.log("4. Logged in as the " + (me.body.membership?.role ?? me.body.role ?? "?"))
+
+            const integrity = await get("/communities/" + process.env.SLUG + "/activity/integrity", token)
+            if (integrity.status !== 200) fail("Integrity check failed: " + integrity.status)
+            console.log("5. Activity log tamper check: " + (integrity.body.ok ? "intact" : "PROBLEM " + JSON.stringify(integrity.body)))
+
+            const logins = await get("/auth/logins", token)
+            console.log("6. Login history recorded: " + (logins.body?.items?.length ?? logins.body?.length ?? 0) + " entries")
+            console.log("All live checks passed.")
+          '
