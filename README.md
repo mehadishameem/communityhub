@@ -27,7 +27,7 @@ npm run dev     # http://localhost:5173
 npm test
 ```
 
-See [`apps/web/README.md`](apps/web/README.md) for what to try.
+See [`apps/web/README.md`](apps/web/README.md) for what to try, and [`docs/PROGRESS.md`](docs/PROGRESS.md) for everything built so far, decisions and next steps.
 
 ## Roadmap
 
