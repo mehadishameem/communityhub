@@ -52,6 +52,7 @@ jobs:
       OWNER: ${{ inputs.owner }}
     steps:
       - name: Hide the phone number in the logs
+        working-directory: .
         run: echo "::add-mask::$PHONE"
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
