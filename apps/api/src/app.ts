@@ -16,13 +16,15 @@ import { importRouter } from './modules/data/import.js'
 import { platformRouter } from './modules/platform/routes.js'
 import { accountRouter } from './modules/auth/extra.js'
 import { configureMail } from './lib/mail.js'
+import { configureFiles } from './lib/files.js'
 import { authRouter } from './modules/auth/routes.js'
 import { activityRouter } from './modules/activity/routes.js'
 import { configureActivity } from './modules/activity/record.js'
 
 /** Builds the Express app. Kept separate from server.ts so tests can use it without a port. */
-export function createApp(config: Pick<Config, 'APP_URL' | 'LOG_LEVEL' | 'NODE_ENV' | 'JWT_SECRET' | 'AUDIT_HASH_SECRET'> & Partial<Pick<Config, 'TRUST_PROXY_HOPS' | 'AUTO_APPROVE_COMMUNITIES' | 'GOOGLE_CLIENT_ID' | 'BREVO_API_KEY' | 'MAIL_FROM' | 'MAIL_FROM_NAME'>>, options: { loginLimit?: number; createLimit?: number; resetLimit?: number } = {}) {
+export function createApp(config: Pick<Config, 'APP_URL' | 'LOG_LEVEL' | 'NODE_ENV' | 'JWT_SECRET' | 'AUDIT_HASH_SECRET'> & Partial<Pick<Config, 'TRUST_PROXY_HOPS' | 'AUTO_APPROVE_COMMUNITIES' | 'GOOGLE_CLIENT_ID' | 'BREVO_API_KEY' | 'MAIL_FROM' | 'MAIL_FROM_NAME' | 'R2_ACCOUNT_ID' | 'R2_ACCESS_KEY_ID' | 'R2_SECRET_ACCESS_KEY' | 'R2_BUCKET'>>, options: { loginLimit?: number; createLimit?: number; resetLimit?: number } = {}) {
   configureActivity(config.AUDIT_HASH_SECRET)
+  configureFiles({ accountId: config.R2_ACCOUNT_ID, accessKeyId: config.R2_ACCESS_KEY_ID, secretAccessKey: config.R2_SECRET_ACCESS_KEY, bucket: config.R2_BUCKET })
   configureMail({ apiKey: config.BREVO_API_KEY, from: config.MAIL_FROM, fromName: config.MAIL_FROM_NAME })
   const app = express()
   app.disable('x-powered-by')

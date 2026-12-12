@@ -24,6 +24,11 @@ const schema = z.object({
   BREVO_API_KEY: z.string().trim().optional(),
   MAIL_FROM: z.union([z.literal(''), z.email()]).optional(),
   MAIL_FROM_NAME: z.string().trim().max(60).optional(),
+  /** Optional: Cloudflare R2 for receipt files (otherwise they are kept in the database). */
+  R2_ACCOUNT_ID: z.string().trim().optional(),
+  R2_ACCESS_KEY_ID: z.string().trim().optional(),
+  R2_SECRET_ACCESS_KEY: z.string().trim().optional(),
+  R2_BUCKET: z.string().trim().optional(),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 })
 

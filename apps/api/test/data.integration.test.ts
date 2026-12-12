@@ -13,6 +13,7 @@ import { hashPassword } from '../src/lib/password.js'
 import { thisMonthBD } from '../src/lib/dates.js'
 import { verifyChain } from '../src/modules/activity/record.js'
 import { testApp } from './helpers.js'
+import { useFileStore } from '../src/lib/files.js'
 
 const uri = process.env.TEST_MONGODB_URI
 const app = testApp()
@@ -229,6 +230,28 @@ describe.skipIf(!uri)('community data APIs (real database)', () => {
     expect(Buffer.compare(file.body as Buffer, pdf)).toBe(0)
     expect((await visitor.get('/expenses')).body.find((e: { id: string }) => e.id === exp.body.id)).toMatchObject({ hasReceipt: true, receiptName: 'eid.pdf' })
     expect(await Activity.exists({ communityId: gunaighor, action: 'expense.receipt_attached' })).toBeTruthy()
+
+    // With external storage (Cloudflare R2), the file goes there and the database keeps only its details.
+    const kept = new Map<string, Buffer>()
+    useFileStore({ put: async (k, d) => void kept.set(k, d), get: async (k) => kept.get(k) ?? null })
+    try {
+      const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('png-body')])
+      const up = await request(app).put(`${G}/expenses/${exp.body.id}/receipt?name=photo.png`).set('Authorization', treasurer).set('Content-Type', 'image/png').send(png)
+      expect(up.status).toBe(200)
+      expect(kept.size).toBe(1)
+      const row = await Receipt.findOne({ communityId: gunaighor }).select('+data').lean()
+      expect(row?.storageKey).toBeTruthy()
+      expect(row?.data).toBeUndefined()
+      const back = await request(app).get(`${G}/expenses/${exp.body.id}/receipt`).buffer(true).parse((res, cb) => {
+        const chunks: Buffer[] = []
+        res.on('data', (c: Buffer) => chunks.push(c))
+        res.on('end', () => cb(null, Buffer.concat(chunks)))
+      })
+      expect(back.headers['content-type']).toBe('image/png')
+      expect(Buffer.compare(back.body as Buffer, png)).toBe(0)
+    } finally {
+      useFileStore(null)
+    }
 
     const spare = await as(owner).post('/funds', { name: 'খালি' })
     expect((await as(owner).del(`/funds/${spare.body.id}`)).status).toBe(200)

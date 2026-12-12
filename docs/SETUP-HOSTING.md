@@ -60,10 +60,7 @@ called `communityhub_test` that is deleted afterwards. Your real data is never t
 it, which takes up to a minute. That's fine for testing. The Starter plan (about US$7 a month) keeps
 it awake.
 
-## Later steps (not needed yet)
+## Optional extras
 
-These are needed at backend step 4 and after. The developer will ask when it's time.
-
-- **Google sign-in:** create an OAuth client ID in Google Cloud Console.
-- **Email:** a free Brevo or Resend account with a verified sender.
-- **Cloudflare R2:** a private bucket for receipts and logos.
+Google sign-in, password-reset emails, receipt storage on R2 and custom domains are all optional.
+Each one switches on by itself once its keys are on Render. See [SETUP-EXTRAS.md](SETUP-EXTRAS.md).

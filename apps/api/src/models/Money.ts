@@ -169,7 +169,10 @@ const receiptSchema = new Schema(
     contentType: { type: String, enum: ['application/pdf', 'image/jpeg', 'image/png'], required: true },
     size: { type: Number, required: true },
     sha256: { type: String, required: true },
-    data: { type: Buffer, required: true, select: false },
+    /** The file itself when kept in the database… */
+    data: { type: Buffer, select: false },
+    /** …or its key in external storage (Cloudflare R2). */
+    storageKey: { type: String },
   },
   { timestamps: true },
 )

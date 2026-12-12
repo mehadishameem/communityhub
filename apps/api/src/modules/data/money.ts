@@ -4,7 +4,8 @@ import { z } from 'zod'
 import { Types } from 'mongoose'
 import { resolveCommunity } from '../../middleware/tenant.js'
 import { actorOf, permit } from '../../middleware/auth.js'
-import { badRequest, forbidden, notFound } from '../../lib/errors.js'
+import { AppError, badRequest, forbidden, notFound } from '../../lib/errors.js'
+import { fileStore } from '../../lib/files.js'
 import { DAY_RE, todayBD } from '../../lib/dates.js'
 import { toClient } from '../../lib/clientJson.js'
 import { normalisePhone } from '../../lib/identity.js'
@@ -448,11 +449,22 @@ export function moneyRouter(jwtSecret: string) {
       if (!contentType) throw badRequest('Upload a PDF, JPG or PNG file', { file: 'type' })
       const communityId = req.community!._id
       const sha256 = createHash('sha256').update(data).digest('hex')
+      // With external storage, the file goes there first (its key includes the fingerprint, so a retry is harmless).
+      const files = fileStore()
+      const storageKey = files ? `${String(communityId)}/receipts/${expenseId}/${sha256}` : undefined
+      if (files && !(await Expense.exists({ communityId, _id: oid(expenseId) }))) throw notFound('Expense not found')
+      if (files) await files.put(storageKey!, data, contentType)
       await withActivity(req, async (session) => {
         const expense = await Expense.findOne({ communityId, _id: oid(expenseId) }).session(session ?? null)
         if (!expense) throw notFound('Expense not found')
         const before = await Receipt.findOne({ communityId, expenseId: expense._id }).session(session ?? null).lean<ReceiptDoc>()
-        await Receipt.findOneAndUpdate({ communityId, expenseId: expense._id }, { $set: { name, contentType, size: data.length, sha256, data } }, { upsert: true, session })
+        await Receipt.findOneAndUpdate(
+          { communityId, expenseId: expense._id },
+          storageKey
+            ? { $set: { name, contentType, size: data.length, sha256, storageKey }, $unset: { data: 1 } }
+            : { $set: { name, contentType, size: data.length, sha256, data }, $unset: { storageKey: 1 } },
+          { upsert: true, session },
+        )
         await Expense.updateOne({ communityId, _id: expense._id }, { $set: { hasReceipt: true, receiptName: name } }, { session })
         return {
           result: null,
@@ -473,11 +485,19 @@ export function moneyRouter(jwtSecret: string) {
   // Open a receipt. Same visibility as the finances page.
   r.get(`${base}/expenses/:id/receipt`, resolveCommunity, auth, visibleTo('finances'), async (req, res) => {
     const expenseId = id.parse(req.params.id)
-    const receipt = await Receipt.findOne({ communityId: req.community!._id, expenseId: oid(expenseId) }).select('+data').lean<ReceiptDoc & { data: Buffer }>()
+    const receipt = await Receipt.findOne({ communityId: req.community!._id, expenseId: oid(expenseId) }).select('+data').lean<ReceiptDoc & { data?: Buffer }>()
     if (!receipt) throw notFound('No receipt for this expense')
-    // .lean() gives MongoDB's Binary wrapper; its .buffer holds the bytes.
-    const raw = receipt.data as unknown
-    const bytes = Buffer.isBuffer(raw) ? raw : Buffer.from((raw as { buffer: Uint8Array }).buffer)
+    let bytes: Buffer | null
+    if (receipt.storageKey) {
+      const files = fileStore()
+      if (!files) throw new AppError(503, 'not_configured', 'Receipt storage is not set up')
+      bytes = await files.get(receipt.storageKey)
+    } else {
+      // .lean() gives MongoDB's Binary wrapper; its .buffer holds the bytes.
+      const raw = receipt.data as unknown
+      bytes = raw ? (Buffer.isBuffer(raw) ? raw : Buffer.from((raw as { buffer: Uint8Array }).buffer)) : null
+    }
+    if (!bytes) throw notFound('The receipt file is missing')
     res.set({
       'Content-Type': receipt.contentType,
       'Content-Length': String(bytes.length),
