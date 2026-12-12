@@ -1,6 +1,6 @@
 # CommunityHub progress log
 
-Last updated: 12 December 2026 (backend steps 1, 2 and 3 done).
+Last updated: 12 December 2026 (backend steps 1 to 3 done, data APIs built, website on the real API).
 
 This file records what has been built so far, the decisions behind it, and what comes next. Keep it
 up to date at the end of each work session, so anyone (including a new developer or a future AI
@@ -278,3 +278,6 @@ In short:
 | 12 Dec 2026 | Backend step 1: `apps/api` skeleton (Express 5, Mongoose 9, settings check, community isolation plugin, error format, security headers, health check), GitHub Actions CI with a real MongoDB, Render blueprint, hosting guide | `7703771` |
 | 12 Dec 2026 | Backend step 2: password login (phone or email), scrypt password hashing, lockout after 10 wrong tries, rate limits, 15-minute access tokens, rotating refresh cookie with stolen-cookie detection, logout, device list and "log out other devices", change password, my login history, activity records for every login, failed login and logout, `create-owner` set-up script. 36 API tests pass on GitHub | `fb0e60f` |
 | 12 Dec 2026 | Backend step 3: activity log core. Every admin change is saved together with its record (before → after per field, who, when, device). Records can't be edited or deleted, and each one is chained to the one before with a secret fingerprint so tampering is detected (`npm run check-activity` and `/activity/integrity`). Viewer API: timeline with filters and search, one record's full details, an item's history, CSV export. Treasurers see money records only, members see none. Login records stay outside the chain and expire (logins 1 year, failed tries 90 days). 56 API tests pass on GitHub | `593ce08` |
+| 12 Dec 2026 | Live: MongoDB Atlas connected and tested (manual workflow), API on Render, first owner created by a GitHub workflow (Render's free plan has no Shell), API uses the `communityhub` database even when the connection string names none | `d872ca3` |
+| 12 Dec 2026 | Data APIs: members (numbers, join requests), monthly dues, payments (member reports wait for approval), gifts (website reports wait for a check), promises, expenses, funds with balances, appeals, notices, settings, yearly report, team invites and reset links. Every change goes into the activity log. Visitors never see phones or transaction IDs; contributions and finances can be members-only. 69 API tests pass on GitHub | `97fd8a4` |
+| 12 Dec 2026 | Website switched to the real API: Vercel forwards `/api` to Render so the login cookie is first-party; access token in memory only; sample data only with `VITE_DEMO=1`. Read-only live check workflow passes | `3db861d` |
