@@ -53,5 +53,8 @@ jobs:
             const pay = await fetch(site + "/api/v1/communities/" + slug + "/payments")
             if (pay.status !== 401) fail("Payments without login should be 401, got " + pay.status)
             console.log("4. Private data refused without login (401)")
+            const sum = await (await fetch(site + "/api/v1/communities/" + slug + "/reports/summary?year=2025")).json().catch(() => null)
+            const sum26 = await (await fetch(site + "/api/v1/communities/" + slug + "/reports/summary?year=2026")).json().catch(() => null)
+            if (sum && sum26) console.log("5. Totals (taka): 2025 gifts " + sum.donations / 100 + ", spent " + sum.spent / 100 + "; 2026 gifts " + sum26.donations / 100 + ", spent " + sum26.spent / 100)
             console.log("All checks passed.")
           '
