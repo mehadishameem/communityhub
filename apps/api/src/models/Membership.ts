@@ -13,11 +13,16 @@ const membershipSchema = new Schema(
     invitedBy: { type: Schema.Types.ObjectId },
     invitedAt: { type: Date },
     removedAt: { type: Date },
+    /** Open invite or reset link: only its SHA-256 is stored. */
+    inviteHash: { type: String },
+    inviteExpiresAt: { type: Date },
+    invitePurpose: { type: String, enum: ['invite', 'reset'] },
   },
   { timestamps: true },
 )
 membershipSchema.plugin(tenantPlugin)
 membershipSchema.index({ communityId: 1, userId: 1 }, { unique: true })
+membershipSchema.index({ communityId: 1, inviteHash: 1 }, { sparse: true })
 
 export type MembershipDoc = InferSchemaType<typeof membershipSchema> & { _id: Types.ObjectId; communityId: Types.ObjectId }
 export const Membership = model('Membership', membershipSchema)

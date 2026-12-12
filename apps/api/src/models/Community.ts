@@ -2,9 +2,11 @@ import { Schema, model, type InferSchemaType } from 'mongoose'
 
 const L = { bn: { type: String, default: '' }, en: { type: String, default: '' } }
 
+export const MODULE_KEYS = ['members', 'dues', 'donations', 'expenses', 'reports', 'notices', 'campaigns', 'funds'] as const
+
 /**
- * A community (tenant). Not tenant-scoped itself: it IS the tenant. Only the public fields are
- * defined in step 1; settings, content and modules follow in step 5.
+ * A community (tenant). Not tenant-scoped itself: it IS the tenant. Holds the public profile and
+ * the settings admins edit (checked by Zod in the settings route before they get here).
  */
 const communitySchema = new Schema(
   {
@@ -12,12 +14,24 @@ const communitySchema = new Schema(
     name: L,
     tagline: L,
     logoText: { type: String, default: '' },
+    logoUrl: { type: String },
     brand: { type: String, default: '#0b5d3b' },
     accent: { type: String, default: '#e0582b' },
     locale: { type: String, enum: ['bn', 'en'], default: 'bn' },
+    currency: { type: String, enum: ['BDT'], default: 'BDT' },
+    /** Monthly amount for permanent members, in poisha. */
+    monthlyDue: { type: Number, default: 0, min: 0 },
+    modules: { type: Object, default: () => Object.fromEntries(MODULE_KEYS.map((k) => [k, true])) },
+    visibility: {
+      contributions: { type: String, enum: ['public', 'members'], default: 'public' },
+      finances: { type: String, enum: ['public', 'members'], default: 'public' },
+    },
+    contact: { type: Object, default: () => ({ phones: [], email: '', address: '', hours: '' }) },
+    paymentMethods: { type: Array, default: () => [] },
+    content: { type: Object },
     status: { type: String, enum: ['active', 'closed'], default: 'active' },
   },
-  { timestamps: true },
+  { timestamps: true, minimize: false },
 )
 
 export type CommunityDoc = InferSchemaType<typeof communitySchema> & { _id: import('mongoose').Types.ObjectId }

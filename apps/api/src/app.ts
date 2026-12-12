@@ -8,7 +8,10 @@ import { randomUUID } from 'node:crypto'
 import type { Config } from './config.js'
 import { errorHandler, notFoundRoute } from './lib/errors.js'
 import { healthRouter } from './modules/health/routes.js'
-import { communitiesRouter } from './modules/communities/routes.js'
+import { settingsRouter } from './modules/data/settings.js'
+import { membersRouter } from './modules/data/members.js'
+import { moneyRouter } from './modules/data/money.js'
+import { teamRouter } from './modules/data/team.js'
 import { authRouter } from './modules/auth/routes.js'
 import { activityRouter } from './modules/activity/routes.js'
 import { configureActivity } from './modules/activity/record.js'
@@ -40,13 +43,16 @@ export function createApp(config: Pick<Config, 'APP_URL' | 'LOG_LEVEL' | 'NODE_E
       credentials: true,
     }),
   )
-  app.use(express.json({ limit: '200kb' }))
+  app.use(express.json({ limit: '400kb' }))
   app.use(cookieParser())
   app.use('/api/', rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-8', legacyHeaders: false }))
 
   const v1 = express.Router()
   v1.use(healthRouter)
-  v1.use(communitiesRouter)
+  v1.use(settingsRouter(config.JWT_SECRET))
+  v1.use(membersRouter(config.JWT_SECRET))
+  v1.use(moneyRouter(config.JWT_SECRET))
+  v1.use(teamRouter({ jwtSecret: config.JWT_SECRET, production: config.NODE_ENV === 'production' }))
   v1.use(activityRouter(config.JWT_SECRET))
   v1.use(authRouter({ jwtSecret: config.JWT_SECRET, production: config.NODE_ENV === 'production', appOrigins: config.APP_URL, loginLimit: options.loginLimit }))
   app.use('/api/v1', v1)

@@ -1,0 +1,428 @@
+import { Router } from 'express'
+import { z } from 'zod'
+import { Types } from 'mongoose'
+import { resolveCommunity } from '../../middleware/tenant.js'
+import { actorOf, permit } from '../../middleware/auth.js'
+import { badRequest, forbidden, notFound } from '../../lib/errors.js'
+import { DAY_RE, todayBD } from '../../lib/dates.js'
+import { toClient } from '../../lib/clientJson.js'
+import { normalisePhone } from '../../lib/identity.js'
+import { Member, Due, type MemberDoc } from '../../models/Member.js'
+import { Payment, Donation, Pledge, Expense, Campaign, type PledgeDoc, type CampaignDoc } from '../../models/Money.js'
+import { withActivity } from '../activity/record.js'
+import { actorName, allowed, conflict, isStaff, mustLogIn, optionalAuth, ownMemberId, publicFormLimit, visibleTo } from './access.js'
+import { checkFund } from './ledger.js'
+
+const id = z.string().refine(Types.ObjectId.isValid, 'invalid id')
+const oid = (v: string) => new Types.ObjectId(v)
+/** Whole poisha, up to 10 crore taka. */
+const amount = z.number().int('Amount must be whole poisha').positive('Amount is required').max(10_000_000_000)
+const day = z.string().regex(DAY_RE, 'Use a date like 2026-12-31')
+const method = z.enum(['bkash', 'nagad', 'bank', 'cash'])
+const text = (max: number) => z.string().trim().max(max)
+const optionalId = z.union([id, z.literal('')]).optional().transform((v) => v || undefined)
+const phone = text(20).optional().transform((v, ctx) => {
+  if (!v) return undefined
+  const p = normalisePhone(v)
+  if (!p) ctx.addIssue({ code: 'custom', message: 'Enter an 11-digit mobile number' })
+  return p ?? undefined
+})
+const ANONYMOUS = 'নাম প্রকাশে অনিচ্ছুক'
+
+const needsTxn = (m: string | undefined, txnRef: string | undefined) => (m === 'bkash' || m === 'nagad') && !txnRef?.trim()
+
+/** An open appeal, or a clear error. Its fund decides where the money goes. */
+async function openCampaign(communityId: Types.ObjectId, campaignId: string | undefined) {
+  if (!campaignId) return undefined
+  const c = await Campaign.findOne({ communityId, _id: oid(campaignId) }).lean<CampaignDoc>()
+  if (!c) throw badRequest('That appeal does not exist', { campaignId: 'invalid' })
+  if (c.closed || c.endsAt < todayBD()) throw badRequest('This appeal has ended', { campaignId: 'closed' })
+  return c
+}
+
+const memberLabel = (m: { name: string; memberNo?: string } | null | undefined) => (m ? (m.memberNo ? `${m.name} (${m.memberNo})` : m.name) : undefined)
+
+/** What visitors see of a gift or promise: no phone numbers or transaction IDs. */
+const publicGift = (d: Record<string, unknown>) => {
+  const { phone, txnRef, recordedBy, decidedBy, ...rest } = toClient(d) as Record<string, unknown>
+  void phone
+  void txnRef
+  void recordedBy
+  void decidedBy
+  return rest
+}
+
+export function moneyRouter(jwtSecret: string) {
+  const r = Router()
+  const base = '/communities/:slug'
+  const auth = optionalAuth(jwtSecret)
+
+  // ---------------- Monthly dues payments ----------------
+
+  const paymentsQuery = z.object({ status: z.enum(['submitted', 'approved', 'rejected']).optional(), memberId: id.optional() })
+
+  // Treasurers see all payments; a member sees only their own.
+  r.get(`${base}/payments`, resolveCommunity, auth, mustLogIn, async (req, res) => {
+    const q = paymentsQuery.parse(req.query)
+    const filter: Record<string, unknown> = { communityId: req.community!._id }
+    if (q.status) filter.status = q.status
+    if (isStaff(req)) {
+      if (q.memberId) filter.memberId = oid(q.memberId)
+    } else {
+      const mine = ownMemberId(req)
+      if (!mine) return res.json([])
+      filter.memberId = oid(mine)
+    }
+    const list = await Payment.find(filter).sort({ paidAt: -1, _id: -1 }).limit(1000).lean()
+    res.json(list.map((p) => toClient(p as never)))
+  })
+
+  const paymentBody = z.object({
+    memberId: id,
+    dueIds: z.array(id).min(1, 'Choose at least one month').max(60),
+    method: method.default('cash'),
+    txnRef: text(60).default(''),
+    fund: text(40).default('general'),
+    paidAt: day.optional(),
+    /** A member reporting their own payment: waits for a treasurer. */
+    asMember: z.boolean().optional(),
+  })
+
+  r.post(`${base}/payments`, resolveCommunity, auth, mustLogIn, async (req, res) => {
+    const body = paymentBody.parse(req.body)
+    const communityId = req.community!._id
+    const treasurer = allowed(req, 'payments.record') && !body.asMember
+    if (!treasurer && body.memberId !== ownMemberId(req)) throw forbidden('You can only report your own payments')
+    if (needsTxn(body.method, body.txnRef)) throw badRequest('Transaction ID is required for mobile payments', { txnRef: 'required' })
+    await checkFund(communityId, body.fund)
+    const status = treasurer ? 'approved' : 'submitted'
+
+    const payment = await withActivity(req, async (session) => {
+      const member = await Member.findOne({ communityId, _id: oid(body.memberId) }).session(session ?? null).lean<MemberDoc>()
+      if (!member) throw badRequest('Member not found', { memberId: 'invalid' })
+      const dues = await Due.find({ communityId, memberId: member._id, _id: { $in: body.dueIds.map(oid) }, status: 'due' }).session(session ?? null).lean()
+      if (!dues.length) throw badRequest('Those months are already paid', { dueIds: 'paid' })
+      if (status === 'approved') {
+        const marked = await Due.updateMany({ communityId, _id: { $in: dues.map((d) => d._id) }, status: 'due' }, { $set: { status: 'paid' } }, { session })
+        if (marked.modifiedCount !== dues.length) throw conflict('Some of these months were paid at the same moment. Please check and try again.')
+      }
+      const [created] = await Payment.create(
+        [
+          {
+            communityId,
+            memberId: member._id,
+            dueIds: dues.map((d) => d._id),
+            amount: dues.reduce((s, d) => s + d.amount, 0),
+            method: body.method,
+            txnRef: body.txnRef,
+            status,
+            fund: body.fund,
+            paidAt: body.paidAt ?? todayBD(),
+            recordedBy: actorName(req),
+          },
+        ],
+        { session },
+      )
+      return {
+        result: created!,
+        activity: {
+          communityId,
+          action: status === 'approved' ? 'payment.recorded' : 'payment.submitted',
+          actor: actorOf(req),
+          entity: { type: 'payment', id: created!._id, label: memberLabel(member) },
+          after: created!.toObject(),
+          meta: { months: dues.map((d) => `${d.year}-${String(d.month).padStart(2, '0')}`) },
+        },
+      }
+    })
+    res.status(201).json(payment.toJSON())
+  })
+
+  r.post(`${base}/payments/:id/:action`, resolveCommunity, auth, permit('payments.approve'), async (req, res) => {
+    const paymentId = id.parse(req.params.id)
+    const action = z.enum(['approve', 'reject']).parse(req.params.action)
+    const reason = text(300).optional().parse(req.body?.reason)
+    const communityId = req.community!._id
+    const updated = await withActivity(req, async (session) => {
+      const before = await Payment.findOne({ communityId, _id: oid(paymentId) }).session(session ?? null)
+      if (!before) throw notFound('Payment not found')
+      if (before.status !== 'submitted') throw badRequest('Payment is not waiting for approval')
+      if (action === 'approve') {
+        const marked = await Due.updateMany({ communityId, _id: { $in: before.dueIds }, status: 'due' }, { $set: { status: 'paid' } }, { session })
+        if (marked.modifiedCount !== before.dueIds.length) throw conflict('Some of these months are already paid by another payment. Reject this one instead.')
+      }
+      const after = await Payment.findOneAndUpdate(
+        { communityId, _id: before._id, status: 'submitted' },
+        { $set: { status: action === 'approve' ? 'approved' : 'rejected', decidedBy: actorName(req) } },
+        { new: true, session },
+      )
+      if (!after) throw conflict('Someone else decided this payment just now')
+      const member = await Member.findOne({ communityId, _id: before.memberId }).session(session ?? null).lean<MemberDoc>()
+      return {
+        result: after,
+        activity: {
+          communityId,
+          action: action === 'approve' ? 'payment.approved' : 'payment.rejected',
+          actor: actorOf(req),
+          entity: { type: 'payment', id: after._id, label: memberLabel(member) },
+          before: before.toObject(),
+          after: after.toObject(),
+          reason,
+        },
+      }
+    })
+    res.json(updated.toJSON())
+  })
+
+  // ---------------- One-time gifts ----------------
+
+  // Visitors and members see confirmed gifts without phone numbers; treasurers see everything.
+  r.get(`${base}/donations`, resolveCommunity, auth, visibleTo('contributions'), async (req, res) => {
+    const staff = isStaff(req)
+    const filter: Record<string, unknown> = { communityId: req.community!._id }
+    if (!staff) filter.status = 'approved'
+    const list = await Donation.find(filter).sort({ date: -1, _id: -1 }).limit(2000).lean()
+    res.json(list.map((d) => (staff ? toClient(d as never) : publicGift(d as never))))
+  })
+
+  const donationBody = z.object({
+    donorName: text(100).optional(),
+    memberId: optionalId,
+    phone,
+    note: text(500).optional(),
+    txnRef: text(60).optional(),
+    amount,
+    campaignId: optionalId,
+    fund: text(40).default('general'),
+    method: method.default('bkash'),
+    date: day.optional(),
+    anonymous: z.boolean().optional(),
+  })
+
+  // A treasurer's entry counts straight away. A gift reported on the public site (or by a member)
+  // waits for a treasurer to check the transaction ID.
+  r.post(`${base}/donations`, resolveCommunity, auth, publicFormLimit(10), async (req, res) => {
+    const body = donationBody.parse(req.body)
+    const communityId = req.community!._id
+    const treasurer = allowed(req, 'payments.record')
+    if (!treasurer && needsTxn(body.method, body.txnRef)) throw badRequest('Transaction ID is required for mobile payments', { txnRef: 'required' })
+    if (!treasurer && body.memberId && body.memberId !== ownMemberId(req)) body.memberId = undefined
+    const campaign = await openCampaign(communityId, body.campaignId)
+    const fund = campaign?.fund ?? body.fund
+    await checkFund(communityId, fund)
+
+    const donation = await withActivity(req, async (session) => {
+      const member = body.memberId ? await Member.findOne({ communityId, _id: oid(body.memberId) }).session(session ?? null).lean<MemberDoc>() : null
+      const donorName = body.anonymous ? ANONYMOUS : (member?.name ?? (body.donorName || ANONYMOUS))
+      const [created] = await Donation.create(
+        [
+          {
+            communityId,
+            donorName,
+            memberId: member?._id,
+            phone: body.phone,
+            note: body.note,
+            txnRef: body.txnRef,
+            amount: body.amount,
+            campaignId: campaign?._id,
+            fund,
+            method: body.method,
+            date: body.date ?? todayBD(),
+            anonymous: !!body.anonymous,
+            status: treasurer ? 'approved' : 'submitted',
+            recordedBy: actorName(req),
+          },
+        ],
+        { session },
+      )
+      return {
+        result: created!,
+        activity: {
+          communityId,
+          action: treasurer ? 'donation.recorded' : 'donation.submitted',
+          actor: actorOf(req),
+          entity: { type: 'donation', id: created!._id, label: donorName },
+          after: created!.toObject(),
+        },
+      }
+    })
+    res.status(201).json(donation.toJSON())
+  })
+
+  r.post(`${base}/donations/:id/:action`, resolveCommunity, auth, permit('payments.approve'), async (req, res) => {
+    const donationId = id.parse(req.params.id)
+    const action = z.enum(['approve', 'reject']).parse(req.params.action)
+    const reason = text(300).optional().parse(req.body?.reason)
+    const communityId = req.community!._id
+    const updated = await withActivity(req, async (session) => {
+      const before = await Donation.findOne({ communityId, _id: oid(donationId) }).session(session ?? null)
+      if (!before) throw notFound('Gift not found')
+      if (before.status !== 'submitted') throw badRequest('This gift is not waiting for a check')
+      const after = await Donation.findOneAndUpdate(
+        { communityId, _id: before._id, status: 'submitted' },
+        { $set: { status: action === 'approve' ? 'approved' : 'rejected', decidedBy: actorName(req) } },
+        { new: true, session },
+      )
+      if (!after) throw conflict('Someone else decided this gift just now')
+      return {
+        result: after,
+        activity: {
+          communityId,
+          action: action === 'approve' ? 'donation.approved' : 'donation.rejected',
+          actor: actorOf(req),
+          entity: { type: 'donation', id: after._id, label: after.donorName },
+          before: before.toObject(),
+          after: after.toObject(),
+          reason,
+        },
+      }
+    })
+    res.json(updated.toJSON())
+  })
+
+  // ---------------- Promises (pledges) ----------------
+
+  r.get(`${base}/pledges`, resolveCommunity, auth, visibleTo('contributions'), async (req, res) => {
+    const staff = isStaff(req)
+    const list = await Pledge.find({ communityId: req.community!._id }).limit(2000).lean<PledgeDoc[]>()
+    const order: Record<string, number> = { pending: 0, partial: 1, paid: 2, cancelled: 3 }
+    list.sort((a, b) => order[a.status]! - order[b.status]! || b.createdAt.localeCompare(a.createdAt))
+    res.json(list.map((p) => (staff ? toClient(p as never) : publicGift(p as never))))
+  })
+
+  const pledgeBody = z.object({
+    donorName: text(100).optional(),
+    memberId: optionalId,
+    phone,
+    amount,
+    campaignId: optionalId,
+    fund: text(40).default('general'),
+    dueDate: z.union([day, z.literal('')]).optional().transform((v) => v || undefined),
+    note: text(500).optional(),
+  })
+
+  // Anyone can promise. Nothing counts as income until money arrives.
+  r.post(`${base}/pledges`, resolveCommunity, auth, publicFormLimit(10), async (req, res) => {
+    const body = pledgeBody.parse(req.body)
+    const communityId = req.community!._id
+    if (!allowed(req, 'payments.record') && body.memberId && body.memberId !== ownMemberId(req)) body.memberId = undefined
+    const campaign = await openCampaign(communityId, body.campaignId)
+    const fund = campaign?.fund ?? body.fund
+    await checkFund(communityId, fund)
+    const pledge = await withActivity(req, async (session) => {
+      const member = body.memberId ? await Member.findOne({ communityId, _id: oid(body.memberId) }).session(session ?? null).lean<MemberDoc>() : null
+      const donorName = member?.name ?? body.donorName
+      if (!donorName) throw badRequest('Name is required', { donorName: 'required' })
+      const [created] = await Pledge.create(
+        [{ communityId, donorName, memberId: member?._id, phone: body.phone, amount: body.amount, paid: 0, campaignId: campaign?._id, fund, dueDate: body.dueDate, createdAt: todayBD(), status: 'pending', note: body.note }],
+        { session },
+      )
+      return {
+        result: created!,
+        activity: { communityId, action: 'pledge.created', actor: actorOf(req), entity: { type: 'pledge', id: created!._id, label: donorName }, after: created!.toObject() },
+      }
+    })
+    res.status(201).json(pledge.toJSON())
+  })
+
+  const payPledgeBody = z.object({ amount: amount.optional(), method: method.default('cash'), txnRef: text(60).optional(), date: day.optional() })
+
+  /** Money received against a promise, in full or in part. Recorded as a confirmed gift. */
+  r.post(`${base}/pledges/:id/pay`, resolveCommunity, auth, permit('payments.record'), async (req, res) => {
+    const pledgeId = id.parse(req.params.id)
+    const body = payPledgeBody.parse(req.body ?? {})
+    const communityId = req.community!._id
+    const updated = await withActivity(req, async (session) => {
+      const before = await Pledge.findOne({ communityId, _id: oid(pledgeId) }).session(session ?? null)
+      if (!before) throw notFound('Promise not found')
+      if (before.status === 'paid' || before.status === 'cancelled') throw badRequest('This promise is already closed')
+      const remaining = before.amount - before.paid
+      const pay = body.amount ?? remaining
+      if (pay > remaining) throw badRequest('More than the amount still due', { amount: 'too_much' })
+      const paid = before.paid + pay
+      const after = await Pledge.findOneAndUpdate(
+        { communityId, _id: before._id, paid: before.paid },
+        { $set: { paid, status: paid >= before.amount ? 'paid' : 'partial' } },
+        { new: true, session },
+      )
+      if (!after) throw conflict('This promise changed just now. Please try again.')
+      await Donation.create(
+        [
+          {
+            communityId,
+            donorName: before.donorName,
+            memberId: before.memberId,
+            amount: pay,
+            campaignId: before.campaignId,
+            fund: before.fund,
+            method: body.method,
+            txnRef: body.txnRef,
+            date: body.date ?? todayBD(),
+            anonymous: false,
+            pledgeId: before._id,
+            status: 'approved',
+            recordedBy: actorName(req),
+          },
+        ],
+        { session },
+      )
+      return {
+        result: after,
+        activity: { communityId, action: 'pledge.paid', actor: actorOf(req), entity: { type: 'pledge', id: after._id, label: after.donorName }, before: before.toObject(), after: after.toObject(), meta: { amount: pay } },
+      }
+    })
+    res.json(updated.toJSON())
+  })
+
+  r.post(`${base}/pledges/:id/cancel`, resolveCommunity, auth, permit('payments.record'), async (req, res) => {
+    const pledgeId = id.parse(req.params.id)
+    const reason = text(300).optional().parse(req.body?.reason)
+    const communityId = req.community!._id
+    const updated = await withActivity(req, async (session) => {
+      const before = await Pledge.findOne({ communityId, _id: oid(pledgeId) }).session(session ?? null)
+      if (!before) throw notFound('Promise not found')
+      if (before.status === 'paid') throw badRequest('A paid promise cannot be cancelled')
+      if (before.status === 'cancelled') throw badRequest('This promise is already cancelled')
+      const after = await Pledge.findOneAndUpdate({ communityId, _id: before._id }, { $set: { status: 'cancelled' } }, { new: true, session })
+      return {
+        result: after!,
+        activity: { communityId, action: 'pledge.cancelled', actor: actorOf(req), entity: { type: 'pledge', id: before._id, label: before.donorName }, before: before.toObject(), after: after!.toObject(), reason },
+      }
+    })
+    res.json(updated.toJSON())
+  })
+
+  // ---------------- Expenses ----------------
+
+  r.get(`${base}/expenses`, resolveCommunity, auth, visibleTo('finances'), async (req, res) => {
+    const list = await Expense.find({ communityId: req.community!._id }).sort({ date: -1, _id: -1 }).limit(2000).lean()
+    res.json(list.map((e) => toClient(e as never)))
+  })
+
+  const expenseBody = z.object({
+    title: text(150).min(1, 'Title is required'),
+    date: day,
+    description: text(2000).default(''),
+    amount,
+    category: text(60).default('Other'),
+    fund: text(40).default('general'),
+    receiptName: text(200).optional(),
+  })
+
+  r.post(`${base}/expenses`, resolveCommunity, auth, permit('expenses.create'), async (req, res) => {
+    const body = expenseBody.parse(req.body)
+    const communityId = req.community!._id
+    await checkFund(communityId, body.fund)
+    const expense = await withActivity(req, async (session) => {
+      const [created] = await Expense.create([{ communityId, ...body, createdBy: actorName(req) }], { session })
+      return {
+        result: created!,
+        activity: { communityId, action: 'expense.created', actor: actorOf(req), entity: { type: 'expense', id: created!._id, label: created!.title }, after: created!.toObject() },
+      }
+    })
+    res.status(201).json(expense.toJSON())
+  })
+
+  return r
+}
+

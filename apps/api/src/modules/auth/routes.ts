@@ -48,21 +48,8 @@ const requireAppHeader = (origins: string[]): RequestHandler => (req, _res, next
   next()
 }
 
-export function authRouter(opts: AuthOptions) {
-  const r = Router()
-  const auth = requireAuth(opts.jwtSecret)
-
-  const loginLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: opts.loginLimit ?? 5,
-    standardHeaders: 'draft-8',
-    legacyHeaders: false,
-    keyGenerator: (req) => `${ipKeyGenerator(req.ip ?? '')}|${String(req.body?.login ?? req.body?.phone ?? '').trim().toLowerCase()}`,
-    handler: (_req, res) => {
-      res.status(429).json({ error: { code: 'rate_limited', message: 'Too many tries. Please wait 15 minutes and try again.' } })
-    },
-  })
-
+/** Opening a session after a login, an accepted invite or a reset link. */
+export function sessionTools(opts: Pick<AuthOptions, 'jwtSecret' | 'production'>) {
   /** Opens a session and returns what the app needs. */
   const openSession = async (req: Request, res: Parameters<RequestHandler>[1], user: UserDoc, membership: MembershipDoc) => {
     const refresh = randomToken()
@@ -90,6 +77,25 @@ export function authRouter(opts: AuthOptions) {
     memberId: membership.memberId ? String(membership.memberId) : undefined,
     community: communitySlug,
   })
+  return { openSession, sessionReply }
+}
+
+export function authRouter(opts: AuthOptions) {
+  const r = Router()
+  const auth = requireAuth(opts.jwtSecret)
+
+  const loginLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: opts.loginLimit ?? 5,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    keyGenerator: (req) => `${ipKeyGenerator(req.ip ?? '')}|${String(req.body?.login ?? req.body?.phone ?? '').trim().toLowerCase()}`,
+    handler: (_req, res) => {
+      res.status(429).json({ error: { code: 'rate_limited', message: 'Too many tries. Please wait 15 minutes and try again.' } })
+    },
+  })
+
+  const { openSession, sessionReply } = sessionTools(opts)
 
   // ---- Log in to one community with phone/email + password ----
   r.post('/communities/:slug/auth/login', resolveCommunity, loginLimiter, async (req, res, next) => {
