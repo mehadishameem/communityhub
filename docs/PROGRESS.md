@@ -1,6 +1,6 @@
 # CommunityHub progress log
 
-Last updated: 12 December 2026 (backend step 1 done).
+Last updated: 12 December 2026 (backend steps 1 and 2 done).
 
 This file records what has been built so far, the decisions behind it, and what comes next. Keep it
 up to date at the end of each work session, so anyone (including a new developer or a future AI
@@ -275,4 +275,5 @@ In short:
 | 12 Dec 2026 | No SMS: WhatsApp links, email codes, Google login for members | `36d510b` |
 | 12 Dec 2026 | Settings: contact details, funds, appeals, full home page editing | `5a6e6a1` |
 | 12 Dec 2026 | Progress log and detailed backend plan with activity log | `c0c8591` |
-| 12 Dec 2026 | Backend step 1: `apps/api` skeleton (Express 5, Mongoose 9, settings check, community isolation plugin, error format, security headers, health check), GitHub Actions CI with a real MongoDB, Render blueprint, hosting guide | — |
+| 12 Dec 2026 | Backend step 1: `apps/api` skeleton (Express 5, Mongoose 9, settings check, community isolation plugin, error format, security headers, health check), GitHub Actions CI with a real MongoDB, Render blueprint, hosting guide | `7703771` |
+| 12 Dec 2026 | Backend step 2: password login (phone or email), scrypt password hashing, lockout after 10 wrong tries, rate limits, 15-minute access tokens, rotating refresh cookie with stolen-cookie detection, logout, device list and "log out other devices", change password, my login history, activity records for every login, failed login and logout, `create-owner` set-up script. 36 API tests pass on GitHub | `fb0e60f` |

@@ -124,7 +124,7 @@ activity log keeps the full record.
 | Who | How | Details |
 | --- | --- | --- |
 | Members | **Google** | The browser gets a Google ID token. The API checks it with Google and matches the email to a member of that community. If there's no match, it says "ask your admin to add your email". |
-| Committee | **Phone or email + password** | Passwords are hashed with **Argon2id**, at least 8 characters, and checked against a list of common passwords. |
+| Committee | **Phone or email + password** | Passwords are hashed with **scrypt** (built into Node, memory-hard, recommended by OWASP alongside Argon2id; chosen to avoid a native add-on on Render), at least 8 characters, and checked against a list of common passwords. |
 | New committee member | **Invite link** | An admin creates the invite, and the API makes a random 32-byte token, storing only its hash. The link is sent by WhatsApp (free) or email, works once, and expires in 7 days. The person sets their own password. |
 | Forgot password | **Email code** or **admin reset link** | 6-digit code by email, valid 10 minutes, 5 tries. Without email, an admin makes a one-time reset link (logged). |
 
