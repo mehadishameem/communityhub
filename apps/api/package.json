@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "create-owner": "node dist/scripts/create-owner.js",
-    "create-owner:dev": "tsx src/scripts/create-owner.ts"
+    "create-owner:dev": "tsx src/scripts/create-owner.ts",
+    "check-activity": "node dist/scripts/check-activity.js"
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",

@@ -30,18 +30,17 @@ jobs:
     defaults:
       run:
         working-directory: apps/api
-    services:
-      mongo:
-        image: mongo:8
-        ports:
-          - 27017:27017
-        options: >-
-          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
-          --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      TEST_MONGODB_URI: mongodb://localhost:27017/communityhub_test
+      # A one-node replica set, like Atlas, so transactions work.
+      TEST_MONGODB_URI: mongodb://localhost:27017/communityhub_test?replicaSet=rs0&directConnection=true
     steps:
       - uses: actions/checkout@v4
+      - name: Start MongoDB (replica set)
+        run: |
+          docker run -d --name mongo -p 27017:27017 mongo:8 --replSet rs0 --bind_ip_all
+          for i in $(seq 1 30); do docker exec mongo mongosh --quiet --eval 'db.runCommand({ ping: 1 })' && break; sleep 2; done
+          docker exec mongo mongosh --quiet --eval 'rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "localhost:27017" }] })'
+          for i in $(seq 1 30); do docker exec mongo mongosh --quiet --eval 'quit(db.hello().isWritablePrimary ? 0 : 1)' && break; sleep 2; done
       - uses: actions/setup-node@v4
         with:
           node-version: 22

@@ -10,9 +10,12 @@ import { errorHandler, notFoundRoute } from './lib/errors.js'
 import { healthRouter } from './modules/health/routes.js'
 import { communitiesRouter } from './modules/communities/routes.js'
 import { authRouter } from './modules/auth/routes.js'
+import { activityRouter } from './modules/activity/routes.js'
+import { configureActivity } from './modules/activity/record.js'
 
 /** Builds the Express app. Kept separate from server.ts so tests can use it without a port. */
-export function createApp(config: Pick<Config, 'APP_URL' | 'LOG_LEVEL' | 'NODE_ENV' | 'JWT_SECRET'>, options: { loginLimit?: number } = {}) {
+export function createApp(config: Pick<Config, 'APP_URL' | 'LOG_LEVEL' | 'NODE_ENV' | 'JWT_SECRET' | 'AUDIT_HASH_SECRET'>, options: { loginLimit?: number } = {}) {
+  configureActivity(config.AUDIT_HASH_SECRET)
   const app = express()
   app.disable('x-powered-by')
   // Render sits behind one proxy; needed for real client IPs (rate limits, activity log).
@@ -44,6 +47,7 @@ export function createApp(config: Pick<Config, 'APP_URL' | 'LOG_LEVEL' | 'NODE_E
   const v1 = express.Router()
   v1.use(healthRouter)
   v1.use(communitiesRouter)
+  v1.use(activityRouter(config.JWT_SECRET))
   v1.use(authRouter({ jwtSecret: config.JWT_SECRET, production: config.NODE_ENV === 'production', appOrigins: config.APP_URL, loginLimit: options.loginLimit }))
   app.use('/api/v1', v1)
 
