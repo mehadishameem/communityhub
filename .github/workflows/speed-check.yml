@@ -1,0 +1,46 @@
+name: Speed check (read-only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      site:
+        default: https://communityhub-lilac.vercel.app
+      api:
+        default: https://communityhub-api-5k9r.onrender.com
+      slug:
+        default: gunaighor
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SITE: ${{ inputs.site }}
+      API: ${{ inputs.api }}
+      SLUG: ${{ inputs.slug }}
+    steps:
+      - name: Measure
+        run: |
+          node --input-type=module -e '
+            const time = async (label, url) => {
+              const t0 = performance.now()
+              const r = await fetch(url, { headers: { "cache-control": "no-cache" } })
+              const body = await r.arrayBuffer()
+              const ms = Math.round(performance.now() - t0)
+              console.log(label.padEnd(34) + String(ms).padStart(6) + " ms  " + r.status + "  " + body.byteLength + " bytes  " + (r.headers.get("content-encoding") ?? "") + " " + (r.headers.get("x-vercel-cache") ?? ""))
+              return { ms, r, body }
+            }
+            const first = await time("API direct, first call (cold?)", process.env.API + "/api/v1/health")
+            console.log("health:", Buffer.from(first.body).toString())
+            for (let i = 0; i < 3; i++) await time("API direct, health", process.env.API + "/api/v1/health")
+            for (let i = 0; i < 3; i++) await time("Through website, health", process.env.SITE + "/api/v1/health")
+            const c = "/api/v1/communities/" + process.env.SLUG
+            for (const p of ["/public", "/reports/summary", "/members", "/donations", "/expenses", "/funds", "/notices", "/campaigns", "/pledges", "/dues?year=2026"]) {
+              await time("site " + p, process.env.SITE + c + p)
+              await time("api  " + p, process.env.API + c + p)
+            }
+            await time("website page", process.env.SITE + "/c/" + process.env.SLUG)
+          '
