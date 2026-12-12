@@ -79,6 +79,8 @@ export async function ensureCurrentDues(community: CommunityDoc, force = false) 
 export async function yearSummary(communityId: Types.ObjectId, year: number) {
   const y = String(year)
   const inYear = { $gte: `${y}-01-01`, $lte: `${y}-12-31` }
+  const all = async (model: Summable, match: Record<string, unknown>) => (await sumBy(model, { communityId, ...match }, 'communityId')).get(String(communityId)) ?? 0
+  const [allCollected, allDonations, allSpent] = await Promise.all([all(Payment, { status: 'approved' }), all(Donation, { status: 'approved' }), all(Expense, {})])
   const [approved, gifts, expenses, dues, members, pledges] = await Promise.all([
     Payment.find({ communityId, status: 'approved', paidAt: inYear }).select('memberId amount paidAt').lean<PaymentDoc[]>(),
     Donation.find({ communityId, status: 'approved', date: inYear }).select('memberId donorName amount date').lean<DonationDoc[]>(),
@@ -108,7 +110,12 @@ export async function yearSummary(communityId: Types.ObjectId, year: number) {
     collected,
     donations,
     spent,
-    balance: collected + donations - spent,
+    /** This year's income minus this year's spending. */
+    yearNet: collected + donations - spent,
+    /** Money in hand: everything ever received minus everything ever spent. */
+    balance: allCollected + allDonations - allSpent,
+    /** Since the community started using CommunityHub (including imported records). */
+    allTime: { collected: allCollected, donations: allDonations, spent: allSpent, balance: allCollected + allDonations - allSpent },
     outstanding: total(open),
     members: members.length,
     permanentMembers: permanent.length,

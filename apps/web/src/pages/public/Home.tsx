@@ -5,7 +5,7 @@ import {
   ArrowRight, BookOpen, Check, Droplet, GraduationCap, HandHeart, Landmark, Package, Phone, Pin, Quote, Stethoscope, Trophy, Wrench,
 } from 'lucide-react'
 import type { ServiceIcon } from '../../api/types'
-import { useCampaigns, useCommunity, useNotices, usePledges, useSlug, useSummary } from '../../api/hooks'
+import { useCampaigns, useCommunity, useNotices, usePledges, useSlug, useSummary, allTime } from '../../api/hooks'
 import { CURRENT_YEAR, TODAY } from '../../mocks/data'
 import { Chapter, Progress } from '../../components/ui'
 import { useL } from '../../components/common'
@@ -76,21 +76,21 @@ export default function Home() {
 
           {showMoney && (
             <div className="stitch-box relative rounded-2xl bg-white p-8 shadow-[0_20px_60px_-30px_rgba(0,0,0,0.35)]">
-              <p className="text-sm text-muted">{t('home.chapterImpact')} · {yearStr(CURRENT_YEAR)}</p>
+              <p className="text-sm text-muted">{t('home.chapterImpact')} · {t('home.sinceStart')}</p>
               <dl className="mt-5 space-y-5">
                 <div>
                   <dt className="text-sm text-muted">{t('home.collected')}</dt>
-                  <dd className="font-display text-4xl font-semibold tabular-nums text-ink">{money(s.collected + s.donations)}</dd>
+                  <dd className="font-display text-4xl font-semibold tabular-nums text-ink">{money(allTime(s).collected + allTime(s).donations)}</dd>
                 </div>
                 <div className="stitch text-line" />
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <dt className="text-sm text-muted">{t('home.spent')}</dt>
-                    <dd className="font-display text-2xl font-semibold tabular-nums text-accent">{money(s.spent)}</dd>
+                    <dd className="font-display text-2xl font-semibold tabular-nums text-accent">{money(allTime(s).spent)}</dd>
                   </div>
                   <div>
                     <dt className="text-sm text-muted">{t('home.balance')}</dt>
-                    <dd className="font-display text-2xl font-semibold tabular-nums text-brand">{money(s.balance)}</dd>
+                    <dd className="font-display text-2xl font-semibold tabular-nums text-brand">{money(allTime(s).balance)}</dd>
                   </div>
                 </div>
               </dl>
@@ -187,17 +187,17 @@ export default function Home() {
           {showMoney && (
             <div className="mt-16 rounded-2xl bg-white/10 p-6 sm:p-8">
               <div className="flex flex-wrap items-end justify-between gap-4">
-                <p className="text-white/75">{t('home.chapterImpact')} · {yearStr(CURRENT_YEAR)}</p>
+                <p className="text-white/75">{t('home.chapterImpact')} · {t('home.sinceStart')}</p>
                 <Link to={`${home}/finances`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-white hover:underline">
                   {t('home.seeAccounts')} <ArrowRight size={14} />
                 </Link>
               </div>
               <div className="mt-4 flex h-4 overflow-hidden rounded-full bg-white/15">
-                <div className="bg-accent" style={{ width: `${pct(s.spent, s.collected + s.donations)}%` }} />
+                <div className="bg-accent" style={{ width: `${pct(allTime(s).spent, allTime(s).collected + allTime(s).donations)}%` }} />
               </div>
               <div className="mt-3 flex flex-wrap gap-x-8 gap-y-1 text-sm">
-                <span><span className="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-accent" />{t('home.spent')}: {money(s.spent)}</span>
-                <span><span className="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-white/40" />{t('home.balance')}: {money(s.balance)}</span>
+                <span><span className="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-accent" />{t('home.spent')}: {money(allTime(s).spent)}</span>
+                <span><span className="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-white/40" />{t('home.balance')}: {money(allTime(s).balance)}</span>
               </div>
             </div>
           )}

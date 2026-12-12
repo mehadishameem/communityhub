@@ -65,7 +65,7 @@ function Monthly() {
         <Card className="divide-y divide-line/70 p-0">
           {rows.map(({ due, member }) => (
             <div key={due.id} className="flex items-center gap-3 px-5 py-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-paper-2 text-sm font-semibold text-muted">{initials(member.name)}</span>
+              <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-paper-2 sm:flex text-sm font-semibold text-muted">{initials(member.name)}</span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{member.name}</p>
                 <p className="text-xs text-muted">{member.village}</p>
@@ -95,7 +95,7 @@ function OneTime() {
         <Card className="divide-y divide-line/70 p-0">
           {data.map((d) => (
             <div key={d.id} className="flex items-center gap-3 px-5 py-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-sm font-semibold text-accent">
+              <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-soft sm:flex text-sm font-semibold text-accent">
                 {d.anonymous ? '?' : initials(d.donorName)}
               </span>
               <div className="min-w-0 flex-1">

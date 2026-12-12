@@ -124,6 +124,12 @@ export const summary = (year = CURRENT_YEAR): Summary => {
     donations,
     spent,
     balance: collected + donations - spent,
+    allTime: (() => {
+      const c = db.payments.filter((p) => p.status === 'approved').reduce((x, p) => x + p.amount, 0)
+      const d = db.donations.filter((x) => !x.status || x.status === 'approved').reduce((x, y) => x + y.amount, 0)
+      const e = db.expenses.reduce((x, y) => x + y.amount, 0)
+      return { collected: c, donations: d, spent: e, balance: c + d - e }
+    })(),
     outstanding,
     members: activeMembers.length,
     permanentMembers: permanent.length,

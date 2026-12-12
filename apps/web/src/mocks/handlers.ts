@@ -194,6 +194,17 @@ export const handlers = [
     return HttpResponse.json(expense, { status: 201 })
   }),
 
+  // Demo only: remembers that a receipt was attached (the file itself is not kept).
+  http.put(`${base}/expenses/:id/receipt`, async ({ params, request }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    const e = db.expenses.find((x) => x.id === params.id)
+    if (!e) return notFound()
+    e.receiptName = new URL(request.url).searchParams.get('name') ?? 'receipt'
+    save()
+    return HttpResponse.json({ ok: true, name: e.receiptName })
+  }),
+
   http.get(`${base}/donations`, async ({ params }) => {
     await wait()
     if (!guard(params.slug)) return notFound()

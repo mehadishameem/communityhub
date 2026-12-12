@@ -117,3 +117,6 @@ export const useTeam = () => {
   const slug = useSlug()
   return useQuery({ queryKey: [slug, 'team'], queryFn: () => api<TeamMember[]>(c(slug, '/team')) })
 }
+
+/** Totals since the start (falls back to the year's numbers if the API is older). */
+export const allTime = (s: Summary) => s.allTime ?? { collected: s.collected, donations: s.donations, spent: s.spent, balance: s.balance }

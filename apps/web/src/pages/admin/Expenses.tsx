@@ -3,8 +3,9 @@ import { useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { FileText, Plus, Upload } from 'lucide-react'
 import type { Expense } from '../../api/types'
-import { useCommunity, useCommunityMutation, useExpenses, useFunds } from '../../api/hooks'
-import { ApiError } from '../../api/client'
+import { useCommunity, useCommunityMutation, useExpenses, useFunds, useSlug } from '../../api/hooks'
+import { api, ApiError, apiUrl } from '../../api/client'
+import { useQueryClient } from '@tanstack/react-query'
 import { useSession } from '../../lib/session'
 import { useToast } from '../../lib/useToast'
 import { Badge, Button, Card, Field, Input, Loading, Modal, SectionTitle, Select, Textarea, Toast } from '../../components/ui'
@@ -19,7 +20,25 @@ export default function Expenses() {
   const { data: community } = useCommunity()
   const { data, isLoading } = useExpenses()
   const { data: funds } = useFunds()
-  const add = useCommunityMutation<Partial<Expense>>('/expenses')
+  const add = useCommunityMutation<Partial<Expense>, Expense>('/expenses')
+  const slug = useSlug()
+  const qc = useQueryClient()
+  const [file, setFile] = useState<File | null>(null)
+  const [uploading, setUploading] = useState<string | null>(null)
+  /** Sends the receipt file for an expense (PDF, JPG or PNG, up to 4 MB). */
+  const upload = async (expenseId: string, f: File) => {
+    if (f.size > 4 * 1024 * 1024) return toast.show(t('expensesPage.tooBig'))
+    setUploading(expenseId)
+    try {
+      await api(`/communities/${slug}/expenses/${expenseId}/receipt?name=${encodeURIComponent(f.name)}`, { method: 'PUT', body: f })
+      await qc.invalidateQueries({ queryKey: [slug] })
+      toast.show(t('expensesPage.receiptSaved'))
+    } catch (err) {
+      toast.show(err instanceof ApiError ? err.message : t('common.error'))
+    } finally {
+      setUploading(null)
+    }
+  }
   const toast = useToast()
   const today = new Date().toISOString().slice(0, 10)
   const blank = { title: '', amount: '', date: today, category: 'Relief', fund: 'general', description: '', receiptName: '' }
@@ -34,7 +53,9 @@ export default function Expenses() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await add.mutateAsync({ ...form, amount: toPoisha(form.amount), receiptName: form.receiptName || undefined, createdBy: session?.name })
+      const created = await add.mutateAsync({ ...form, amount: toPoisha(form.amount), receiptName: form.receiptName || undefined, createdBy: session?.name })
+      if (file && created?.id) await upload(created.id, file)
+      setFile(null)
       setForm(blank)
       setErrors({})
       close()
@@ -61,7 +82,16 @@ export default function Expenses() {
                 {community?.modules.funds && <Badge tone="brand">{funds?.find((f) => f.id === e.fund)?.name}</Badge>}
               </p>
             </div>
-            {e.receiptName && <FileText size={16} className="text-muted/70" aria-label={e.receiptName} />}
+            {e.hasReceipt ? (
+              <a href={apiUrl(`/communities/${slug}/expenses/${e.id}/receipt`)} target="_blank" rel="noopener" className="inline-flex items-center gap-1 text-sm text-brand hover:underline" title={e.receiptName}>
+                <FileText size={16} /> {t('transparency.viewReceipt')}
+              </a>
+            ) : (
+              <label className="inline-flex cursor-pointer items-center gap-1 text-sm text-muted hover:text-ink">
+                <Upload size={16} /> {uploading === e.id ? t('common.loading') : t('expensesPage.attach')}
+                <input type="file" accept="application/pdf,image/jpeg,image/png" className="sr-only" disabled={!!uploading} onChange={(ev) => { const f = ev.target.files?.[0]; if (f) void upload(e.id, f) }} />
+              </label>
+            )}
             <span className="font-semibold tabular-nums">{money(e.amount)}</span>
           </div>
         ))}
@@ -98,7 +128,7 @@ export default function Expenses() {
           <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-line p-4 text-sm text-muted hover:bg-paper">
             <Upload size={18} />
             <span className="flex-1">{form.receiptName || t('expensesPage.file')}</span>
-            <input type="file" accept="application/pdf,image/*" className="sr-only" onChange={(e) => setForm({ ...form, receiptName: e.target.files?.[0]?.name ?? '' })} />
+            <input type="file" accept="application/pdf,image/*" className="sr-only" onChange={(e) => { const f = e.target.files?.[0] ?? null; setFile(f); setForm({ ...form, receiptName: f?.name ?? '' }) }} />
           </label>
           <Button type="submit" size="lg" className="w-full" disabled={add.isPending}>{t('expensesPage.add')}</Button>
         </form>

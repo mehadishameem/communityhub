@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { CreditCard, Gift, Megaphone, Receipt, UserPlus } from 'lucide-react'
-import { useCommunity, useMembers, usePayments, useSlug, useSummary } from '../../api/hooks'
+import { useCommunity, useMembers, usePayments, useSlug, useSummary, allTime } from '../../api/hooks'
 import { CURRENT_YEAR } from '../../mocks/data'
 import { useSession, can } from '../../lib/session'
 import { Card, Loading, Stat } from '../../components/ui'
@@ -36,9 +36,9 @@ export default function Dashboard() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label={t('home.collected')} value={money(s.collected + s.donations)} />
-        <Stat label={t('home.spent')} value={money(s.spent)} />
-        <Stat label={t('home.balance')} value={money(s.balance)} tone={s.balance >= 0 ? 'good' : 'bad'} />
+        <Stat label={t('home.collected')} value={money(allTime(s).collected + allTime(s).donations)} hint={t('home.sinceStart')} />
+        <Stat label={t('home.spent')} value={money(allTime(s).spent)} hint={t('home.sinceStart')} />
+        <Stat label={t('home.balance')} value={money(allTime(s).balance)} tone={allTime(s).balance >= 0 ? 'good' : 'bad'} />
         <Stat label={t('common.due')} value={money(s.outstanding)} tone="bad" hint={`${t('dash.paymentRate')}: ${num(pct(s.membersPaid, s.permanentMembers))}%`} />
       </div>
 

@@ -67,15 +67,20 @@ export function refreshToken(): Promise<boolean> {
 
 async function send(path: string, init?: { method?: string; body?: unknown }) {
   const headers: Record<string, string> = {}
-  if (init?.body !== undefined) headers['Content-Type'] = 'application/json'
+  const file = init?.body instanceof Blob ? init.body : undefined
+  if (file) headers['Content-Type'] = file.type || 'application/octet-stream'
+  else if (init?.body !== undefined) headers['Content-Type'] = 'application/json'
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`
   return fetch(new URL(`/api/v1${path}`, ORIGIN), {
     method: init?.method ?? 'GET',
     headers,
     credentials: 'same-origin',
-    body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
+    body: file ?? (init?.body !== undefined ? JSON.stringify(init.body) : undefined),
   })
 }
+
+/** The address of a file the API serves (receipts). */
+export const apiUrl = (path: string) => `/api/v1${path}`
 
 const isAuthPath = (path: string) => /\/auth\/(login|refresh|logout)$/.test(path) || path.includes('/invites/')
 

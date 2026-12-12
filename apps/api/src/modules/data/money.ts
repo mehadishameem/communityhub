@@ -1,4 +1,5 @@
-import { Router } from 'express'
+import express, { Router } from 'express'
+import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { Types } from 'mongoose'
 import { resolveCommunity } from '../../middleware/tenant.js'
@@ -8,7 +9,7 @@ import { DAY_RE, todayBD } from '../../lib/dates.js'
 import { toClient } from '../../lib/clientJson.js'
 import { normalisePhone } from '../../lib/identity.js'
 import { Member, Due, type MemberDoc } from '../../models/Member.js'
-import { Payment, Donation, Pledge, Expense, Campaign, type PledgeDoc, type CampaignDoc } from '../../models/Money.js'
+import { Payment, Donation, Pledge, Expense, Campaign, Receipt, type PledgeDoc, type CampaignDoc, type ReceiptDoc } from '../../models/Money.js'
 import { withActivity } from '../activity/record.js'
 import { actorName, allowed, conflict, isStaff, mustLogIn, optionalAuth, ownMemberId, publicFormLimit, visibleTo } from './access.js'
 import { checkFund } from './ledger.js'
@@ -421,6 +422,71 @@ export function moneyRouter(jwtSecret: string) {
       }
     })
     res.status(201).json(expense.toJSON())
+  })
+
+  // ---------------- Receipts ----------------
+
+  /** Recognise the file by its first bytes, not by what the browser claims. */
+  const kindOf = (b: Buffer) =>
+    b.subarray(0, 5).toString('latin1') === '%PDF-' ? 'application/pdf'
+      : b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff ? 'image/jpeg'
+        : b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) ? 'image/png'
+          : undefined
+
+  // Upload (or replace) an expense's receipt: the raw file as the request body, ?name=file.pdf
+  r.put(
+    `${base}/expenses/:id/receipt`,
+    resolveCommunity,
+    auth,
+    permit('expenses.create'),
+    express.raw({ type: () => true, limit: '4mb' }),
+    async (req, res) => {
+      const expenseId = id.parse(req.params.id)
+      const name = text(200).min(1).catch('receipt').parse(req.query.name).replace(/[\\/\r\n"]/g, '_')
+      const data = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0)
+      const contentType = kindOf(data)
+      if (!contentType) throw badRequest('Upload a PDF, JPG or PNG file', { file: 'type' })
+      const communityId = req.community!._id
+      const sha256 = createHash('sha256').update(data).digest('hex')
+      await withActivity(req, async (session) => {
+        const expense = await Expense.findOne({ communityId, _id: oid(expenseId) }).session(session ?? null)
+        if (!expense) throw notFound('Expense not found')
+        const before = await Receipt.findOne({ communityId, expenseId: expense._id }).session(session ?? null).lean<ReceiptDoc>()
+        await Receipt.findOneAndUpdate({ communityId, expenseId: expense._id }, { $set: { name, contentType, size: data.length, sha256, data } }, { upsert: true, session })
+        await Expense.updateOne({ communityId, _id: expense._id }, { $set: { hasReceipt: true, receiptName: name } }, { session })
+        return {
+          result: null,
+          activity: {
+            communityId,
+            action: before ? 'expense.receipt_replaced' : 'expense.receipt_attached',
+            actor: actorOf(req),
+            entity: { type: 'expense', id: expense._id, label: expense.title },
+            before: before ? { name: before.name, size: before.size, sha256: before.sha256 } : undefined,
+            after: { name, size: data.length, sha256 },
+          },
+        }
+      })
+      res.json({ ok: true, name, size: data.length })
+    },
+  )
+
+  // Open a receipt. Same visibility as the finances page.
+  r.get(`${base}/expenses/:id/receipt`, resolveCommunity, auth, visibleTo('finances'), async (req, res) => {
+    const expenseId = id.parse(req.params.id)
+    const receipt = await Receipt.findOne({ communityId: req.community!._id, expenseId: oid(expenseId) }).select('+data').lean<ReceiptDoc & { data: Buffer }>()
+    if (!receipt) throw notFound('No receipt for this expense')
+    // .lean() gives MongoDB's Binary wrapper; its .buffer holds the bytes.
+    const raw = receipt.data as unknown
+    const bytes = Buffer.isBuffer(raw) ? raw : Buffer.from((raw as { buffer: Uint8Array }).buffer)
+    res.set({
+      'Content-Type': receipt.contentType,
+      'Content-Length': String(bytes.length),
+      'Content-Disposition': `inline; filename="${encodeURIComponent(receipt.name)}"`,
+      'Cache-Control': 'private, max-age=3600',
+      // A receipt is shown as a document, never run as a page.
+      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; object-src 'self'",
+    })
+    res.end(bytes)
   })
 
   return r

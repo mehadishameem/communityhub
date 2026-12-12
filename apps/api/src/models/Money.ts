@@ -95,6 +95,8 @@ const expenseSchema = new Schema(
     category: { type: String, default: 'Other', maxlength: 60 },
     fund: { type: String, default: 'general' },
     receiptName: { type: String, maxlength: 200 },
+    /** A receipt file is stored (see Receipt). */
+    hasReceipt: { type: Boolean, default: false },
     createdBy: { type: String, default: '' },
     legacyId: { type: String },
   },
@@ -154,3 +156,24 @@ noticeSchema.plugin(tenantPlugin)
 noticeSchema.plugin(clientJsonPlugin)
 export type NoticeDoc = InferSchemaType<typeof noticeSchema> & { _id: Types.ObjectId; communityId: Types.ObjectId }
 export const Notice = model('Notice', noticeSchema)
+
+/**
+ * An expense's receipt file (PDF or photo), kept in the database until file storage (R2) arrives.
+ * One per expense. The file itself is only loaded when someone opens it.
+ */
+const receiptSchema = new Schema(
+  {
+    communityId: cid,
+    expenseId: { type: Schema.Types.ObjectId, required: true },
+    name: { type: String, required: true, maxlength: 200 },
+    contentType: { type: String, enum: ['application/pdf', 'image/jpeg', 'image/png'], required: true },
+    size: { type: Number, required: true },
+    sha256: { type: String, required: true },
+    data: { type: Buffer, required: true, select: false },
+  },
+  { timestamps: true },
+)
+receiptSchema.index({ communityId: 1, expenseId: 1 }, { unique: true })
+receiptSchema.plugin(tenantPlugin)
+export type ReceiptDoc = InferSchemaType<typeof receiptSchema> & { _id: Types.ObjectId; communityId: Types.ObjectId }
+export const Receipt = model('Receipt', receiptSchema)

@@ -8,7 +8,7 @@ import { Membership } from '../src/models/Membership.js'
 import { Session } from '../src/models/Session.js'
 import { Activity, ActivityChain } from '../src/models/Activity.js'
 import { Member, Due } from '../src/models/Member.js'
-import { Payment, Donation, Pledge, Expense, Fund, Campaign, Notice } from '../src/models/Money.js'
+import { Payment, Donation, Pledge, Expense, Fund, Campaign, Notice, Receipt } from '../src/models/Money.js'
 import { hashPassword } from '../src/lib/password.js'
 import { thisMonthBD } from '../src/lib/dates.js'
 import { verifyChain } from '../src/modules/activity/record.js'
@@ -54,7 +54,7 @@ describe.skipIf(!uri)('community data APIs (real database)', () => {
   beforeAll(async () => {
     await connectDb(uri!)
     await mongoose.connection.dropDatabase()
-    await Promise.all([Community, User, Membership, Session, Activity, ActivityChain, Member, Due, Payment, Donation, Pledge, Expense, Fund, Campaign, Notice].map((m) => (m as typeof User).syncIndexes()))
+    await Promise.all([Community, User, Membership, Session, Activity, ActivityChain, Member, Due, Payment, Donation, Pledge, Expense, Fund, Campaign, Notice, Receipt].map((m) => (m as typeof User).syncIndexes()))
   })
   afterAll(async () => {
     await mongoose.connection.dropDatabase()
@@ -203,6 +203,28 @@ describe.skipIf(!uri)('community data APIs (real database)', () => {
     expect(funds.find((f) => f.id === zakat.body.id)!.balance).toBe(200000)
     expect((await as(owner).del(`/funds/${zakat.body.id}`)).status).toBe(400)
     expect((await as(owner).del('/funds/general')).status).toBe(400)
+    // Money in hand counts every year, not only this one.
+    await as(treasurer).post('/donations', { donorName: 'পুরনো', amount: 10000, method: 'cash', date: '2024-06-01' })
+    const sum = (await visitor.get('/reports/summary?year=2026')).body
+    expect(sum.allTime).toEqual({ collected: 0, donations: 310000, spent: 100000, balance: 210000 })
+    expect(sum.balance).toBe(210000)
+    // Receipts: real PDF/JPG/PNG only, anyone who can see finances can open them.
+    const pdf = Buffer.from('%PDF-1.4\n% test receipt\n%%EOF\n')
+    const put = (token: string, body: Buffer) => request(app).put(`${G}/expenses/${exp.body.id}/receipt?name=eid.pdf`).set('Authorization', token).set('Content-Type', 'application/pdf').send(body)
+    expect((await put(memberToken, pdf)).status).toBe(403)
+    expect((await put(treasurer, Buffer.from('<html>not a pdf</html>'))).status).toBe(400)
+    expect((await put(treasurer, pdf)).body).toMatchObject({ ok: true, name: 'eid.pdf' })
+    const file = await request(app).get(`${G}/expenses/${exp.body.id}/receipt`).buffer(true).parse((res, cb) => {
+      const chunks: Buffer[] = []
+      res.on('data', (c: Buffer) => chunks.push(c))
+      res.on('end', () => cb(null, Buffer.concat(chunks)))
+    })
+    expect(file.status).toBe(200)
+    expect(file.headers['content-type']).toBe('application/pdf')
+    expect(Buffer.compare(file.body as Buffer, pdf)).toBe(0)
+    expect((await visitor.get('/expenses')).body.find((e: { id: string }) => e.id === exp.body.id)).toMatchObject({ hasReceipt: true, receiptName: 'eid.pdf' })
+    expect(await Activity.exists({ communityId: gunaighor, action: 'expense.receipt_attached' })).toBeTruthy()
+
     const spare = await as(owner).post('/funds', { name: 'খালি' })
     expect((await as(owner).del(`/funds/${spare.body.id}`)).status).toBe(200)
   })

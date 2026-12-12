@@ -22,7 +22,7 @@ const en = {
   home: {
     becomeMember: 'Become a permanent member', giveOnce: 'Give once', seeAccounts: 'See our accounts',
     chapterAbout: 'Who we are', chapterWork: 'What we do', chapterHow: 'How your money works',
-    chapterImpact: 'This year so far', chapterStories: 'Recent work', chapterCampaigns: 'Running appeals',
+    chapterImpact: 'Our accounts', sinceStart: 'since the start', chapterStories: 'Recent work', chapterCampaigns: 'Running appeals',
     chapterJoin: 'Two ways to stand with us', chapterNotices: 'Notices', chapterTeam: 'The committee',
     chapterFaq: 'Questions people ask', since: 'Serving since {{year}}',
     how1: 'We collect', how1d: 'Monthly dues from permanent members and gifts from supporters, by bKash, bank or cash.',
@@ -130,7 +130,7 @@ const en = {
     postNotice: 'Post notice', paymentRate: 'Permanent members fully paid', noPending: 'Nothing to verify.',
     applications: 'Membership applications',
   },
-  members: {
+  members: { edit: 'Edit member', saved: 'Saved', typeChangeHelp: 'A monthly member owes the monthly amount from this month on. Earlier months don’t change.',
     title: 'Members', add: 'Add member', village: 'Village', blood: 'Blood group', type: 'Member type',
     joined: 'Joined', permanent: 'Permanent', supporter: 'Supporter', active: 'Active', inactive: 'Inactive',
     pending: 'Applied', added: 'Member added', count: '{{n}} members', approveApp: 'Accept', applied: 'Applied on {{date}}',
@@ -155,7 +155,7 @@ const en = {
     status: { pending: 'Pending', partial: 'Partly paid', paid: 'Paid', cancelled: 'Cancelled' },
   },
   approvals: { title: 'Verify payments', subtitle: 'Members told us they paid. Check the transaction ID, then verify.', txn: 'TrxID', dues: 'Monthly dues', gifts: 'Gifts reported on the website', from: 'From {{name}}' },
-  expensesPage: {
+  expensesPage: { attach: 'Attach receipt', receiptSaved: 'Receipt saved', tooBig: 'The file is over 4 MB. Please use a smaller file.',
     title: 'Expenses', add: 'Add expense', file: 'Receipt (PDF or photo)', added: 'Expense added', total: 'Total spent',
   },
   reports: { title: 'Reports', top: 'Most regular payers', owing: 'Most dues outstanding', export: 'Download CSV', donations: 'One-time gifts' },
@@ -214,7 +214,7 @@ const bn: Dict = {
   home: {
     becomeMember: 'স্থায়ী সদস্য হোন', giveOnce: 'এককালীন দান করুন', seeAccounts: 'আয়-ব্যয়ের হিসাব দেখুন',
     chapterAbout: 'আমরা কারা', chapterWork: 'আমরা যা করি', chapterHow: 'আপনার টাকা যেভাবে কাজে লাগে',
-    chapterImpact: 'এ বছরের হিসাব', chapterStories: 'সাম্প্রতিক কাজ', chapterCampaigns: 'চলমান সহায়তা আহ্বান',
+    chapterImpact: 'আমাদের হিসাব', sinceStart: 'শুরু থেকে এ পর্যন্ত', chapterStories: 'সাম্প্রতিক কাজ', chapterCampaigns: 'চলমান সহায়তা আহ্বান',
     chapterJoin: 'পাশে থাকার দুটি উপায়', chapterNotices: 'নোটিশ বোর্ড', chapterTeam: 'পরিচালনা কমিটি',
     chapterFaq: 'যা অনেকে জানতে চান', since: '{{year}} সাল থেকে',
     how1: 'সংগ্রহ', how1d: 'স্থায়ী সদস্যদের মাসিক চাঁদা আর শুভাকাঙ্ক্ষীদের অনুদান আসে বিকাশ, ব্যাংক বা নগদে।',
@@ -322,7 +322,7 @@ const bn: Dict = {
     postNotice: 'নোটিশ দিন', paymentRate: 'সব চাঁদা পরিশোধ করেছেন', noPending: 'যাচাই করার মতো কিছু নেই।',
     applications: 'সদস্যপদের আবেদন',
   },
-  members: {
+  members: { edit: 'সদস্যের তথ্য বদলান', saved: 'সংরক্ষণ হয়েছে', typeChangeHelp: 'মাসিক সদস্য করলে এ মাস থেকে মাসিক চাঁদা ধরা হবে। আগের মাসগুলোর হিসাব বদলাবে না।',
     title: 'সদস্য তালিকা', add: 'সদস্য যোগ করুন', village: 'গ্রাম', blood: 'রক্তের গ্রুপ', type: 'সদস্যের ধরন',
     joined: 'যোগদান', permanent: 'স্থায়ী সদস্য', supporter: 'শুভাকাঙ্ক্ষী', active: 'সক্রিয়', inactive: 'নিষ্ক্রিয়',
     pending: 'আবেদনকারী', added: 'সদস্য যোগ হয়েছে', count: 'মোট {{n}} জন', approveApp: 'গ্রহণ করুন', applied: '{{date}} তারিখে আবেদন',
@@ -347,7 +347,7 @@ const bn: Dict = {
     status: { pending: 'বাকি', partial: 'আংশিক পরিশোধ', paid: 'পরিশোধিত', cancelled: 'বাতিল' },
   },
   approvals: { title: 'পেমেন্ট যাচাই', subtitle: 'সদস্যরা জানিয়েছেন তাঁরা টাকা পাঠিয়েছেন। ট্রানজেকশন আইডি মিলিয়ে যাচাই করুন।', txn: 'TrxID', dues: 'মাসিক চাঁদা', gifts: 'ওয়েবসাইটে জানানো দান', from: '{{name}} পাঠিয়েছেন' },
-  expensesPage: {
+  expensesPage: { attach: 'রসিদ যোগ করুন', receiptSaved: 'রসিদ সংরক্ষণ হয়েছে', tooBig: 'ফাইলটি ৪ MB-এর বেশি। ছোট ফাইল দিন।',
     title: 'খরচ', add: 'খরচ লিখুন', file: 'রসিদ (PDF বা ছবি)', added: 'খরচ যোগ হয়েছে', total: 'মোট খরচ',
   },
   reports: { title: 'হিসাব বিবরণী', top: 'নিয়মিত চাঁদাদাতা', owing: 'যাঁদের চাঁদা সবচেয়ে বেশি বাকি', export: 'CSV ডাউনলোড', donations: 'এককালীন অনুদান' },

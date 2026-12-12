@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Check, Phone, Search, UserPlus } from 'lucide-react'
+import { Check, Pencil, Phone, Search, UserPlus } from 'lucide-react'
 import type { Member } from '../../api/types'
 import { useCommunityMutation, useMembers, useSlug } from '../../api/hooks'
 import { api, ApiError } from '../../api/client'
@@ -28,12 +28,28 @@ export default function Members() {
   const [q, setQ] = useState('')
   const [blood, setBlood] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
-  const blank = { name: '', phone: '', village: '', bloodGroup: '', type: 'permanent' as Member['type'] }
+  const blank = { name: '', phone: '', village: '', bloodGroup: '', type: 'permanent' as Member['type'], status: 'active' as Member['status'] }
   const [form, setForm] = useState(blank)
+  /** The member being edited, or null when adding a new one. */
+  const [editing, setEditing] = useState<Member | null>(null)
+  const update = useMutation({
+    mutationFn: ({ id, body }: { id: string; body: Partial<Member> }) => api<Member>(`/communities/${slug}/members/${id}`, { method: 'PATCH', body }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [slug] }),
+  })
   const [error, setError] = useState<string | null>(null)
   const toast = useToast()
-  const open = params.get('new') === '1'
-  const close = () => setParams({})
+  const open = params.get('new') === '1' || !!editing
+  const close = () => {
+    setEditing(null)
+    setForm(blank)
+    setError(null)
+    if (params.get('new')) setParams({})
+  }
+  const startEdit = (m: Member) => {
+    setForm({ name: m.name, phone: m.phone ?? '', village: m.village ?? '', bloodGroup: m.bloodGroup ?? '', type: m.type, status: m.status })
+    setError(null)
+    setEditing(m)
+  }
 
   if (isLoading) return <Loading label={t('common.loading')} />
   const pending = (data ?? []).filter((m) => m.status === 'pending')
@@ -49,8 +65,15 @@ export default function Members() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await add.mutateAsync(form)
-      setForm(blank)
+      if (editing) {
+        await update.mutateAsync({ id: editing.id, body: form })
+        close()
+        toast.show(t('members.saved'))
+        return
+      }
+      const { status: _status, ...fields } = form
+      void _status
+      await add.mutateAsync(fields)
       close()
       toast.show(t('members.added'))
     } catch (err) {
@@ -118,6 +141,7 @@ export default function Members() {
               <th className="px-4 py-3 font-medium">{t('members.blood')}</th>
               <th className="px-4 py-3 font-medium">{t('members.type')}</th>
               <th className="hidden px-4 py-3 font-medium md:table-cell">{t('common.status')}</th>
+              <th className="px-2 py-3"><span className="sr-only">{t('members.edit')}</span></th>
             </tr>
           </thead>
           <tbody>
@@ -132,18 +156,23 @@ export default function Members() {
                 <td className="px-4 py-3 font-semibold text-accent">{m.bloodGroup}</td>
                 <td className="px-4 py-3"><Badge tone={m.type === 'permanent' ? 'brand' : 'amber'}>{t(`members.${m.type}`)}</Badge></td>
                 <td className="hidden px-4 py-3 md:table-cell"><Badge tone={m.status === 'active' ? 'green' : 'slate'}>{t(`members.${m.status}`)}</Badge></td>
+                <td className="px-2 py-3 text-right">
+                  <button type="button" onClick={() => startEdit(m)} aria-label={`${t('members.edit')}: ${m.name}`} className="rounded-lg p-2 text-muted hover:bg-paper-2 hover:text-ink">
+                    <Pencil size={16} />
+                  </button>
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </Card>
 
-      <Modal open={open} onClose={close} title={t('members.add')}>
+      <Modal open={open} onClose={close} title={t(editing ? 'members.edit' : 'members.add')}>
         <form onSubmit={submit} className="space-y-4">
           <Field label={t('common.name')} error={error ?? undefined}>
             <Input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           </Field>
-          <Field label={t('members.type')} hint={t('members.typeHelp')}>
+          <Field label={t('members.type')} hint={t(editing ? 'members.typeChangeHelp' : 'members.typeHelp')}>
             <div className="grid grid-cols-2 gap-2">
               {(['permanent', 'supporter'] as const).map((ty) => (
                 <label key={ty} className={`cursor-pointer rounded-lg px-3 py-2.5 text-center text-sm ring-1 ${form.type === ty ? 'bg-ink text-white ring-ink' : 'ring-line hover:bg-paper'}`}>
@@ -166,8 +195,16 @@ export default function Members() {
                 {BLOOD.map((b) => <option key={b}>{b}</option>)}
               </Select>
             </Field>
+            {editing && (
+              <Field label={t('common.status')}>
+                <Select value={form.status === 'pending' ? 'active' : form.status} onChange={(e) => setForm({ ...form, status: e.target.value as Member['status'] })}>
+                  <option value="active">{t('members.active')}</option>
+                  <option value="inactive">{t('members.inactive')}</option>
+                </Select>
+              </Field>
+            )}
           </div>
-          <Button type="submit" size="lg" className="w-full" disabled={add.isPending}>{t('members.add')}</Button>
+          <Button type="submit" size="lg" className="w-full" disabled={add.isPending || update.isPending}>{t(editing ? 'common.save' : 'members.add')}</Button>
         </form>
       </Modal>
       <Toast message={toast.message} />

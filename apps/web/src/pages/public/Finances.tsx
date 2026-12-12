@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { FileText } from 'lucide-react'
-import { useCommunity, useExpenses, useFunds, useSummary } from '../../api/hooks'
+import { allTime, useCommunity, useExpenses, useFunds, useSlug, useSummary } from '../../api/hooks'
+import { apiUrl } from '../../api/client'
 import { CURRENT_YEAR } from '../../mocks/data'
 import { Badge, Card, Empty, Loading, SectionTitle, Stat } from '../../components/ui'
 import { MonthlyChart } from '../../components/MonthlyChart'
@@ -10,6 +11,7 @@ import { useSession } from '../../lib/session'
 export default function Finances({ embedded = false }: { embedded?: boolean }) {
   const { t } = useTranslation()
   const { data: community } = useCommunity()
+  const slug = useSlug()
   const { session } = useSession()
   const { data: s } = useSummary(CURRENT_YEAR)
   const expenses = useExpenses()
@@ -24,9 +26,9 @@ export default function Finances({ embedded = false }: { embedded?: boolean }) {
       <SectionTitle title={t('transparency.title')} subtitle={t('transparency.subtitle')} />
       {s ? (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Stat label={t('transparency.income')} value={money(s.collected + s.donations)} hint={`${t('transparency.monthlyDues')} ${money(s.collected)} · ${t('transparency.oneTime')} ${money(s.donations)}`} />
-          <Stat label={t('home.spent')} value={money(s.spent)} />
-          <Stat label={t('home.balance')} value={money(s.balance)} tone={s.balance >= 0 ? 'good' : 'bad'} />
+          <Stat label={`${t('transparency.income')} (${t('home.sinceStart')})`} value={money(allTime(s).collected + allTime(s).donations)} hint={`${t('transparency.monthlyDues')} ${money(allTime(s).collected)} · ${t('transparency.oneTime')} ${money(allTime(s).donations)}`} />
+          <Stat label={`${t('home.spent')} (${t('home.sinceStart')})`} value={money(allTime(s).spent)} />
+          <Stat label={t('home.balance')} value={money(allTime(s).balance)} tone={allTime(s).balance >= 0 ? 'good' : 'bad'} />
           <Stat label={t('common.due')} value={money(s.outstanding)} tone="bad" />
         </div>
       ) : (
@@ -35,7 +37,7 @@ export default function Finances({ embedded = false }: { embedded?: boolean }) {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <h2 className="mb-3 font-semibold">{t('dash.monthly')}</h2>
+          <h2 className="mb-3 font-semibold">{t('dash.monthly')} · {CURRENT_YEAR}</h2>
           {s && <MonthlyChart data={s.monthly} />}
         </Card>
         {community?.modules.funds && (
@@ -67,10 +69,10 @@ export default function Finances({ embedded = false }: { embedded?: boolean }) {
                 </p>
               </div>
               <span className="font-semibold tabular-nums">{money(e.amount)}</span>
-              {e.receiptName ? (
-                <span className="inline-flex items-center gap-1 text-sm text-brand" title={e.receiptName}>
+              {e.hasReceipt ? (
+                <a href={apiUrl(`/communities/${slug}/expenses/${e.id}/receipt`)} target="_blank" rel="noopener" className="inline-flex items-center gap-1 text-sm text-brand hover:underline" title={e.receiptName}>
                   <FileText size={14} /> {t('transparency.viewReceipt')}
-                </span>
+                </a>
               ) : (
                 <span className="w-24" />
               )}
