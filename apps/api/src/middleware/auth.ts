@@ -47,8 +47,9 @@ export const requireAuth = (secret: string): RequestHandler => async (req, _res,
   next()
 }
 
+/** Not logged in: 401 (log in). Logged in without the permission: 403. */
 export const permit = (perm: Permission): RequestHandler => (req, _res, next) =>
-  can(req.auth?.role, perm) ? next() : next(forbidden())
+  !req.auth ? next(unauthorized()) : can(req.auth.role, perm) ? next() : next(forbidden())
 
 export const actorOf = (req: Request) =>
   req.auth ? { userId: req.auth.user._id, name: req.auth.user.name, role: req.auth.role } : undefined

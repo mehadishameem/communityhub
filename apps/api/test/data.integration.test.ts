@@ -125,13 +125,13 @@ describe.skipIf(!uri)('community data APIs (real database)', () => {
     expect((await as(memberToken).post('/payments', { memberId: String(rahim), dueIds: [dues[0]!.id], method: 'bkash', asMember: true })).status).toBe(400)
     const mine = await as(memberToken).post('/payments', { memberId: String(rahim), dueIds: [dues[0]!.id], method: 'bkash', txnRef: 'TX1', asMember: true })
     expect(mine.body).toMatchObject({ status: 'submitted', amount: 50000, recordedBy: 'Rahim' })
-    expect((await Due.findById(dues[0]!.id))!.status).toBe('due')
+    expect((await Due.findOne({ communityId: gunaighor, _id: dues[0]!.id }))!.status).toBe('due')
 
     // Members can't approve; the treasurer can.
     expect((await as(memberToken).post(`/payments/${mine.body.id}/approve`)).status).toBe(403)
     const ok = await as(treasurer).post(`/payments/${mine.body.id}/approve`)
     expect(ok.body.status).toBe('approved')
-    expect((await Due.findById(dues[0]!.id))!.status).toBe('paid')
+    expect((await Due.findOne({ communityId: gunaighor, _id: dues[0]!.id }))!.status).toBe('paid')
     expect((await as(treasurer).post(`/payments/${mine.body.id}/approve`)).status).toBe(400)
 
     // Paying the same month again is refused.
