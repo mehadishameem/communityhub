@@ -1,0 +1,7 @@
+import { createApp } from '../src/app.js'
+
+export const TEST_SECRET = 'test-secret-that-is-long-enough-for-hs256-ok'
+export const APP_ORIGIN = 'http://localhost:5173'
+
+export const testApp = (options: { loginLimit?: number } = { loginLimit: 1000 }) =>
+  createApp({ APP_URL: [APP_ORIGIN], LOG_LEVEL: 'silent', NODE_ENV: 'test', JWT_SECRET: TEST_SECRET }, options)

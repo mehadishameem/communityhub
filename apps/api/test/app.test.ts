@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import request from 'supertest'
-import { createApp } from '../src/app.js'
+import { testApp } from './helpers.js'
 
-const app = createApp({ APP_URL: ['https://communityhub.vercel.app'], LOG_LEVEL: 'silent', NODE_ENV: 'test' })
+const app = testApp()
 
 describe('API basics (no database)', () => {
   it('answers unknown addresses with the standard error shape', async () => {
@@ -26,8 +26,8 @@ describe('API basics (no database)', () => {
   })
 
   it('lets only the app itself call the API from a browser', async () => {
-    const ok = await request(app).get('/api/v1/health').set('Origin', 'https://communityhub.vercel.app')
-    expect(ok.headers['access-control-allow-origin']).toBe('https://communityhub.vercel.app')
+    const ok = await request(app).get('/api/v1/health').set('Origin', 'http://localhost:5173')
+    expect(ok.headers['access-control-allow-origin']).toBe('http://localhost:5173')
     const other = await request(app).get('/api/v1/health').set('Origin', 'https://evil.example')
     expect(other.headers['access-control-allow-origin']).toBeUndefined()
   })

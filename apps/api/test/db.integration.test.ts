@@ -2,12 +2,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import request from 'supertest'
 import mongoose from 'mongoose'
 import { connectDb, disconnectDb } from '../src/db.js'
-import { createApp } from '../src/app.js'
+import { testApp } from './helpers.js'
 import { Community } from '../src/models/Community.js'
 
 // Runs only with a real MongoDB: in GitHub Actions, or locally with TEST_MONGODB_URI set.
 const uri = process.env.TEST_MONGODB_URI
-const app = createApp({ APP_URL: ['http://localhost:5173'], LOG_LEVEL: 'silent', NODE_ENV: 'test' })
+const app = testApp()
 
 describe.skipIf(!uri)('with a real database', () => {
   beforeAll(async () => {

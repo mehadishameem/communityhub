@@ -16,6 +16,9 @@ export class TenantFilterMissing extends AppError {
   }
 }
 
+/** Use in a schema definition: `communityId: COMMUNITY_ID_FIELD`. */
+export const COMMUNITY_ID_FIELD = { type: 'ObjectId', required: true, index: true, immutable: true } as const
+
 const QUERY_OPS = [
   'find', 'findOne', 'findOneAndUpdate', 'findOneAndDelete', 'findOneAndReplace',
   'countDocuments', 'updateOne', 'updateMany', 'deleteOne', 'deleteMany', 'replaceOne', 'distinct',
@@ -34,7 +37,8 @@ export function hasCommunityFilter(filter: Record<string, unknown> | undefined):
 }
 
 export function tenantPlugin(schema: Schema) {
-  schema.add({ communityId: { type: 'ObjectId', required: true, index: true, immutable: true } })
+  // Models may declare the field themselves (so TypeScript sees it); add it if they didn't.
+  if (!schema.path('communityId')) schema.add({ communityId: COMMUNITY_ID_FIELD })
 
   for (const op of QUERY_OPS) {
     schema.pre(op, function () {
