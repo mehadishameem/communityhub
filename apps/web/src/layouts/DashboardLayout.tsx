@@ -1,7 +1,7 @@
 import { Link, NavLink, Navigate, Outlet } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import {
-  BarChart3, CheckCircle2, Clock, ShieldCheck, Gift, LayoutGrid, CreditCard, ExternalLink, Home, IdCard, LogOut, Megaphone, Receipt, Settings, UserCog, Users, Wallet,
+  BarChart3, CheckCircle2, CircleUser, Clock, ShieldCheck, Gift, LayoutGrid, CreditCard, ExternalLink, Home, IdCard, LogOut, Megaphone, Receipt, Settings, UserCog, Users, Wallet,
 } from 'lucide-react'
 import type { ModuleKey, Permission } from '../api/types'
 import { useCommunity, useMembers, usePayments, useSlug } from '../api/hooks'
@@ -42,6 +42,7 @@ export default function DashboardLayout() {
         { to: `/c/${slug}/me`, label: t('nav.myDues'), icon: Wallet, end: true, module: 'dues' },
         { to: `/c/${slug}/me/card`, label: t('nav.myCard'), icon: IdCard },
         { to: `/c/${slug}/finances`, label: t('nav.transparency'), icon: BarChart3, module: 'expenses' },
+        { to: `/c/${slug}/me/account`, label: t('account.title'), icon: CircleUser },
       ]
     : [
         { to: a, label: t('nav.dashboard'), icon: Home, end: true },
@@ -55,6 +56,7 @@ export default function DashboardLayout() {
         { to: `${a}/team`, label: t('nav.team'), icon: UserCog, perm: 'settings.manage' },
         { to: `${a}/settings`, label: t('nav.settings'), icon: Settings, perm: 'settings.manage' },
         ...(session.platformAdmin ? [{ to: `${a}/platform`, label: t('platform.admin'), icon: ShieldCheck }] : []),
+        { to: `${a}/account`, label: t('account.title'), icon: CircleUser },
       ]
   const visible = items.filter((i) => (!i.perm || can(session, i.perm)) && (!i.module || community.modules[i.module]))
   const mobile: Item[] =

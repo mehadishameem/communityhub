@@ -14,13 +14,16 @@ import { moneyRouter } from './modules/data/money.js'
 import { teamRouter } from './modules/data/team.js'
 import { importRouter } from './modules/data/import.js'
 import { platformRouter } from './modules/platform/routes.js'
+import { accountRouter } from './modules/auth/extra.js'
+import { configureMail } from './lib/mail.js'
 import { authRouter } from './modules/auth/routes.js'
 import { activityRouter } from './modules/activity/routes.js'
 import { configureActivity } from './modules/activity/record.js'
 
 /** Builds the Express app. Kept separate from server.ts so tests can use it without a port. */
-export function createApp(config: Pick<Config, 'APP_URL' | 'LOG_LEVEL' | 'NODE_ENV' | 'JWT_SECRET' | 'AUDIT_HASH_SECRET'> & { TRUST_PROXY_HOPS?: number; AUTO_APPROVE_COMMUNITIES?: '0' | '1' }, options: { loginLimit?: number; createLimit?: number } = {}) {
+export function createApp(config: Pick<Config, 'APP_URL' | 'LOG_LEVEL' | 'NODE_ENV' | 'JWT_SECRET' | 'AUDIT_HASH_SECRET'> & Partial<Pick<Config, 'TRUST_PROXY_HOPS' | 'AUTO_APPROVE_COMMUNITIES' | 'GOOGLE_CLIENT_ID' | 'BREVO_API_KEY' | 'MAIL_FROM' | 'MAIL_FROM_NAME'>>, options: { loginLimit?: number; createLimit?: number; resetLimit?: number } = {}) {
   configureActivity(config.AUDIT_HASH_SECRET)
+  configureMail({ apiKey: config.BREVO_API_KEY, from: config.MAIL_FROM, fromName: config.MAIL_FROM_NAME })
   const app = express()
   app.disable('x-powered-by')
   // Needed for real client IPs (rate limits, activity log). The website reaches the API through
@@ -73,6 +76,7 @@ export function createApp(config: Pick<Config, 'APP_URL' | 'LOG_LEVEL' | 'NODE_E
   v1.use(teamRouter({ jwtSecret: config.JWT_SECRET, production: config.NODE_ENV === 'production' }))
   v1.use(activityRouter(config.JWT_SECRET))
   v1.use(platformRouter({ jwtSecret: config.JWT_SECRET, production: config.NODE_ENV === 'production', autoApprove: config.AUTO_APPROVE_COMMUNITIES === '1', createLimit: options.createLimit }))
+  v1.use(accountRouter({ jwtSecret: config.JWT_SECRET, production: config.NODE_ENV === 'production', googleClientId: config.GOOGLE_CLIENT_ID, resetLimit: options.resetLimit }))
   v1.use(authRouter({ jwtSecret: config.JWT_SECRET, production: config.NODE_ENV === 'production', appOrigins: config.APP_URL, loginLimit: options.loginLimit }))
   app.use('/api/v1', v1)
 

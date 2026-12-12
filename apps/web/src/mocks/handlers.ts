@@ -388,6 +388,8 @@ export const handlers = [
     )
   }),
 
+  http.get('/api/v1/config', () => HttpResponse.json({ emailReset: true })),
+
   http.get('/api/v1/communities-check/:slug', async ({ params }) => {
     const slug = String(params.slug)
     const ok = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/.test(slug) && slug !== db.community.slug && !['admin', 'api', 'start'].includes(slug)

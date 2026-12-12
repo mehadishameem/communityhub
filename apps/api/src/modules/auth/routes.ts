@@ -217,6 +217,36 @@ export function authRouter(opts: AuthOptions) {
     res.json({ userId: String(user._id), name: user.name, phone: user.phone, email: user.email, role, platformAdmin: !!user.isPlatformAdmin, memberId: membership.memberId ? String(membership.memberId) : undefined })
   })
 
+  // ---- Change my name or email (email is used for Google sign-in and reset codes) ----
+  r.patch('/auth/me', auth, async (req, res, next) => {
+    const body = z
+      .object({ name: z.string().trim().min(2).max(120).optional(), email: z.union([z.literal(''), z.email().max(200)]).optional() })
+      .parse(req.body)
+    const { user, session } = req.auth!
+    const set: Record<string, unknown> = {}
+    const unset: Record<string, 1> = {}
+    if (body.name) set.name = body.name
+    if (body.email !== undefined) {
+      const email = body.email.trim().toLowerCase()
+      if (!email) {
+        if (!user.phone) return next(badRequest('You log in with your email, so it cannot be removed', { email: 'required' }))
+        unset.email = 1
+      } else {
+        if (await User.exists({ email, _id: { $ne: user._id } })) return next(new AppError(409, 'conflict', 'Another account already uses this email', { email: 'taken' }))
+        set.email = email
+      }
+    }
+    const after = await User.findByIdAndUpdate(user._id, { ...(Object.keys(set).length ? { $set: set } : {}), ...(Object.keys(unset).length ? { $unset: unset } : {}) }, { new: true }).lean<UserDoc>()
+    await recordActivity(req, {
+      communityId: session.communityId,
+      action: 'auth.account_updated',
+      actor: actorOf(req),
+      before: { name: user.name, email: user.email ?? '' },
+      after: { name: after!.name, email: after!.email ?? '' },
+    })
+    res.json({ userId: String(after!._id), name: after!.name, phone: after!.phone, email: after!.email })
+  })
+
   // ---- My open sessions (devices) ----
   r.get('/auth/sessions', auth, async (req, res) => {
     const { user, session } = req.auth!

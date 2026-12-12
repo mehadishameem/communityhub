@@ -68,7 +68,7 @@ export default function Landing() {
         <span className="text-lg font-bold tracking-tight">Community<span className="text-brand">Hub</span></span>
         <div className="ml-auto flex items-center gap-2">
           <LangToggle />
-          <Link to="/start" className="rounded-xl bg-ink px-4 py-2 text-sm font-medium text-white">{t('platform.start')}</Link>
+          <Link to="/start" className="hidden rounded-xl bg-ink px-4 py-2 text-sm font-medium text-white sm:inline-block">{t('platform.start')}</Link>
         </div>
       </header>
       <section className="mx-auto max-w-6xl px-4 pb-16 pt-12 sm:pt-20">

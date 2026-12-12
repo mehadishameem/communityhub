@@ -100,7 +100,7 @@ function SetupWizard() {
             <>
               <Field label={t('settings.nameEn')}><Input autoFocus value={form.nameEn} onChange={(e) => setForm({ ...form, nameEn: e.target.value })} placeholder="Rupganj Youth Society" /></Field>
               <Field label={t('settings.nameBn')}><Input value={form.nameBn} onChange={(e) => setForm({ ...form, nameBn: e.target.value })} placeholder="রূপগঞ্জ যুব সমাজ" /></Field>
-              <Field label="Address"><Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></Field>
+              <Field label={t('platform.address')}><Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></Field>
               <Field label={t('platform.link')} hint={t('platform.linkHelp', { url: `${origin}/c/${slug || '…'}` })} error={check.data && !check.data.available ? check.data.reason : undefined}>
                 <div className="flex items-center gap-2">
                   <span className="shrink-0 text-sm text-muted">/c/</span>

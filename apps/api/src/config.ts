@@ -18,6 +18,12 @@ const schema = z.object({
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
   /** '1' = new communities go live without approval. */
   AUTO_APPROVE_COMMUNITIES: z.enum(['0', '1']).default('0'),
+  /** Optional: Google OAuth client ID ("Sign in with Google"). */
+  GOOGLE_CLIENT_ID: z.string().trim().optional(),
+  /** Optional: Brevo (free email) API key and the sender address, for password-reset codes. */
+  BREVO_API_KEY: z.string().trim().optional(),
+  MAIL_FROM: z.union([z.literal(''), z.email()]).optional(),
+  MAIL_FROM_NAME: z.string().trim().max(60).optional(),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 })
 

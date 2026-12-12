@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { ShieldCheck, UserRound, Wallet } from 'lucide-react'
 import type { RoleKey, Session } from '../../api/types'
 import { api, ApiError, DEMO } from '../../api/client'
-import { useSlug } from '../../api/hooks'
+import { useSiteConfig, useSlug } from '../../api/hooks'
+import { GoogleButton } from '../../components/GoogleButton'
 import { useSession } from '../../lib/session'
 import { Button, Card, Field, Input } from '../../components/ui'
 import { cn } from '../../lib/cn'
@@ -38,14 +39,17 @@ export default function Login() {
     setError(null)
   }
 
-  const google = async () => {
+  const config = useSiteConfig()
+  const googleClientId = DEMO ? undefined : config.data?.googleClientId
+  const google = async (credential?: string) => {
+    setError(null)
     setBusy(true)
     try {
-      const s = await api<Session>(`/communities/${slug}/auth/google`, { method: 'POST' })
+      const s = await api<Session & { accessToken?: string }>(`/communities/${slug}/auth/google`, { method: 'POST', body: credential ? { credential } : undefined })
       signIn(s)
-      navigate(`/c/${slug}/me`)
-    } catch {
-      setError(t('common.error'))
+      navigate(s.role === 'member' ? `/c/${slug}/me` : `/c/${slug}/admin`)
+    } catch (err) {
+      setError(err instanceof ApiError && err.status === 401 ? err.message : t('common.error'))
       setBusy(false)
     }
   }
@@ -89,7 +93,7 @@ export default function Login() {
         {DEMO && (<>
         <button
           type="button"
-          onClick={google}
+          onClick={() => google()}
           disabled={busy}
           className="mt-6 flex w-full items-center justify-center gap-3 rounded-full bg-white px-4 py-3 font-medium ring-1 ring-line hover:bg-paper"
         >
@@ -99,7 +103,14 @@ export default function Login() {
         <p className="mt-2 text-center text-xs text-muted">{t('login.googleHelp')}</p>
         <div className="my-5 flex items-center gap-3 text-xs text-muted"><span className="h-px flex-1 bg-line" />{t('login.or')}<span className="h-px flex-1 bg-line" /></div>
         </>)}
-        <form onSubmit={submit} className={cn('space-y-4', !DEMO && 'mt-6')}>
+        {googleClientId && (
+          <div className="mt-6">
+            <GoogleButton clientId={googleClientId} onCredential={(c) => google(c)} />
+            <p className="mt-2 text-center text-xs text-muted">{t('login.googleHelpLive')}</p>
+            <div className="my-5 flex items-center gap-3 text-xs text-muted"><span className="h-px flex-1 bg-line" />{t('login.or')}<span className="h-px flex-1 bg-line" /></div>
+          </div>
+        )}
+        <form onSubmit={submit} className={cn('space-y-4', !DEMO && !googleClientId && 'mt-6')}>
           <Field label={t('login.phoneOrEmail')}>
             <Input required inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="username" />
           </Field>

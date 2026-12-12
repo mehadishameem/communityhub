@@ -9,6 +9,7 @@ const DAY = 24 * 60 * 60 * 1000
 /** How long each kind of record is kept (backend plan 7.4). Not listed = kept forever. */
 const RETENTION_DAYS: Record<string, number> = {
   'auth.login_failed': 90,
+  'auth.reset_requested': 90,
   'auth.login': 365,
   'auth.logout': 365,
   'auth.refresh_reuse': 365,

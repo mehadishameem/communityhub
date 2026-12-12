@@ -3,9 +3,9 @@ import { Link, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import type { Session } from '../../api/types'
 import { api, ApiError, DEMO } from '../../api/client'
-import { useSlug } from '../../api/hooks'
+import { useSiteConfig, useSlug } from '../../api/hooks'
 import { useSession } from '../../lib/session'
-import { Button, Card, Field, Input } from '../../components/ui'
+import { Button, Card, Field, Input, Loading } from '../../components/ui'
 
 /** Reset a forgotten password with a free 6-digit code by email. Without email, an admin sends a reset link instead. */
 export default function Forgot() {
@@ -20,7 +20,9 @@ export default function Forgot() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
-  if (!DEMO)
+  const config = useSiteConfig()
+  if (!DEMO && config.isLoading) return <Loading variant="card" />
+  if (!DEMO && !config.data?.emailReset)
     return (
       <div className="mx-auto max-w-md px-4 py-12">
         <Card className="space-y-4 p-6 sm:p-8">
@@ -55,9 +57,9 @@ export default function Forgot() {
     e.preventDefault()
     if (password.length < 8) return setError(t('invite.short'))
     run(async () => {
-      const s = await api<Session>(`/communities/${slug}/auth/reset`, { method: 'POST', body: { email, code, password } })
+      const s = await api<Session & { accessToken?: string }>(`/communities/${slug}/auth/reset`, { method: 'POST', body: { email, code, password } })
       signIn(s)
-      navigate(`/c/${slug}/admin`)
+      navigate(s.role === 'member' ? `/c/${slug}/me` : `/c/${slug}/admin`)
     })
   }
 
@@ -76,7 +78,7 @@ export default function Forgot() {
         ) : (
           <form onSubmit={reset} className="mt-6 space-y-4">
             <p className="text-sm text-muted">{t('forgot.codeHelp', { email })}</p>
-            <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">{t('forgot.demoCode')}</p>
+            {DEMO && <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">{t('forgot.demoCode')}</p>}
             <Field label={t('forgot.code')}><Input required inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} /></Field>
             <Field label={t('forgot.newPassword')} hint={t('invite.rule')}>
               <Input required type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />

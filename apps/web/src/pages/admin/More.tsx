@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { BarChart3, ChevronRight, ExternalLink, Gift, Megaphone, Receipt, Settings, UserCog, Users } from 'lucide-react'
+import { BarChart3, ChevronRight, CircleUser, ShieldCheck, ExternalLink, Gift, Megaphone, Receipt, Settings, UserCog, Users } from 'lucide-react'
 import { useCommunity, useSlug } from '../../api/hooks'
 import { can, useSession } from '../../lib/session'
 import { Card, SectionTitle } from '../../components/ui'
@@ -19,6 +19,8 @@ export default function More() {
     { to: `${a}/notices`, label: t('nav.notices'), icon: Megaphone, ok: can(session, 'members.manage') && c?.modules.notices },
     { to: `${a}/team`, label: t('nav.team'), icon: UserCog, ok: can(session, 'settings.manage') },
     { to: `${a}/settings`, label: t('nav.settings'), icon: Settings, ok: can(session, 'settings.manage') },
+    ...(session?.platformAdmin ? [{ to: `${a}/platform`, label: t('platform.admin'), icon: ShieldCheck, ok: true }] : []),
+    { to: `${a}/account`, label: t('account.title'), icon: CircleUser, ok: true },
     { to: `/c/${slug}`, label: t('nav.viewSite'), icon: ExternalLink, ok: true },
   ].filter((i) => i.ok)
   return (

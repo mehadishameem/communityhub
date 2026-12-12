@@ -22,6 +22,7 @@ import Notices from './pages/admin/Notices'
 import Settings from './pages/admin/Settings'
 import More from './pages/admin/More'
 import Gifts from './pages/admin/Gifts'
+import Account from './pages/member/Account'
 import Platform from './pages/admin/Platform'
 import Team from './pages/admin/Team'
 import Invite from './pages/public/Invite'
@@ -50,6 +51,7 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <MyDues /> },
       { path: 'card', element: <MemberCard /> },
+      { path: 'account', element: <Account /> },
     ],
   },
   {
@@ -67,6 +69,7 @@ export const routes: RouteObject[] = [
       { path: 'settings', element: <Settings /> },
       { path: 'team', element: <Team /> },
       { path: 'platform', element: <Platform /> },
+      { path: 'account', element: <Account /> },
       { path: 'more', element: <More /> },
     ],
   },
