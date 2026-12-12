@@ -1,10 +1,10 @@
 import { Link, NavLink, Navigate, Outlet } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import {
-  BarChart3, CheckCircle2, LayoutGrid, CreditCard, ExternalLink, Home, IdCard, LogOut, Megaphone, Receipt, Settings, Users, Wallet,
+  BarChart3, CheckCircle2, Gift, LayoutGrid, CreditCard, ExternalLink, Home, IdCard, LogOut, Megaphone, Receipt, Settings, Users, Wallet,
 } from 'lucide-react'
 import type { ModuleKey, Permission } from '../api/types'
-import { useCommunity, usePayments, useSlug } from '../api/hooks'
+import { useCommunity, useMembers, usePayments, useSlug } from '../api/hooks'
 import { can, useSession } from '../lib/session'
 import { BrandTheme, DemoBanner, LangToggle, Logo, useLocalName } from '../components/common'
 import { Loading } from '../components/ui'
@@ -28,6 +28,8 @@ export default function DashboardLayout() {
   const { data: community, isLoading } = useCommunity()
   const name = useLocalName(community)
   const pending = usePayments({ status: 'submitted' })
+  const { data: allMembers } = useMembers()
+  const pendingMembers = allMembers?.filter((m) => m.status === 'pending').length
 
   if (!session) return <Navigate to={`/c/${slug}/login`} replace />
   if (isLoading || !community) return <Loading label={t('common.loading')} />
@@ -44,7 +46,8 @@ export default function DashboardLayout() {
         { to: a, label: t('nav.dashboard'), icon: Home, end: true },
         { to: `${a}/dues`, label: t('nav.dues'), icon: CreditCard, perm: 'payments.record', module: 'dues' },
         { to: `${a}/approvals`, label: t('nav.approvals'), icon: CheckCircle2, perm: 'payments.approve', module: 'dues', badge: pending.data?.length },
-        { to: `${a}/members`, label: t('nav.members'), icon: Users, perm: 'members.manage', module: 'members' },
+        { to: `${a}/gifts`, label: t('nav.oneTime'), icon: Gift, perm: 'payments.record', module: 'donations' },
+        { to: `${a}/members`, label: t('nav.members'), icon: Users, perm: 'members.manage', module: 'members', badge: pendingMembers },
         { to: `${a}/expenses`, label: t('nav.expenses'), icon: Receipt, perm: 'expenses.create', module: 'expenses' },
         { to: `${a}/reports`, label: t('nav.reports'), icon: BarChart3, perm: 'reports.view', module: 'reports' },
         { to: `${a}/notices`, label: t('nav.notices'), icon: Megaphone, perm: 'members.manage', module: 'notices' },
@@ -57,7 +60,7 @@ export default function DashboardLayout() {
   const navCls = ({ isActive }: { isActive: boolean }) =>
     cn(
       'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm',
-      isActive ? 'bg-brand-soft font-medium text-brand-ink' : 'text-slate-600 hover:bg-slate-100',
+      isActive ? 'bg-brand-soft font-medium text-brand-ink' : 'text-muted hover:bg-paper-2',
     )
 
   return (
@@ -65,7 +68,7 @@ export default function DashboardLayout() {
       <BrandTheme community={community} />
       <DemoBanner />
       <div className="flex">
-        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white p-4 lg:flex">
+        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-line bg-white p-4 lg:flex">
           <Link to={`/c/${slug}`} className="mb-6 flex items-center gap-2.5 px-2">
             <Logo community={community} />
             <span className="line-clamp-2 text-sm font-semibold leading-tight">{name}</span>
@@ -75,35 +78,35 @@ export default function DashboardLayout() {
               <NavLink key={i.to} to={i.to} end={i.end} className={navCls}>
                 <i.icon size={18} />
                 <span className="flex-1">{i.label}</span>
-                {!!i.badge && <span className="rounded-full bg-accent px-2 text-xs font-semibold text-slate-900">{i.badge}</span>}
+                {!!i.badge && <span className="rounded-full bg-accent px-2 text-xs font-semibold text-ink">{i.badge}</span>}
               </NavLink>
             ))}
           </nav>
-          <div className="space-y-1 border-t border-slate-200 pt-3">
-            <Link to={`/c/${slug}`} className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-slate-600 hover:bg-slate-100">
+          <div className="space-y-1 border-t border-line pt-3">
+            <Link to={`/c/${slug}`} className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-muted hover:bg-paper-2">
               <ExternalLink size={16} /> {t('nav.viewSite')}
             </Link>
             <div className="flex items-center justify-between px-1">
               <LangToggle />
-              <button onClick={signOut} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm text-slate-600 hover:bg-slate-100">
+              <button onClick={signOut} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm text-muted hover:bg-paper-2">
                 <LogOut size={16} /> {t('nav.logout')}
               </button>
             </div>
-            <p className="px-3 pt-1 text-xs text-slate-400">
+            <p className="px-3 pt-1 text-xs text-muted/70">
               {session.name} · {t(`login.roles.${session.role === 'owner' ? 'admin' : session.role}`)}
             </p>
           </div>
         </aside>
 
         <div className="min-w-0 flex-1">
-          <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-slate-200 bg-white/90 px-4 backdrop-blur lg:hidden">
+          <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-white/90 px-4 backdrop-blur lg:hidden">
             <Link to={`/c/${slug}`} className="flex min-w-0 items-center gap-2">
               <Logo community={community} size={30} />
               <span className="truncate text-sm font-semibold">{name}</span>
             </Link>
             <div className="ml-auto flex items-center">
               <LangToggle />
-              <button onClick={signOut} aria-label={t('nav.logout')} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100">
+              <button onClick={signOut} aria-label={t('nav.logout')} className="rounded-lg p-2 text-muted hover:bg-paper-2">
                 <LogOut size={18} />
               </button>
             </div>
@@ -114,13 +117,13 @@ export default function DashboardLayout() {
         </div>
       </div>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 grid border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden" style={{ gridTemplateColumns: `repeat(${mobile.length}, 1fr)` }}>
+      <nav className="fixed inset-x-0 bottom-0 z-40 grid border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden" style={{ gridTemplateColumns: `repeat(${mobile.length}, 1fr)` }}>
         {mobile.map((i) => (
           <NavLink
             key={i.to}
             to={i.to}
             end={i.end}
-            className={({ isActive }) => cn('relative flex flex-col items-center gap-0.5 py-2 text-[11px]', isActive ? 'text-brand' : 'text-slate-500')}
+            className={({ isActive }) => cn('relative flex flex-col items-center gap-0.5 py-2 text-[11px]', isActive ? 'text-brand' : 'text-muted')}
           >
             <i.icon size={20} />
             <span className="truncate">{i.label}</span>

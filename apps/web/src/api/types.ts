@@ -26,6 +26,27 @@ export interface PaymentMethod {
   note?: string
 }
 
+/** Text in both languages, written by the community. */
+export interface L {
+  en: string
+  bn: string
+}
+
+export type ServiceIcon = 'relief' | 'education' | 'health' | 'blood' | 'water' | 'elderly' | 'mosque' | 'sports'
+
+export interface HomeContent {
+  headline: L
+  intro: L
+  foundedYear: number
+  story: L
+  quote: { text: L; by: L }
+  services: { icon: ServiceIcon; title: L; body: L }[]
+  impact: { value: string; label: L }[]
+  stories: { date: string; tag: L; title: L; body: L }[]
+  committee: { name: string; role: L; phone?: string }[]
+  faqs: { q: L; a: L }[]
+}
+
 export interface Community {
   slug: string
   name: { en: string; bn: string }
@@ -40,6 +61,7 @@ export interface Community {
   visibility: { contributions: 'public' | 'members'; finances: 'public' | 'members' }
   contact: { phones: { name: string; number: string }[]; email: string; address: string; hours: string }
   paymentMethods: PaymentMethod[]
+  content: HomeContent
 }
 
 export interface Member {
@@ -49,9 +71,10 @@ export interface Member {
   phone: string
   village: string
   bloodGroup: string
-  category: 'general' | 'life' | 'student'
+  /** permanent = pays a fixed amount every month; supporter = gives whenever they can */
+  type: 'permanent' | 'supporter'
   joinedAt: string
-  status: 'active' | 'inactive'
+  status: 'active' | 'inactive' | 'pending'
 }
 
 export type DueStatus = 'due' | 'paid' | 'waived'
@@ -90,9 +113,14 @@ export interface Expense {
   createdBy: string
 }
 
+/** A one-time contribution, from a member or anyone else. */
 export interface Donation {
   id: string
   donorName: string
+  memberId?: string
+  phone?: string
+  note?: string
+  txnRef?: string
   amount: number
   campaignId?: string
   fund: string
@@ -132,7 +160,10 @@ export interface Summary {
   balance: number
   outstanding: number
   members: number
+  permanentMembers: number
+  supporters: number
   membersPaid: number
+  contributors: number
   monthly: { month: number; collected: number; spent: number }[]
   topContributors: { memberId: string; name: string; total: number }[]
   topOutstanding: { memberId: string; name: string; total: number }[]

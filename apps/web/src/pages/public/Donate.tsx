@@ -2,6 +2,9 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Banknote, Check, Copy, Smartphone, Wallet } from 'lucide-react'
+import type { Member } from '../../api/types'
+import { Tabs } from '../../components/Tabs'
+import { money } from '../../lib/format'
 import type { Donation, PaymentMethod } from '../../api/types'
 import { useCampaigns, useCommunity, useCommunityMutation } from '../../api/hooks'
 import { Button, Card, Field, Input, SectionTitle, Select } from '../../components/ui'
@@ -20,11 +23,11 @@ function MethodCard({ m }: { m: PaymentMethod }) {
   }
   return (
     <Card className="flex items-center gap-4 p-4">
-      <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-soft text-brand"><Icon size={20} /></span>
+      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-soft text-brand"><Icon size={20} /></span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm text-slate-500">{m.label}</p>
+        <p className="text-sm text-muted">{m.label}</p>
         <p className="font-semibold tabular-nums">{m.account}</p>
-        {m.note && <p className="text-xs text-slate-500">{m.note}</p>}
+        {m.note && <p className="text-xs text-muted">{m.note}</p>}
       </div>
       {m.type !== 'cash' && (
         <Button variant="secondary" size="sm" onClick={copy} aria-label={`${t('common.copy')} ${m.label}`}>
@@ -35,9 +38,46 @@ function MethodCard({ m }: { m: PaymentMethod }) {
   )
 }
 
+function JoinForm() {
+  const { t } = useTranslation()
+  const { data: community } = useCommunity()
+  const apply = useCommunityMutation<Partial<Member>>('/members')
+  const [form, setForm] = useState({ name: '', phone: '', village: '', bloodGroup: '' })
+  const [done, setDone] = useState(false)
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    await apply.mutateAsync({ ...form, type: 'permanent', status: 'pending' })
+    setDone(true)
+  }
+  if (done)
+    return (
+      <div className="rounded-xl bg-brand-soft p-8 text-center text-brand-ink" role="status">
+        <Check className="mx-auto mb-2" /> {t('donate.joinThanks')}
+      </div>
+    )
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <p className="text-muted">{t('donate.joinIntro', { amount: money(community?.monthlyDue ?? 0) })}</p>
+      <Field label={t('common.name')}><Input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
+      <Field label={t('common.phone')}><Input required inputMode="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="01XXXXXXXXX" /></Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label={t('donate.village')}><Input value={form.village} onChange={(e) => setForm({ ...form, village: e.target.value })} /></Field>
+        <Field label={`${t('members.blood')} (${t('common.optional')})`}>
+          <Select value={form.bloodGroup} onChange={(e) => setForm({ ...form, bloodGroup: e.target.value })}>
+            <option value="">—</option>
+            {['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'].map((b) => <option key={b}>{b}</option>)}
+          </Select>
+        </Field>
+      </div>
+      <Button type="submit" size="lg" className="w-full" disabled={apply.isPending}>{t('donate.joinSubmit')}</Button>
+    </form>
+  )
+}
+
 export default function Donate() {
   const { t } = useTranslation()
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
+  const tab = params.get('tab') === 'join' ? 'join' : 'once'
   const { data: community } = useCommunity()
   const { data: campaigns } = useCampaigns()
   const mutation = useCommunityMutation<Partial<Donation> & { txnRef?: string }>('/donations')
@@ -61,6 +101,18 @@ export default function Donate() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-10">
       <SectionTitle title={t('donate.title')} subtitle={t('donate.subtitle')} />
+      {community?.modules.dues && (
+        <div className="mb-8">
+          <Tabs
+            value={tab}
+            onChange={(v) => setParams(v === 'join' ? { tab: 'join' } : {})}
+            items={[{ value: 'once', label: t('donate.onceTab') }, { value: 'join', label: t('donate.joinTab') }]}
+          />
+        </div>
+      )}
+      {tab === 'join' ? (
+        <Card className="mx-auto max-w-xl p-6 sm:p-8"><JoinForm /></Card>
+      ) : (
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="space-y-3">
           <h2 className="font-semibold">{t('donate.howTo')}</h2>
@@ -69,7 +121,7 @@ export default function Donate() {
         <Card>
           <h2 className="mb-4 font-semibold">{t('donate.tellUs')}</h2>
           {done ? (
-            <div className="rounded-xl bg-emerald-50 p-6 text-center text-emerald-800" role="status">
+            <div className="rounded-xl bg-brand-soft p-6 text-center text-brand" role="status">
               <Check className="mx-auto mb-2" /> {t('donate.thanks')}
             </div>
           ) : (
@@ -99,7 +151,7 @@ export default function Donate() {
                 <Input value={form.donorName} disabled={form.anonymous} onChange={(e) => setForm({ ...form, donorName: e.target.value })} />
               </Field>
               <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" className="h-4 w-4 accent-[var(--brand)]" checked={form.anonymous} onChange={(e) => setForm({ ...form, anonymous: e.target.checked })} />
+                <input type="checkbox" className="h-4 w-4 accent-brand" checked={form.anonymous} onChange={(e) => setForm({ ...form, anonymous: e.target.checked })} />
                 {t('donate.anonymous')}
               </label>
               <Button type="submit" className="w-full" disabled={mutation.isPending}>{t('common.submit')}</Button>
@@ -107,6 +159,7 @@ export default function Donate() {
           )}
         </Card>
       </div>
+      )}
     </div>
   )
 }

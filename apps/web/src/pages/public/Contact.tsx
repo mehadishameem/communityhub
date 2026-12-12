@@ -16,7 +16,7 @@ export default function Contact() {
           <ul className="space-y-2 text-sm">
             {c.contact.phones.map((p) => (
               <li key={p.number}>
-                <a href={`tel:${p.number}`} className="font-medium hover:text-brand">{p.number}</a> <span className="text-slate-500">· {p.name}</span>
+                <a href={`tel:${p.number}`} className="font-medium hover:text-brand">{p.number}</a> <span className="text-muted">· {p.name}</span>
               </li>
             ))}
           </ul>

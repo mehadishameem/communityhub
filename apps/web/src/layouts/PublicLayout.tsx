@@ -1,16 +1,18 @@
 import { useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { Menu, X } from 'lucide-react'
+import { Mail, MapPin, Menu, Phone, X } from 'lucide-react'
 import { useCommunity, useSlug } from '../api/hooks'
 import { useSession } from '../lib/session'
-import { BrandTheme, DemoBanner, LangToggle, Logo, useLocalName } from '../components/common'
+import { BrandTheme, DemoBanner, LangToggle, Logo, useL, useLocalName } from '../components/common'
 import { Loading } from '../components/ui'
 import { cn } from '../lib/cn'
+import { yearStr } from '../lib/format'
 
 export default function PublicLayout() {
   const { t } = useTranslation()
   const slug = useSlug()
+  const l = useL()
   const { data: community, isLoading } = useCommunity()
   const { session } = useSession()
   const name = useLocalName(community)
@@ -18,70 +20,93 @@ export default function PublicLayout() {
 
   if (isLoading || !community) return <Loading label={t('common.loading')} />
 
+  const home = `/c/${slug}`
   const links = [
-    { to: `/c/${slug}`, label: t('nav.home'), end: true, show: true },
-    { to: `/c/${slug}/contributions`, label: t('nav.contributions'), show: community.modules.dues },
-    { to: `/c/${slug}/finances`, label: t('nav.transparency'), show: community.modules.expenses },
-    { to: `/c/${slug}/donate`, label: t('nav.donate'), show: community.modules.donations },
-    { to: `/c/${slug}/contact`, label: t('nav.contact'), show: true },
-  ].filter((l) => l.show)
+    { to: `${home}#about`, label: t('nav.about'), show: true },
+    { to: `${home}#work`, label: t('nav.work'), show: true },
+    { to: `${home}/contributions`, label: t('nav.contributions'), show: community.modules.dues || community.modules.donations },
+    { to: `${home}/finances`, label: t('nav.transparency'), show: community.modules.expenses },
+  ].filter((x) => x.show)
 
-  const dashLink = session ? (session.role === 'member' ? `/c/${slug}/me` : `/c/${slug}/admin`) : `/c/${slug}/login`
+  const dashLink = session ? (session.role === 'member' ? `${home}/me` : `${home}/admin`) : `${home}/login`
 
   return (
     <div className="min-h-screen">
       <BrandTheme community={community} />
       <DemoBanner />
-      <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/90 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-line bg-paper/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4">
-          <Link to={`/c/${slug}`} className="flex min-w-0 items-center gap-2.5">
-            <Logo community={community} />
-            <span className="truncate font-semibold text-slate-900">{name}</span>
+          <Link to={home} className="flex min-w-0 items-center gap-3">
+            <Logo community={community} size={34} />
+            <span className="truncate font-display text-[17px] font-semibold leading-tight text-ink">{name}</span>
           </Link>
-          <nav className="ml-auto hidden items-center gap-1 md:flex">
-            {links.map((l) => (
+          <nav className="ml-auto hidden items-center gap-0.5 lg:flex">
+            {links.map((x) => (
               <NavLink
-                key={l.to}
-                to={l.to}
-                end={l.end}
-                className={({ isActive }) =>
-                  cn('rounded-lg px-3 py-2 text-sm', isActive ? 'bg-brand-soft font-medium text-brand-ink' : 'text-slate-600 hover:bg-slate-100')
-                }
+                key={x.to}
+                to={x.to}
+                end
+                className={({ isActive }) => cn('rounded-full px-3.5 py-2 text-sm', isActive && !x.to.includes('#') ? 'font-medium text-brand' : 'text-muted hover:text-ink')}
               >
-                {l.label}
+                {x.label}
               </NavLink>
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-1 md:ml-2">
+          <div className="ml-auto flex items-center gap-1 lg:ml-2">
             <LangToggle />
-            <Link to={dashLink} className="hidden rounded-xl bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-ink sm:inline-flex">
+            <Link to={dashLink} className="hidden rounded-full px-3.5 py-2 text-sm text-muted hover:text-ink sm:inline-flex">
               {session ? t('nav.dashboard') : t('nav.login')}
             </Link>
-            <button className="rounded-lg p-2 md:hidden" aria-label="Menu" onClick={() => setOpen((o) => !o)}>
+            {community.modules.donations && (
+              <Link to={`${home}/donate`} className="hidden rounded-full bg-accent px-4 py-2 text-sm font-semibold text-white hover:brightness-95 sm:inline-flex">
+                {t('nav.donate')}
+              </Link>
+            )}
+            <button className="rounded-full p-2 lg:hidden" aria-label="Menu" onClick={() => setOpen((o) => !o)}>
               {open ? <X size={20} /> : <Menu size={20} />}
             </button>
           </div>
         </div>
         {open && (
-          <nav className="border-t border-slate-200 bg-white px-4 py-2 md:hidden" onClick={() => setOpen(false)}>
-            {links.map((l) => (
-              <NavLink key={l.to} to={l.to} end={l.end} className="block rounded-lg px-3 py-2.5 text-slate-700 hover:bg-slate-100">
-                {l.label}
-              </NavLink>
+          <nav className="border-t border-line bg-paper px-4 py-3 lg:hidden" onClick={() => setOpen(false)}>
+            {links.map((x) => (
+              <Link key={x.to} to={x.to} className="block rounded-lg px-3 py-3 text-[17px] text-ink hover:bg-paper-2">{x.label}</Link>
             ))}
-            <Link to={dashLink} className="mt-1 block rounded-lg bg-brand px-3 py-2.5 text-center font-medium text-white">
-              {session ? t('nav.dashboard') : t('nav.login')}
-            </Link>
+            <Link to={dashLink} className="block rounded-lg px-3 py-3 text-[17px] text-ink hover:bg-paper-2">{session ? t('nav.dashboard') : t('nav.login')}</Link>
+            <Link to={`${home}/donate`} className="mt-2 block rounded-full bg-accent px-3 py-3 text-center font-semibold text-white">{t('nav.donate')}</Link>
           </nav>
         )}
       </header>
       <main>
         <Outlet />
       </main>
-      <footer className="mt-16 border-t border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-slate-500">
-          <span>© 2026 {name}</span>
-          <Link to="/" className="hover:text-slate-700">Powered by CommunityHub</Link>
+      <footer className="bg-ink text-white/80">
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-[1.4fr_1fr_1fr]">
+          <div>
+            <div className="flex items-center gap-3">
+              <Logo community={community} size={40} />
+              <span className="font-display text-xl font-semibold text-white">{name}</span>
+            </div>
+            <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/65">{l(community.tagline)}</p>
+          </div>
+          <div className="space-y-3 text-sm">
+            <p className="flex gap-2"><MapPin size={16} className="mt-0.5 shrink-0 text-accent" /> {community.contact.address}</p>
+            <p className="flex gap-2"><Mail size={16} className="mt-0.5 shrink-0 text-accent" /> {community.contact.email}</p>
+            {community.contact.phones.map((p) => (
+              <p key={p.number} className="flex gap-2"><Phone size={16} className="mt-0.5 shrink-0 text-accent" /> <a href={`tel:${p.number}`}>{p.number}</a> <span className="text-white/50">· {p.name}</span></p>
+            ))}
+          </div>
+          <div className="flex flex-col gap-2 text-sm">
+            {links.map((x) => <Link key={x.to} to={x.to} className="hover:text-white">{x.label}</Link>)}
+            <Link to={`${home}/donate`} className="hover:text-white">{t('nav.donate')}</Link>
+            <Link to={dashLink} className="hover:text-white">{t('nav.login')}</Link>
+          </div>
+        </div>
+        <div className="border-t border-white/10">
+          <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-2 px-4 py-5 text-xs text-white/45">
+            <span>© {yearStr(2026)} {name}</span>
+            <Link to="/" className="hover:text-white/80">Powered by CommunityHub</Link>
+          </div>
         </div>
       </footer>
     </div>

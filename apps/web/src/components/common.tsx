@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { Languages, RotateCcw } from 'lucide-react'
-import type { Community, ModuleKey } from '../api/types'
+import type { Community, L, ModuleKey } from '../api/types'
 import { useCommunity } from '../api/hooks'
 import { api } from '../api/client'
 import { Empty } from './ui'
@@ -23,13 +23,19 @@ export const useLocalName = (community?: Community) => {
   return i18n.language === 'bn' ? community.name.bn || community.name.en : community.name.en
 }
 
+/** Picks the current language from a two-language text. */
+export const useL = () => {
+  const { i18n } = useTranslation()
+  return (text?: L) => (text ? (i18n.language === 'bn' ? text.bn || text.en : text.en || text.bn) : '')
+}
+
 export function LangToggle({ className = '' }: { className?: string }) {
   const { i18n } = useTranslation()
   const next = i18n.language === 'bn' ? 'en' : 'bn'
   return (
     <button
       onClick={() => i18n.changeLanguage(next)}
-      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm text-slate-600 hover:bg-slate-100 ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm text-muted hover:bg-paper-2 ${className}`}
       aria-label="Switch language"
     >
       <Languages size={16} />
@@ -67,7 +73,7 @@ export function DemoBanner() {
     await qc.invalidateQueries()
   }
   return (
-    <div className="flex items-center justify-center gap-3 bg-slate-900 px-4 py-1.5 text-xs text-slate-200">
+    <div className="flex items-center justify-center gap-3 bg-ink px-4 py-1.5 text-xs text-white/75">
       <span>{t('common.demo')}</span>
       <button onClick={reset} className="inline-flex items-center gap-1 underline-offset-2 hover:underline">
         <RotateCcw size={12} /> {t('common.resetDemo')}

@@ -24,7 +24,7 @@ export default function Finances({ embedded = false }: { embedded?: boolean }) {
       <SectionTitle title={t('transparency.title')} subtitle={t('transparency.subtitle')} />
       {s ? (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Stat label={t('transparency.income')} value={money(s.collected + s.donations)} />
+          <Stat label={t('transparency.income')} value={money(s.collected + s.donations)} hint={`${t('transparency.monthlyDues')} ${money(s.collected)} · ${t('transparency.oneTime')} ${money(s.donations)}`} />
           <Stat label={t('home.spent')} value={money(s.spent)} />
           <Stat label={t('home.balance')} value={money(s.balance)} tone={s.balance >= 0 ? 'good' : 'bad'} />
           <Stat label={t('common.due')} value={money(s.outstanding)} tone="bad" />
@@ -44,7 +44,7 @@ export default function Finances({ embedded = false }: { embedded?: boolean }) {
             <ul className="space-y-3">
               {funds.data?.map((f) => (
                 <li key={f.id} className="flex items-center justify-between text-sm">
-                  <span className="text-slate-600">{f.name}</span>
+                  <span className="text-muted">{f.name}</span>
                   <span className="font-semibold tabular-nums">{money(f.balance)}</span>
                 </li>
               ))}
@@ -57,12 +57,12 @@ export default function Finances({ embedded = false }: { embedded?: boolean }) {
       {expenses.isLoading ? (
         <Loading />
       ) : (
-        <Card className="divide-y divide-slate-100 p-0">
+        <Card className="divide-y divide-line/70 p-0">
           {expenses.data?.map((e) => (
             <div key={e.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-4">
               <div className="min-w-0 flex-1">
                 <p className="font-medium">{e.title}</p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted">
                   {date(e.date)} · <Badge>{e.category}</Badge>
                 </p>
               </div>

@@ -37,8 +37,8 @@ export default function Notices() {
               {n.pinned && <Pin size={16} className="mt-0.5 text-accent" />}
               <div>
                 <h3 className="font-semibold">{n.title}</h3>
-                <p className="mt-1 text-sm text-slate-600">{n.body}</p>
-                <p className="mt-2 text-xs text-slate-400">{date(n.date)}</p>
+                <p className="mt-1 text-sm text-muted">{n.body}</p>
+                <p className="mt-2 text-xs text-muted/70">{date(n.date)}</p>
               </div>
             </div>
           </Card>

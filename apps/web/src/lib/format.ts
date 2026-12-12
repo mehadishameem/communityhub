@@ -17,3 +17,6 @@ export const date = (iso: string) =>
 export const toPoisha = (taka: string | number) => Math.round(Number(taka) * 100)
 
 export const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0)
+
+/** A year in the current language's digits, without a thousands separator. */
+export const yearStr = (y: number) => new Intl.NumberFormat(loc(), { useGrouping: false }).format(y)

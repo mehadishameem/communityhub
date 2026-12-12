@@ -52,13 +52,13 @@ export default function Setup() {
   const canNext = step !== 0 || form.nameEn.trim().length > 1
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-10">
+    <div className="min-h-screen bg-paper px-4 py-10">
       <div className="mx-auto max-w-xl">
         <Link to="/" className="text-lg font-bold tracking-tight">Community<span className="text-brand">Hub</span></Link>
         <h1 className="mt-6 text-2xl font-semibold">{t('platform.wizard')}</h1>
-        <p className="text-sm text-slate-500">{t('platform.step', { n: step + 1, total: steps.length })} · {steps[step]}</p>
+        <p className="text-sm text-muted">{t('platform.step', { n: step + 1, total: steps.length })} · {steps[step]}</p>
         <ol className="mt-4 flex gap-1.5" aria-hidden>
-          {steps.map((s, i) => <li key={s} className={cn('h-1.5 flex-1 rounded-full', i <= step ? 'bg-brand' : 'bg-slate-200')} />)}
+          {steps.map((s, i) => <li key={s} className={cn('h-1.5 flex-1 rounded-full', i <= step ? 'bg-brand' : 'bg-line')} />)}
         </ol>
 
         <Card className="mt-6 space-y-4 p-6">
@@ -76,7 +76,7 @@ export default function Setup() {
                 <Field label={t('settings.brand')}><input type="color" aria-label={t('settings.brand')} value={form.brand} onChange={(e) => setForm({ ...form, brand: e.target.value })} className="h-11 w-full rounded-xl" /></Field>
                 <Field label={t('settings.accent')}><input type="color" aria-label={t('settings.accent')} value={form.accent} onChange={(e) => setForm({ ...form, accent: e.target.value })} className="h-11 w-full rounded-xl" /></Field>
               </div>
-              <div className="overflow-hidden rounded-2xl ring-1 ring-slate-200">
+              <div className="overflow-hidden rounded-xl ring-1 ring-line">
                 <div className="flex items-center gap-2 p-4 text-white" style={{ background: form.brand }}>
                   <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-xs font-bold" style={{ color: form.brand }}>{initials}</span>
                   <span className="font-semibold">{form.nameEn || 'Your community'}</span>

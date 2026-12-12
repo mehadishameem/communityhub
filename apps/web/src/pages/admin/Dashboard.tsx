@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { CreditCard, Megaphone, Receipt, UserPlus } from 'lucide-react'
+import { CreditCard, Gift, Megaphone, Receipt, UserPlus } from 'lucide-react'
 import { useCommunity, useMembers, usePayments, useSlug, useSummary } from '../../api/hooks'
 import { CURRENT_YEAR } from '../../mocks/data'
 import { useSession, can } from '../../lib/session'
@@ -22,6 +22,7 @@ export default function Dashboard() {
 
   const actions = [
     { to: `${a}/dues`, label: t('dash.recordPayment'), icon: CreditCard, ok: can(session, 'payments.record') && community.modules.dues },
+    { to: `${a}/gifts?new=1`, label: t('dash.recordGift'), icon: Gift, ok: can(session, 'payments.record') && community.modules.donations },
     { to: `${a}/expenses?new=1`, label: t('dash.addExpense'), icon: Receipt, ok: can(session, 'expenses.create') && community.modules.expenses },
     { to: `${a}/members?new=1`, label: t('dash.addMember'), icon: UserPlus, ok: can(session, 'members.manage') },
     { to: `${a}/notices?new=1`, label: t('dash.postNotice'), icon: Megaphone, ok: can(session, 'members.manage') && community.modules.notices },
@@ -31,19 +32,19 @@ export default function Dashboard() {
     <>
       <div className="mb-6">
         <h1 className="text-2xl font-semibold">{t('dash.hello', { name: session?.name })}</h1>
-        <p className="text-sm text-slate-500">{t('dash.overview', { year: CURRENT_YEAR })}</p>
+        <p className="text-sm text-muted">{t('dash.overview', { year: CURRENT_YEAR })}</p>
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label={t('home.collected')} value={money(s.collected + s.donations)} />
         <Stat label={t('home.spent')} value={money(s.spent)} />
         <Stat label={t('home.balance')} value={money(s.balance)} tone={s.balance >= 0 ? 'good' : 'bad'} />
-        <Stat label={t('common.due')} value={money(s.outstanding)} tone="bad" hint={`${t('dash.paymentRate')}: ${num(pct(s.membersPaid, s.members))}%`} />
+        <Stat label={t('common.due')} value={money(s.outstanding)} tone="bad" hint={`${t('dash.paymentRate')}: ${num(pct(s.membersPaid, s.permanentMembers))}%`} />
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {actions.map((x) => (
-          <Link key={x.to} to={x.to} className="flex items-center gap-3 rounded-2xl bg-white p-4 text-sm font-medium ring-1 ring-slate-200 hover:ring-brand">
+          <Link key={x.to} to={x.to} className="flex items-center gap-3 rounded-xl bg-white p-4 text-sm font-medium ring-1 ring-line hover:ring-brand">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-soft text-brand"><x.icon size={18} /></span>
             {x.label}
           </Link>
@@ -65,13 +66,13 @@ export default function Dashboard() {
               <ul className="space-y-3">
                 {pending.data.map((p) => (
                   <li key={p.id} className="flex justify-between text-sm">
-                    <span>{name(p.memberId)}<span className="block text-xs text-slate-500">{date(p.paidAt)} · {p.method}</span></span>
+                    <span>{name(p.memberId)}<span className="block text-xs text-muted">{date(p.paidAt)} · {p.method}</span></span>
                     <span className="font-semibold tabular-nums">{money(p.amount)}</span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-slate-500">{t('dash.noPending')}</p>
+              <p className="text-sm text-muted">{t('dash.noPending')}</p>
             )}
           </Card>
           <Card>
@@ -80,7 +81,7 @@ export default function Dashboard() {
               {s.topOutstanding.map((r) => (
                 <li key={r.memberId} className="flex justify-between text-sm">
                   <span>{r.name}</span>
-                  <span className="font-semibold tabular-nums text-rose-600">{money(r.total)}</span>
+                  <span className="font-semibold tabular-nums text-accent">{money(r.total)}</span>
                 </li>
               ))}
             </ul>

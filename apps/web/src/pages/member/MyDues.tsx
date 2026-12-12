@@ -21,6 +21,13 @@ export default function MyDues() {
   const toast = useToast()
 
   if (dues.isLoading || !member) return <Loading label={t('common.loading')} />
+  if (member.type === 'supporter')
+    return (
+      <>
+        <SectionTitle title={t('portal.title')} subtitle={`${member.name} · ${member.memberNo}`} />
+        <Card className="bg-brand-soft text-brand-ink">{t('portal.supporterNote')}</Card>
+      </>
+    )
 
   const waitingIds = new Set(payments.data?.filter((p) => p.status === 'submitted').flatMap((p) => p.dueIds))
   const unpaid = dues.data?.filter((d) => d.status === 'due' && !waitingIds.has(d.id)) ?? []
@@ -30,18 +37,18 @@ export default function MyDues() {
     <>
       <SectionTitle title={t('portal.title')} subtitle={`${member.name} · ${member.memberNo}`} />
 
-      <Card className={owe > 0 ? 'bg-gradient-to-br from-rose-50 to-white' : 'bg-gradient-to-br from-emerald-50 to-white'}>
+      <Card className={owe > 0 ? 'bg-gradient-to-br from-accent-soft to-white' : 'bg-gradient-to-br from-brand-soft to-white'}>
         {owe > 0 ? (
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p className="text-sm text-slate-600">{t('portal.owe')}</p>
-              <p className="text-3xl font-bold tabular-nums text-rose-600">{money(owe)}</p>
-              <p className="mt-1 text-sm text-slate-500">{unpaid.map((d) => monthName(d.month, 'short')).join(', ')}</p>
+              <p className="text-sm text-muted">{t('portal.owe')}</p>
+              <p className="text-3xl font-bold tabular-nums text-accent">{money(owe)}</p>
+              <p className="mt-1 text-sm text-muted">{unpaid.map((d) => monthName(d.month, 'short')).join(', ')}</p>
             </div>
             <Button size="lg" onClick={() => setOpen(true)}>{t('portal.payNow')}</Button>
           </div>
         ) : (
-          <p className="flex items-center gap-2 font-medium text-emerald-700"><CheckCircle2 /> {t('portal.allClear')}</p>
+          <p className="flex items-center gap-2 font-medium text-brand"><CheckCircle2 /> {t('portal.allClear')}</p>
         )}
       </Card>
 
@@ -51,7 +58,7 @@ export default function MyDues() {
           return (
             <div
               key={d.id}
-              className={`rounded-xl p-2 text-center text-xs ring-1 ${d.status === 'paid' ? 'bg-emerald-50 text-emerald-800 ring-emerald-200' : waiting ? 'bg-amber-50 text-amber-800 ring-amber-200' : 'bg-rose-50 text-rose-700 ring-rose-200'}`}
+              className={`rounded-xl p-2 text-center text-xs ring-1 ${d.status === 'paid' ? 'bg-brand-soft text-brand ring-brand/25' : waiting ? 'bg-amber-50 text-amber-800 ring-amber-200' : 'bg-accent-soft text-accent ring-accent/30'}`}
             >
               <p className="font-semibold">{monthName(d.month, 'short')}</p>
               <p>{waiting ? t('common.submitted') : t(`common.${d.status}`)}</p>
@@ -62,12 +69,12 @@ export default function MyDues() {
 
       <h2 className="mb-3 mt-8 text-lg font-semibold">{t('portal.history')}</h2>
       {payments.data?.length ? (
-        <Card className="divide-y divide-slate-100 p-0">
+        <Card className="divide-y divide-line/70 p-0">
           {payments.data.map((p) => (
             <div key={p.id} className="flex items-center gap-3 px-5 py-3">
               <div className="flex-1">
                 <p className="font-medium tabular-nums">{money(p.amount)}</p>
-                <p className="text-xs text-slate-500">{date(p.paidAt)} · {p.method}{p.txnRef && ` · ${p.txnRef}`}</p>
+                <p className="text-xs text-muted">{date(p.paidAt)} · {p.method}{p.txnRef && ` · ${p.txnRef}`}</p>
               </div>
               <Badge tone={p.status === 'approved' ? 'green' : p.status === 'submitted' ? 'amber' : 'red'}>{t(`common.${p.status}`)}</Badge>
               {p.status === 'approved' && (

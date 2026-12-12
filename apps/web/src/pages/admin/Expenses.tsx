@@ -51,17 +51,17 @@ export default function Expenses() {
         subtitle={`${t('expensesPage.total')}: ${money(total)}`}
         action={<Button onClick={() => setParams({ new: '1' })}><Plus size={16} /> {t('expensesPage.add')}</Button>}
       />
-      <Card className="divide-y divide-slate-100 p-0">
+      <Card className="divide-y divide-line/70 p-0">
         {data?.map((e) => (
           <div key={e.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-4">
             <div className="min-w-0 flex-1">
               <p className="font-medium">{e.title}</p>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted">
                 {date(e.date)} · {e.createdBy} · <Badge>{e.category}</Badge>{' '}
                 {community?.modules.funds && <Badge tone="brand">{funds?.find((f) => f.id === e.fund)?.name}</Badge>}
               </p>
             </div>
-            {e.receiptName && <FileText size={16} className="text-slate-400" aria-label={e.receiptName} />}
+            {e.receiptName && <FileText size={16} className="text-muted/70" aria-label={e.receiptName} />}
             <span className="font-semibold tabular-nums">{money(e.amount)}</span>
           </div>
         ))}
@@ -95,7 +95,7 @@ export default function Expenses() {
           <Field label={t('common.description')}>
             <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
           </Field>
-          <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-600 hover:bg-slate-50">
+          <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-line p-4 text-sm text-muted hover:bg-paper">
             <Upload size={18} />
             <span className="flex-1">{form.receiptName || t('expensesPage.file')}</span>
             <input type="file" accept="application/pdf,image/*" className="sr-only" onChange={(e) => setForm({ ...form, receiptName: e.target.files?.[0]?.name ?? '' })} />

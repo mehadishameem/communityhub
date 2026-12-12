@@ -4,7 +4,7 @@ import { Plus, Trash2 } from 'lucide-react'
 import type { Community, PaymentMethod } from '../../api/types'
 import { useCommunity, useCommunityMutation } from '../../api/hooks'
 import { useToast } from '../../lib/useToast'
-import { Button, Card, Field, Input, Loading, SectionTitle, Select, Toast } from '../../components/ui'
+import { Button, Card, Field, Input, Loading, SectionTitle, Select, Textarea, Toast } from '../../components/ui'
 import { ModuleToggles } from '../../components/ModuleToggles'
 
 export default function Settings() {
@@ -47,10 +47,10 @@ export default function Settings() {
           <Field label={t('settings.logoText')}><Input maxLength={4} value={form.logoText} onChange={(e) => set('logoText', e.target.value.toUpperCase())} /></Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label={t('settings.brand')}>
-              <input type="color" aria-label={t('settings.brand')} value={form.brand} onChange={(e) => set('brand', e.target.value)} className="h-11 w-full cursor-pointer rounded-xl ring-1 ring-slate-300" />
+              <input type="color" aria-label={t('settings.brand')} value={form.brand} onChange={(e) => set('brand', e.target.value)} className="h-11 w-full cursor-pointer rounded-xl ring-1 ring-line" />
             </Field>
             <Field label={t('settings.accent')}>
-              <input type="color" aria-label={t('settings.accent')} value={form.accent} onChange={(e) => set('accent', e.target.value)} className="h-11 w-full cursor-pointer rounded-xl ring-1 ring-slate-300" />
+              <input type="color" aria-label={t('settings.accent')} value={form.accent} onChange={(e) => set('accent', e.target.value)} className="h-11 w-full cursor-pointer rounded-xl ring-1 ring-line" />
             </Field>
           </div>
           <Field label={t('settings.language')}>
@@ -66,8 +66,25 @@ export default function Settings() {
       </Card>
 
       <Card>
+        <h2 className="mb-4 font-semibold">{t('settings.homepage')}</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {(['headline', 'intro', 'story'] as const).map((key) =>
+            (['bn', 'en'] as const).map((lang) => (
+              <Field key={key + lang} label={`${t(`settings.${key}`)} (${lang === 'bn' ? 'বাংলা' : 'English'})`}>
+                <Textarea
+                  rows={key === 'story' ? 6 : key === 'intro' ? 4 : 2}
+                  value={form.content[key][lang]}
+                  onChange={(e) => set('content', { ...form.content, [key]: { ...form.content[key], [lang]: e.target.value } })}
+                />
+              </Field>
+            )),
+          )}
+        </div>
+      </Card>
+
+      <Card>
         <h2 className="font-semibold">{t('settings.modules')}</h2>
-        <p className="mb-4 text-sm text-slate-500">{t('settings.modulesHelp')}</p>
+        <p className="mb-4 text-sm text-muted">{t('settings.modulesHelp')}</p>
         <ModuleToggles value={form.modules} onChange={(v) => set('modules', v)} />
       </Card>
 

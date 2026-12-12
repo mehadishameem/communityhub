@@ -21,6 +21,7 @@ import Reports from './pages/admin/Reports'
 import Notices from './pages/admin/Notices'
 import Settings from './pages/admin/Settings'
 import More from './pages/admin/More'
+import Gifts from './pages/admin/Gifts'
 
 export const routes: RouteObject[] = [
   { path: '/', element: <Landing /> },
@@ -52,6 +53,7 @@ export const routes: RouteObject[] = [
       { index: true, element: <Dashboard /> },
       { path: 'dues', element: <ModuleGate module="dues"><DuesGrid /></ModuleGate> },
       { path: 'approvals', element: <ModuleGate module="dues"><Approvals /></ModuleGate> },
+      { path: 'gifts', element: <ModuleGate module="donations"><Gifts /></ModuleGate> },
       { path: 'members', element: <ModuleGate module="members"><Members /></ModuleGate> },
       { path: 'expenses', element: <ModuleGate module="expenses"><Expenses /></ModuleGate> },
       { path: 'reports', element: <ModuleGate module="reports"><Reports /></ModuleGate> },

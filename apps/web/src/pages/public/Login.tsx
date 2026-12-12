@@ -38,7 +38,7 @@ export default function Login() {
     <div className="mx-auto max-w-md px-4 py-12">
       <Card className="p-6 sm:p-8">
         <h1 className="text-2xl font-semibold">{t('login.title')}</h1>
-        <p className="mt-1 text-sm text-slate-500">{t('login.subtitle')}</p>
+        <p className="mt-1 text-sm text-muted">{t('login.subtitle')}</p>
         <form onSubmit={submit} className="mt-6 space-y-4">
           <Field label={t('login.phoneOrEmail')}>
             <Input defaultValue="01700-000001" autoComplete="username" />
@@ -47,25 +47,25 @@ export default function Login() {
             <Input type="password" defaultValue="demo-password" autoComplete="current-password" />
           </Field>
           <fieldset>
-            <legend className="mb-2 text-sm font-medium text-slate-700">{t('login.asRole')}</legend>
+            <legend className="mb-2 text-sm font-medium text-ink">{t('login.asRole')}</legend>
             <div className="space-y-2">
               {ROLES.map((r) => (
                 <label
                   key={r.key}
-                  className={cn('flex cursor-pointer items-center gap-3 rounded-xl p-3 ring-1', role === r.key ? 'bg-brand-soft ring-brand' : 'ring-slate-200 hover:bg-slate-50')}
+                  className={cn('flex cursor-pointer items-center gap-3 rounded-xl p-3 ring-1', role === r.key ? 'bg-brand-soft ring-brand' : 'ring-line hover:bg-paper')}
                 >
                   <input type="radio" name="role" value={r.key} checked={role === r.key} onChange={() => setRole(r.key)} className="sr-only" />
                   <r.icon size={20} className="text-brand" />
                   <span>
                     <span className="block text-sm font-medium">{t(`login.roles.${r.key}`)}</span>
-                    <span className="block text-xs text-slate-500">{t(`login.roleHelp.${r.key}`)}</span>
+                    <span className="block text-xs text-muted">{t(`login.roleHelp.${r.key}`)}</span>
                   </span>
                 </label>
               ))}
             </div>
           </fieldset>
           <Button type="submit" size="lg" className="w-full">{t('login.title')}</Button>
-          <p className="text-center text-sm text-slate-500">{t('login.forgot')}</p>
+          <p className="text-center text-sm text-muted">{t('login.forgot')}</p>
         </form>
       </Card>
     </div>

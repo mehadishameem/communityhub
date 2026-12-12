@@ -12,7 +12,7 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className={cn('relative h-6 w-11 shrink-0 rounded-full transition', checked ? 'bg-brand' : 'bg-slate-300')}
+      className={cn('relative h-6 w-11 shrink-0 rounded-full transition', checked ? 'bg-brand' : 'bg-line')}
     >
       <span className={cn('absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all', checked ? 'left-[22px]' : 'left-0.5')} />
     </button>
@@ -24,7 +24,7 @@ export function ModuleToggles({ value, onChange }: { value: Record<ModuleKey, bo
   return (
     <div className="grid gap-2 sm:grid-cols-2">
       {MODULE_KEYS.map((k) => (
-        <div key={k} className="flex items-center justify-between rounded-xl px-4 py-3 ring-1 ring-slate-200">
+        <div key={k} className="flex items-center justify-between rounded-xl px-4 py-3 ring-1 ring-line">
           <span className="text-sm font-medium">{t(`settings.moduleNames.${k}`)}</span>
           <Switch checked={value[k]} label={t(`settings.moduleNames.${k}`)} onChange={(v) => onChange({ ...value, [k]: v })} />
         </div>

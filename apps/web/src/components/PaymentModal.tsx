@@ -55,7 +55,7 @@ export function PaymentModal({ open, onClose, onDone, member, dues, preselect, a
     <Modal open={open} onClose={onClose} title={asMember ? t('portal.payNow') : t('duesPage.record', { name: member.name })}>
       <form onSubmit={submit} className="space-y-4">
         <div>
-          <p className="mb-2 text-sm font-medium text-slate-700">{t('portal.choose')}</p>
+          <p className="mb-2 text-sm font-medium text-ink">{t('portal.choose')}</p>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
             {dues.map((d) => (
               <button
@@ -65,7 +65,7 @@ export function PaymentModal({ open, onClose, onDone, member, dues, preselect, a
                 aria-pressed={selected.includes(d.id)}
                 className={cn(
                   'rounded-xl px-2 py-2 text-sm ring-1 transition',
-                  selected.includes(d.id) ? 'bg-brand text-white ring-brand' : 'bg-white text-slate-700 ring-slate-200 hover:bg-slate-50',
+                  selected.includes(d.id) ? 'bg-brand text-white ring-brand' : 'bg-white text-ink ring-line hover:bg-paper',
                 )}
               >
                 {monthName(d.month, 'short')}
@@ -92,9 +92,9 @@ export function PaymentModal({ open, onClose, onDone, member, dues, preselect, a
             <Input value={txnRef} onChange={(e) => setTxnRef(e.target.value)} placeholder="8N7A6K2L9Q" />
           </Field>
         )}
-        {error && <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700" role="alert">{error}</p>}
-        <div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3">
-          <span className="text-sm text-slate-600">{t('duesPage.total')}</span>
+        {error && <p className="rounded-xl bg-accent-soft px-3 py-2 text-sm text-accent" role="alert">{error}</p>}
+        <div className="flex items-center justify-between rounded-xl bg-paper px-4 py-3">
+          <span className="text-sm text-muted">{t('duesPage.total')}</span>
           <span className="text-lg font-semibold tabular-nums">{money(total)}</span>
         </div>
         <Button type="submit" size="lg" className="w-full" disabled={!selected.length || mutation.isPending}>

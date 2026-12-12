@@ -29,10 +29,10 @@ export default function Approvals() {
               <Card key={p.id} className="flex flex-wrap items-center gap-4">
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">{m?.name}</p>
-                  <p className="text-sm text-slate-500">{months} · {date(p.paidAt)}</p>
+                  <p className="text-sm text-muted">{months} · {date(p.paidAt)}</p>
                   <p className="mt-1 text-sm">
-                    <span className="uppercase text-slate-500">{p.method}</span> · {t('approvals.txn')}{' '}
-                    <code className="rounded bg-slate-100 px-1.5 py-0.5">{p.txnRef || '—'}</code>
+                    <span className="uppercase text-muted">{p.method}</span> · {t('approvals.txn')}{' '}
+                    <code className="rounded bg-paper-2 px-1.5 py-0.5">{p.txnRef || '—'}</code>
                   </p>
                 </div>
                 <p className="text-xl font-semibold tabular-nums">{money(p.amount)}</p>

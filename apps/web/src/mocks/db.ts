@@ -23,7 +23,7 @@ export interface DB {
   funds: Fund[]
 }
 
-const STORAGE_KEY = 'communityhub-demo-db-v1'
+const STORAGE_KEY = 'communityhub-demo-db-v2'
 
 export const createSeed = (): DB => {
   const community = seedCommunity()
@@ -100,9 +100,11 @@ export const summary = (year = CURRENT_YEAR): Summary => {
   }
 
   const activeMembers = db.members.filter((m) => m.status === 'active')
-  // Active members with nothing outstanding for the year
+  const permanent = activeMembers.filter((m) => m.type === 'permanent')
+  // Permanent members with nothing outstanding for the year
   const owing = new Set(yearDues.filter((d) => d.status === 'due').map((d) => d.memberId))
-  const membersPaid = activeMembers.filter((m) => !owing.has(m.id)).length
+  const membersPaid = permanent.filter((m) => !owing.has(m.id)).length
+  const contributors = new Set(yearDonations.map((d) => d.memberId ?? d.donorName)).size
 
   return {
     year,
@@ -112,7 +114,10 @@ export const summary = (year = CURRENT_YEAR): Summary => {
     balance: collected + donations - spent,
     outstanding,
     members: activeMembers.length,
+    permanentMembers: permanent.length,
+    supporters: activeMembers.length - permanent.length,
     membersPaid,
+    contributors,
     monthly: Array.from({ length: 12 }, (_, i) => {
       const mm = `${year}-${String(i + 1).padStart(2, '0')}`
       return {

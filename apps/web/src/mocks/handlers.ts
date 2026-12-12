@@ -10,6 +10,23 @@ const bad = (message: string, fields?: Record<string, string>) =>
 
 const guard = (slug: unknown) => slug === db.community.slug
 
+/** Give a newly active member a number and, if permanent, this month's due. */
+const activate = (member: Member) => {
+  member.status = 'active'
+  if (!member.memberNo) {
+    const n = db.members.filter((m) => m.memberNo).length + 1
+    member.memberNo = `${db.community.logoText}-${String(n).padStart(3, '0')}`
+  }
+  if (member.type === 'permanent') {
+    const now = new Date()
+    const year = now.getFullYear()
+    const month = now.getMonth() + 1
+    const id = `d-${member.id}-${year}-${month}`
+    if (!db.dues.some((d) => d.id === id))
+      db.dues.push({ id, memberId: member.id, year, month, amount: db.community.monthlyDue, status: 'due' })
+  }
+}
+
 /** A little latency so loading states are visible in the prototype. */
 const wait = () => delay(import.meta.env.MODE === 'test' ? 0 : 250)
 
@@ -35,25 +52,41 @@ export const handlers = [
     return HttpResponse.json(db.members)
   }),
 
+  /** Admins add members directly; the public "join" form sends status: 'pending'. */
   http.post(`${base}/members`, async ({ params, request }) => {
     await wait()
     if (!guard(params.slug)) return notFound()
     const body = (await request.json()) as Partial<Member>
     if (!body.name?.trim()) return bad('Name is required', { name: 'required' })
+    if (body.status === 'pending' && !body.phone?.trim()) return bad('Phone is required', { phone: 'required' })
     const member: Member = {
       id: newId('m'),
-      memberNo: `${db.community.logoText}-${String(db.members.length + 1).padStart(3, '0')}`,
+      memberNo: '',
       name: body.name.trim(),
       phone: body.phone ?? '',
       village: body.village ?? '',
       bloodGroup: body.bloodGroup ?? '',
-      category: body.category ?? 'general',
+      type: body.type ?? 'permanent',
       joinedAt: new Date().toISOString().slice(0, 10),
-      status: 'active',
+      status: body.status === 'pending' ? 'pending' : 'active',
     }
+    if (member.status === 'active') activate(member)
     db.members.push(member)
     save()
     return HttpResponse.json(member, { status: 201 })
+  }),
+
+  http.patch(`${base}/members/:id`, async ({ params, request }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    const member = db.members.find((m) => m.id === params.id)
+    if (!member) return notFound()
+    const body = (await request.json()) as Partial<Member>
+    const wasActive = member.status === 'active'
+    Object.assign(member, { ...body, id: member.id })
+    if (!wasActive && member.status === 'active') activate(member)
+    save()
+    return HttpResponse.json(member)
   }),
 
   http.get(`${base}/dues`, async ({ params, request }) => {
@@ -167,16 +200,21 @@ export const handlers = [
   http.post(`${base}/donations`, async ({ params, request }) => {
     await wait()
     if (!guard(params.slug)) return notFound()
-    const body = (await request.json()) as Partial<Donation> & { txnRef?: string }
+    const body = (await request.json()) as Partial<Donation>
     if (!body.amount || body.amount <= 0) return bad('Amount is required', { amount: 'required' })
+    const member = db.members.find((m) => m.id === body.memberId)
     const donation: Donation = {
       id: newId('dn'),
-      donorName: body.anonymous ? 'Anonymous' : body.donorName?.trim() || 'Anonymous',
+      donorName: body.anonymous ? 'নাম প্রকাশে অনিচ্ছুক' : member?.name ?? (body.donorName?.trim() || 'নাম প্রকাশে অনিচ্ছুক'),
+      memberId: member?.id,
+      phone: body.phone,
+      note: body.note,
+      txnRef: body.txnRef,
       amount: body.amount,
-      campaignId: body.campaignId,
+      campaignId: body.campaignId || undefined,
       fund: body.fund ?? 'general',
       method: body.method ?? 'bkash',
-      date: new Date().toISOString().slice(0, 10),
+      date: body.date ?? new Date().toISOString().slice(0, 10),
       anonymous: !!body.anonymous,
     }
     db.donations.push(donation)

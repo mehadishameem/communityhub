@@ -18,21 +18,21 @@ export default function MemberCard() {
   return (
     <>
       <SectionTitle title={t('portal.card')} />
-      <div className="mx-auto max-w-sm overflow-hidden rounded-3xl bg-brand text-white shadow-xl">
+      <div className="mx-auto max-w-sm overflow-hidden rounded-2xl bg-brand text-white shadow-xl">
         <div className="flex items-center gap-3 p-5">
           <span className="rounded-xl bg-white p-0.5"><Logo community={community} size={40} /></span>
           <p className="font-semibold leading-tight">{name}</p>
         </div>
-        <div className="rounded-t-3xl bg-white p-6 text-slate-900">
+        <div className="rounded-t-3xl bg-white p-6 text-ink">
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="text-xl font-bold">{member.name}</p>
-              <p className="mt-3 text-xs uppercase tracking-wide text-slate-500">{t('portal.memberNo')}</p>
+              <p className="mt-3 text-xs uppercase tracking-wide text-muted">{t('portal.memberNo')}</p>
               <p className="font-mono font-semibold">{member.memberNo}</p>
-              <p className="mt-3 text-xs uppercase tracking-wide text-slate-500">{t('portal.since')}</p>
+              <p className="mt-3 text-xs uppercase tracking-wide text-muted">{t('portal.since')}</p>
               <p className="font-medium">{date(member.joinedAt)}</p>
-              <p className="mt-3 text-xs uppercase tracking-wide text-slate-500">{t('members.blood')}</p>
-              <p className="font-semibold text-rose-600">{member.bloodGroup}</p>
+              <p className="mt-3 text-xs uppercase tracking-wide text-muted">{t('members.blood')}</p>
+              <p className="font-semibold text-accent">{member.bloodGroup}</p>
             </div>
             <QRCodeSVG value={`https://communityhub.app/c/${community.slug}/verify/${member.memberNo}`} size={112} />
           </div>

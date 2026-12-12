@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { BarChart3, ChevronRight, ExternalLink, Megaphone, Receipt, Settings, Users } from 'lucide-react'
+import { BarChart3, ChevronRight, ExternalLink, Gift, Megaphone, Receipt, Settings, Users } from 'lucide-react'
 import { useCommunity, useSlug } from '../../api/hooks'
 import { can, useSession } from '../../lib/session'
 import { Card, SectionTitle } from '../../components/ui'
@@ -12,6 +12,7 @@ export default function More() {
   const { data: c } = useCommunity()
   const a = `/c/${slug}/admin`
   const items = [
+    { to: `${a}/gifts`, label: t('nav.oneTime'), icon: Gift, ok: can(session, 'payments.record') && c?.modules.donations },
     { to: `${a}/members`, label: t('nav.members'), icon: Users, ok: can(session, 'members.manage') && c?.modules.members },
     { to: `${a}/expenses`, label: t('nav.expenses'), icon: Receipt, ok: can(session, 'expenses.create') && c?.modules.expenses },
     { to: `${a}/reports`, label: t('nav.reports'), icon: BarChart3, ok: can(session, 'reports.view') && c?.modules.reports },
@@ -22,12 +23,12 @@ export default function More() {
   return (
     <>
       <SectionTitle title={t('nav.more')} />
-      <Card className="divide-y divide-slate-100 p-0">
+      <Card className="divide-y divide-line/70 p-0">
         {items.map((i) => (
-          <Link key={i.to} to={i.to} className="flex items-center gap-3 px-5 py-4 hover:bg-slate-50">
+          <Link key={i.to} to={i.to} className="flex items-center gap-3 px-5 py-4 hover:bg-paper">
             <i.icon size={18} className="text-brand" />
             <span className="flex-1 font-medium">{i.label}</span>
-            <ChevronRight size={16} className="text-slate-400" />
+            <ChevronRight size={16} className="text-muted/70" />
           </Link>
         ))}
       </Card>

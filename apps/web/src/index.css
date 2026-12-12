@@ -2,12 +2,26 @@
 
 @theme {
   --font-sans: "Inter", "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
-  --color-brand: var(--brand, #0f766e);
-  --color-brand-soft: color-mix(in oklab, var(--brand, #0f766e) 12%, white);
-  --color-brand-ink: color-mix(in oklab, var(--brand, #0f766e) 70%, black);
-  --color-accent: var(--accent, #f59e0b);
+  --font-display: "Fraunces", "Noto Serif Bengali", ui-serif, Georgia, serif;
+  --color-brand: var(--brand, #0b5d3b);
+  --color-brand-soft: color-mix(in oklab, var(--brand, #0b5d3b) 9%, #fbf8f1);
+  --color-brand-ink: color-mix(in oklab, var(--brand, #0b5d3b) 75%, black);
+  --color-accent: var(--accent, #e0582b);
+  --color-accent-soft: color-mix(in oklab, var(--accent, #e0582b) 14%, #fbf8f1);
+  --color-paper: #f6f1e7;
+  --color-paper-2: #efe8da;
+  --color-ink: #1d1a16;
+  --color-muted: #6b645a;
+  --color-line: #e2d9c8;
 }
 
-:root { --brand: #0f766e; --accent: #f59e0b; }
+:root { --brand: #0b5d3b; --accent: #e0582b; }
 html[lang="bn"] body { font-family: "Hind Siliguri", "Inter", ui-sans-serif, system-ui, sans-serif; }
-body { @apply bg-slate-50 text-slate-900 antialiased; }
+html[lang="bn"] .font-display { font-family: "Noto Serif Bengali", "Fraunces", ui-serif, serif; letter-spacing: 0; }
+body { @apply bg-paper text-ink antialiased; }
+html { scroll-behavior: smooth; }
+
+/* Nakshi-kantha style running stitch, used as a divider and border motif */
+.stitch { background-image: linear-gradient(to right, currentColor 55%, transparent 0); background-size: 14px 2px; background-repeat: repeat-x; height: 2px; }
+.stitch-box { outline: 2px dashed color-mix(in oklab, var(--brand) 35%, transparent); outline-offset: -8px; }
+.grain { background-image: radial-gradient(color-mix(in oklab, var(--brand) 10%, transparent) 1px, transparent 1px); background-size: 18px 18px; }
