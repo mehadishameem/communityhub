@@ -49,6 +49,13 @@ jobs:
             }
             const pub = await (await fetch(site + "/api/v1/communities/" + slug + "/public")).json().catch(() => null)
             console.log("   Community: founded " + pub?.content?.foundedYear + ", monthly amount " + (pub?.monthlyDue ?? 0) / 100 + " taka, tagline " + JSON.stringify(pub?.tagline))
+            const yr = new Date(Date.now() + 6 * 3600e3).getUTCFullYear()
+            const dues = await (await fetch(site + "/api/v1/communities/" + slug + "/dues?year=" + yr)).json().catch(() => null)
+            if (Array.isArray(dues)) {
+              const by = {}
+              for (const d of dues) { by[d.month] ??= { n: 0, paid: 0, amt: 0 }; by[d.month].n++; by[d.month].amt += d.amount; if (d.status === "paid") by[d.month].paid++ }
+              console.log("   Monthly dues " + yr + ": " + (Object.entries(by).map(([m, x]) => m + ": " + x.paid + "/" + x.n + " paid, " + x.amt / 100 + " taka").join("; ") || "none"))
+            }
             const dir = await (await fetch(site + "/api/v1/communities")).json().catch(() => null)
             if (!Array.isArray(dir) || !dir.some((c) => c.slug === slug)) fail("Public list of communities should include " + slug)
             console.log("   Public list of communities: " + dir.map((c) => c.slug).join(", "))
