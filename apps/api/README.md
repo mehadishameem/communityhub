@@ -31,6 +31,14 @@ npm test                  # database tests run only when TEST_MONGODB_URI is set
 | POST | `/api/v1/auth/sessions/revoke-others` | Log out all my other devices |
 | GET | `/api/v1/auth/logins` | My login history (last 50), including failed tries |
 | POST | `/api/v1/auth/password` | Change my password, logs out my other devices |
+| GET | `/api/v1/communities/:slug/activity` | Activity timeline. Filters: `actor, group, action, entityType, entityId, from, to, q, page, limit` |
+| GET | `/api/v1/communities/:slug/activity/export.csv` | Same filters, as a CSV file (the export itself is recorded) |
+| GET | `/api/v1/communities/:slug/activity/integrity` | Tamper check of the whole chain |
+| GET | `/api/v1/communities/:slug/activity/entity/:type/:id` | Full history of one item |
+| GET | `/api/v1/communities/:slug/activity/:id` | One record with before → after |
+
+Owner and admin see everything, treasurer sees money records only, members get 403.
+Run `npm run check-activity -- --slug gunaighor` to check the chain from the Render Shell.
 
 ## First owner account
 
@@ -51,6 +59,8 @@ Errors always look like `{ "error": { "code", "message", "fields"? } }`.
 - `src/lib/tenantPlugin.ts`: community isolation
 - `src/lib/errors.ts`: the one error format
 - `src/middleware/tenant.ts`: `/communities/:slug` → `req.community`
+- `src/modules/activity/`: record (save + chain), format (diff, redaction, CSV), routes (viewer)
+- `src/lib/tx.ts`: save a change and its activity record together
 - `src/models/`, `src/modules/<area>/routes.ts`
 
 Deploys to Render from [`render.yaml`](../../render.yaml). See [docs/SETUP-HOSTING.md](../../docs/SETUP-HOSTING.md).
