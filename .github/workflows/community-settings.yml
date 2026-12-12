@@ -1,0 +1,98 @@
+name: Community settings (as the owner)
+
+# Run by hand. Each input is optional: leave it empty to keep the current value.
+# Changes go through the live API as the owner, so they are in the activity log.
+on:
+  workflow_dispatch:
+    inputs:
+      new_fund:
+        description: Create this fund if it doesn't exist (e.g. স্থায়ী সদস্য তহবিল)
+        default: ''
+      dues_fund:
+        description: Fund name that monthly dues go into
+        default: ''
+      monthly_due:
+        description: Monthly amount for permanent members, in taka
+        default: ''
+      founded_year:
+        description: Founding year shown as "serving since"
+        default: ''
+      site:
+        description: Website address
+        default: https://communityhub-lilac.vercel.app
+      slug:
+        description: Community
+        default: gunaighor
+
+permissions:
+  contents: read
+
+jobs:
+  settings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/api
+    env:
+      ATLAS_MONGODB_URI: ${{ secrets.ATLAS_MONGODB_URI }}
+      OWNER_PASSWORD: ${{ secrets.OWNER_PASSWORD }}
+      NEW_FUND: ${{ inputs.new_fund }}
+      DUES_FUND: ${{ inputs.dues_fund }}
+      MONTHLY_DUE: ${{ inputs.monthly_due }}
+      FOUNDED_YEAR: ${{ inputs.founded_year }}
+      SITE: ${{ inputs.site }}
+      SLUG: ${{ inputs.slug }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+      - run: npm ci
+      - name: Apply
+        run: |
+          node --input-type=module -e '
+            import mongoose from "mongoose"
+            const fail = (m) => { console.log("::error::" + m); process.exit(1) }
+            const u = new URL(process.env.ATLAS_MONGODB_URI.trim()); u.pathname = "/communityhub"
+            await mongoose.connect(u.toString(), { serverSelectionTimeoutMS: 20000 })
+            const db = mongoose.connection.db
+            const community = await db.collection("communities").findOne({ slug: process.env.SLUG })
+            if (!community) fail("Community not found")
+            const owner = await db.collection("memberships").findOne({ communityId: community._id, role: "owner", status: "active" })
+            const user = owner && await db.collection("users").findOne({ _id: owner.userId })
+            await mongoose.disconnect()
+            if (!user?.phone) fail("Owner not found")
+            console.log("::add-mask::" + user.phone)
+            const api = process.env.SITE.replace(/\/$/, "") + "/api/v1/communities/" + process.env.SLUG
+            const login = await fetch(api + "/auth/login", { method: "POST", headers: { "content-type": "application/json", "user-agent": "CommunityHub settings (GitHub Actions)" }, body: JSON.stringify({ phone: user.phone, password: process.env.OWNER_PASSWORD }) })
+            const session = await login.json().catch(() => null)
+            if (login.status !== 200) fail("Owner login failed: " + login.status)
+            const call = async (method, path, body) => {
+              const r = await fetch(api + path, { method, headers: { "content-type": "application/json", authorization: "Bearer " + session.accessToken }, body: body ? JSON.stringify(body) : undefined })
+              const j = await r.json().catch(() => null)
+              if (r.status >= 300) fail(method + " " + path + ": " + r.status + " " + (j?.error?.message ?? ""))
+              return j
+            }
+            let funds = await call("GET", "/funds")
+            const want = process.env.NEW_FUND.trim()
+            if (want && !funds.some((f) => f.name === want)) { await call("POST", "/funds", { name: want }); console.log("✓ Fund created: " + want); funds = await call("GET", "/funds") }
+            const patch = {}
+            if (process.env.DUES_FUND.trim()) {
+              const f = funds.find((x) => x.name === process.env.DUES_FUND.trim())
+              if (!f) fail("No fund named " + process.env.DUES_FUND)
+              patch.duesFund = f.id
+            }
+            if (process.env.MONTHLY_DUE.trim()) patch.monthlyDue = Math.round(Number(process.env.MONTHLY_DUE) * 100)
+            if (process.env.FOUNDED_YEAR.trim()) {
+              const pub = await call("GET", "/public")
+              patch.content = { ...pub.content, foundedYear: Number(process.env.FOUNDED_YEAR) }
+            }
+            if (Object.keys(patch).length) {
+              const after = await call("PATCH", "/settings", patch)
+              console.log("✓ Settings: dues fund " + after.duesFund + ", monthly " + after.monthlyDue / 100 + " taka, founded " + after.content?.foundedYear)
+            }
+            console.log("Funds: " + funds.map((f) => f.name + " (" + f.balance / 100 + ")").join(", "))
+          '
