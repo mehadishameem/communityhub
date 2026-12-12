@@ -1,0 +1,28 @@
+# Render Blueprint: creates the CommunityHub API as a free web service.
+# Render → New → Blueprint → pick this repository. Then fill in the secret values it asks for.
+services:
+  - type: web
+    name: communityhub-api
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: apps/api
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: LOG_LEVEL
+        value: info
+      - key: MONGODB_URI
+        sync: false        # paste from MongoDB Atlas when Render asks
+      - key: APP_URL
+        sync: false        # your Vercel address, e.g. https://communityhub-xxxx.vercel.app
+      - key: JWT_SECRET
+        generateValue: true
+      - key: AUDIT_HASH_SECRET
+        generateValue: true

@@ -15,7 +15,7 @@ through a mock API, so the design can be tested before the backend is built.
 | Folder | What | Status |
 | --- | --- | --- |
 | `apps/web` | React 19 + Vite + Tailwind CSS, React Query, i18next (Bangla, English) | Prototype |
-| `apps/api` | Express + MongoDB API | Planned (phase 1) |
+| `apps/api` | Express 5 + MongoDB API | Step 1 of 10 done (skeleton). See [docs/BACKEND-PLAN.md](docs/BACKEND-PLAN.md) |
 | `packages/shared` | Shared types and validation schemas | Planned |
 
 ## Quick start

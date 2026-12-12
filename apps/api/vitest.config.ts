@@ -1,0 +1,9 @@
+import { defineConfig } from 'vitest/config'
+
+export default defineConfig({
+  test: {
+    environment: 'node',
+    // Tests that need a real database run only when TEST_MONGODB_URI is set (CI starts a MongoDB service).
+    testTimeout: 15000,
+  },
+})

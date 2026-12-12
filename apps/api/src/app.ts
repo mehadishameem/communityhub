@@ -1,0 +1,51 @@
+import express from 'express'
+import helmet from 'helmet'
+import cors from 'cors'
+import cookieParser from 'cookie-parser'
+import { rateLimit } from 'express-rate-limit'
+import { pinoHttp } from 'pino-http'
+import { randomUUID } from 'node:crypto'
+import type { Config } from './config.js'
+import { errorHandler, notFoundRoute } from './lib/errors.js'
+import { healthRouter } from './modules/health/routes.js'
+import { communitiesRouter } from './modules/communities/routes.js'
+
+/** Builds the Express app. Kept separate from server.ts so tests can use it without a port. */
+export function createApp(config: Pick<Config, 'APP_URL' | 'LOG_LEVEL' | 'NODE_ENV'>) {
+  const app = express()
+  app.disable('x-powered-by')
+  // Render sits behind one proxy; needed for real client IPs (rate limits, activity log).
+  app.set('trust proxy', 1)
+
+  app.use(
+    pinoHttp({
+      level: config.LOG_LEVEL,
+      genReqId: (req, res) => {
+        const id = (req.headers['x-request-id'] as string) || randomUUID()
+        res.setHeader('x-request-id', id)
+        return id
+      },
+      // Never write secrets to the logs.
+      redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
+    }),
+  )
+  app.use(helmet())
+  app.use(
+    cors({
+      origin: (origin, cb) => cb(null, !origin || config.APP_URL.includes(origin)),
+      credentials: true,
+    }),
+  )
+  app.use(express.json({ limit: '200kb' }))
+  app.use(cookieParser())
+  app.use('/api/', rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-8', legacyHeaders: false }))
+
+  const v1 = express.Router()
+  v1.use(healthRouter)
+  v1.use(communitiesRouter)
+  app.use('/api/v1', v1)
+
+  app.use(notFoundRoute)
+  app.use(errorHandler)
+  return app
+}
