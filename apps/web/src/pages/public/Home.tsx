@@ -6,7 +6,7 @@ import {
 } from 'lucide-react'
 import type { ServiceIcon } from '../../api/types'
 import { useCampaigns, useCommunity, useNotices, usePledges, useSlug, useSummary } from '../../api/hooks'
-import { CURRENT_YEAR } from '../../mocks/data'
+import { CURRENT_YEAR, TODAY } from '../../mocks/data'
 import { Chapter, Progress } from '../../components/ui'
 import { useL } from '../../components/common'
 import { date, money, num, pct, yearStr } from '../../lib/format'
@@ -25,6 +25,8 @@ function useScrollToHash() {
     if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
   }, [hash])
 }
+
+const isOpen = (c: { closed?: boolean; endsAt: string }) => !c.closed && new Date(c.endsAt) >= TODAY
 
 export default function Home() {
   const { t, i18n } = useTranslation()
@@ -130,6 +132,7 @@ export default function Home() {
       </section>
 
       {/* 02 Work */}
+      {k.services.length > 0 && (
       <section id="work" className="scroll-mt-20 border-y border-line bg-white">
         <div className="mx-auto max-w-6xl px-4 py-20 sm:py-28">
           <Chapter n={n()} kicker={t('nav.work')} title={t('home.chapterWork')} />
@@ -147,6 +150,7 @@ export default function Home() {
           </div>
         </div>
       </section>
+      )}
 
       {/* 03 How money works */}
       <section className="mx-auto max-w-6xl px-4 py-20 sm:py-28">
@@ -198,6 +202,7 @@ export default function Home() {
       </section>
 
       {/* 05 Stories */}
+      {k.stories.length > 0 && (
       <section className="mx-auto max-w-6xl px-4 py-20 sm:py-28">
         <Chapter n={n()} title={t('home.chapterStories')} />
         <ol className="space-y-0">
@@ -215,6 +220,7 @@ export default function Home() {
           ))}
         </ol>
       </section>
+      )}
 
       {/* 06 Campaigns */}
       {m.campaigns && !!campaigns?.length && (
@@ -222,8 +228,9 @@ export default function Home() {
           <div className="mx-auto max-w-6xl px-4 py-20 sm:py-28">
             <Chapter n={n()} title={t('home.chapterCampaigns')} />
             <div className="grid gap-6 md:grid-cols-2">
-              {campaigns.map((cp) => {
+              {[...campaigns].sort((a, b) => Number(isOpen(b)) - Number(isOpen(a))).slice(0, 4).map((cp) => {
                 const p = pct(cp.raised, cp.goal)
+                const open = isOpen(cp)
                 return (
                   <article key={cp.id} className="flex flex-col rounded-2xl border border-line p-7">
                     <h3 className="font-display text-2xl font-semibold">{cp.title}</h3>
@@ -238,8 +245,8 @@ export default function Home() {
                       return promised > 0 ? <p className="mt-2 text-sm text-muted">{t('pledges.campaignPledged', { amount: money(promised) })}</p> : null
                     })()}
                     <div className="mt-6 flex items-center justify-between">
-                      <span className="text-sm text-muted">{t('home.daysLeft', { date: date(cp.endsAt) })}</span>
-                      {m.donations && (
+                      <span className="text-sm text-muted">{open ? t('home.daysLeft', { date: date(cp.endsAt) }) : t('appeals.ended')}</span>
+                      {m.donations && open && (
                         <Link to={`${home}/donate?campaign=${cp.id}`} className="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand">
                           {t('home.support')}
                         </Link>
@@ -331,6 +338,7 @@ export default function Home() {
       </section>
 
       {/* 10 FAQ */}
+      {k.faqs.length > 0 && (
       <section className="mx-auto max-w-3xl px-4 py-20 sm:py-28">
         <Chapter n={n()} title={t('home.chapterFaq')} />
         <div className="divide-y divide-line border-y border-line">
@@ -345,6 +353,7 @@ export default function Home() {
           ))}
         </div>
       </section>
+      )}
 
       {/* Closing call to action */}
       <section className="mx-auto max-w-6xl px-4 pb-20">

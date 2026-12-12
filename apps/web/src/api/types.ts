@@ -163,6 +163,8 @@ export interface Campaign {
   goal: number
   raised: number
   endsAt: string
+  /** Closed early by an admin; stays visible in history but takes no new money. */
+  closed?: boolean
   /** Which fund money for this appeal goes into */
   fund?: string
 }

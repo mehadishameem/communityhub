@@ -1,5 +1,5 @@
 import { http, HttpResponse, delay } from 'msw'
-import type { TeamMember, Community, Expense, Member, Notice, Payment, Donation, Pledge } from '../api/types'
+import type { Campaign, TeamMember, Community, Expense, Member, Notice, Payment, Donation, Pledge } from '../api/types'
 import { db, fundBalances, newId, resetDb, save, summary } from './db'
 
 const base = '/api/v1/communities/:slug'
@@ -358,6 +358,75 @@ export const handlers = [
     db.community = { ...db.community, ...body, slug: db.community.slug }
     save()
     return HttpResponse.json(db.community, { status: 201 })
+  }),
+
+  // ---- Funds (খাত): communities name their own ----
+  http.post(`${base}/funds`, async ({ params, request }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    const { name } = (await request.json()) as { name?: string }
+    if (!name?.trim()) return bad('Name is required', { name: 'required' })
+    if (db.funds.some((f) => f.name.trim() === name.trim())) return bad('A fund with this name already exists', { name: 'taken' })
+    const fund = { id: newId('f'), name: name.trim(), balance: 0 }
+    db.funds.push(fund)
+    save()
+    return HttpResponse.json(fund, { status: 201 })
+  }),
+
+  http.patch(`${base}/funds/:id`, async ({ params, request }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    const fund = db.funds.find((f) => f.id === params.id)
+    if (!fund) return notFound()
+    const { name } = (await request.json()) as { name?: string }
+    if (!name?.trim()) return bad('Name is required', { name: 'required' })
+    fund.name = name.trim()
+    save()
+    return HttpResponse.json(fund)
+  }),
+
+  http.delete(`${base}/funds/:id`, async ({ params }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    const id = params.id as string
+    if (id === 'general') return bad('The general fund cannot be removed')
+    const used =
+      db.payments.some((p) => p.fund === id) || db.donations.some((d) => d.fund === id) || db.expenses.some((e) => e.fund === id) ||
+      db.pledges.some((p) => p.fund === id) || db.campaigns.some((c) => c.fund === id)
+    if (used) return bad('This fund already has money records or appeals. Rename it instead.')
+    db.funds = db.funds.filter((f) => f.id !== id)
+    save()
+    return HttpResponse.json({ ok: true })
+  }),
+
+  // ---- Appeals (সহায়তা আহ্বান) ----
+  http.post(`${base}/campaigns`, async ({ params, request }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    const body = (await request.json()) as Partial<Campaign>
+    if (!body.title?.trim()) return bad('Title is required', { title: 'required' })
+    if (!body.goal || body.goal <= 0) return bad('Set a goal amount', { goal: 'required' })
+    if (!body.endsAt) return bad('Set an end date', { endsAt: 'required' })
+    const c: Campaign = { id: newId('c'), title: body.title.trim(), description: body.description?.trim() ?? '', goal: body.goal, raised: 0, endsAt: body.endsAt, fund: body.fund ?? 'general' }
+    db.campaigns.unshift(c)
+    save()
+    return HttpResponse.json(c, { status: 201 })
+  }),
+
+  http.patch(`${base}/campaigns/:id`, async ({ params, request }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    const c = db.campaigns.find((x) => x.id === params.id)
+    if (!c) return notFound()
+    const body = (await request.json()) as Partial<Campaign>
+    if (body.title !== undefined && !body.title.trim()) return bad('Title is required', { title: 'required' })
+    if (body.goal !== undefined && body.goal <= 0) return bad('Set a goal amount', { goal: 'required' })
+    // Money already raised stays with the fund it went to, so the fund can't change after the first gift.
+    if (body.fund && body.fund !== c.fund && c.raised > 0) return bad('This appeal already has money. Its fund cannot change.')
+    const { title, description, goal, endsAt, fund, closed } = body
+    Object.assign(c, Object.fromEntries(Object.entries({ title, description, goal, endsAt, fund, closed }).filter(([, v]) => v !== undefined)))
+    save()
+    return HttpResponse.json(c)
   }),
 
   // ---- Team: who can log in and manage this community ----

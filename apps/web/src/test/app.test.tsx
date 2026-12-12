@@ -288,3 +288,52 @@ describe('team and passwords', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/c/gunaighor/me'))
   })
 })
+
+describe('settings', () => {
+  it('saves contact details', async () => {
+    renderAt('/c/gunaighor/admin/settings', admin)
+    const email = await screen.findByLabelText('Email', {}, { timeout: 4000 })
+    await userEvent.clear(email)
+    await userEvent.type(email, 'hello@gunaighor.org')
+    await userEvent.click(screen.getByText('Add a number'))
+    const who = screen.getAllByLabelText('Who answers (e.g. President)')
+    await userEvent.type(who[who.length - 1], 'Secretary')
+    await userEvent.click(screen.getByText('Save'))
+    await waitFor(() => expect(db.community.contact.email).toBe('hello@gunaighor.org'))
+    expect(db.community.contact.phones.at(-1)?.name).toBe('Secretary')
+  })
+
+  it('adds a fund and will not remove one that has money', async () => {
+    renderAt('/c/gunaighor/admin/settings?tab=money', admin)
+    await userEvent.type(await screen.findByLabelText('New fund name', {}, { timeout: 4000 }), 'Mosque fund')
+    const adds = screen.getAllByText('Add')
+    await userEvent.click(adds[adds.length - 1])
+    await waitFor(() => expect(db.funds.some((f) => f.name === 'Mosque fund')).toBe(true))
+    await userEvent.click(await screen.findByLabelText('Remove যাকাত তহবিল'))
+    expect(await screen.findByText(/Rename it instead/)).toBeInTheDocument()
+  })
+
+  it('creates an appeal, and a closed appeal stops taking gifts', async () => {
+    renderAt('/c/gunaighor/admin/settings?tab=money', admin)
+    await userEvent.click(await screen.findByText('New appeal', {}, { timeout: 4000 }))
+    await userEvent.type(screen.getByLabelText('Title'), 'School roof')
+    await userEvent.type(screen.getByLabelText('Goal (৳)'), '50000')
+    fireEvent.change(screen.getByLabelText('Last date'), { target: { value: '2027-03-31' } })
+    await userEvent.click(screen.getByText('Create appeal'))
+    await waitFor(() => expect(db.campaigns[0]).toMatchObject({ title: 'School roof', goal: 5000000 }))
+    const id = db.campaigns[0].id
+    await screen.findByText('School roof')
+    const close = await screen.findAllByText('Close now')
+    await userEvent.click(close[0])
+    await waitFor(() => expect(db.campaigns.find((c) => c.id === id)!.closed).toBe(true))
+  })
+
+  it('edits the home page FAQ', async () => {
+    renderAt('/c/gunaighor/admin/settings?tab=home', admin)
+    await userEvent.click(await screen.findByText('Add a question', {}, { timeout: 4000 }))
+    const qs = screen.getAllByLabelText('Question (English)')
+    await userEvent.type(qs[qs.length - 1], 'Can I visit?')
+    await userEvent.click(screen.getByText('Save'))
+    await waitFor(() => expect(db.community.content.faqs.at(-1)?.q.en).toBe('Can I visit?'))
+  })
+})

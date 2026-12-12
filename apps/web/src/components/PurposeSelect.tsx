@@ -18,7 +18,7 @@ export function PurposeSelect({ value, onChange, label }: { value: Purpose; onCh
   const { data: funds } = useFunds()
   const { data: campaigns } = useCampaigns()
   const showFunds = !!community?.modules.funds
-  const active = community?.modules.campaigns ? (campaigns ?? []).filter((c) => new Date(c.endsAt) >= TODAY || c.id === value.campaignId) : []
+  const active = community?.modules.campaigns ? (campaigns ?? []).filter((c) => (!c.closed && new Date(c.endsAt) >= TODAY) || c.id === value.campaignId) : []
   if (!showFunds && active.length === 0) return null
 
   const current = value.campaignId ? `c:${value.campaignId}` : `f:${value.fund}`

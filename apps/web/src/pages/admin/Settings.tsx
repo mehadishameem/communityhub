@@ -4,9 +4,12 @@ import { Plus, Trash2 } from 'lucide-react'
 import type { Community, PaymentMethod } from '../../api/types'
 import { useCommunity, useCommunityMutation } from '../../api/hooks'
 import { useToast } from '../../lib/useToast'
-import { Button, Card, Field, Input, Loading, SectionTitle, Select, Textarea, Toast } from '../../components/ui'
+import { Button, Card, Field, Input, Loading, SectionTitle, Select, Toast } from '../../components/ui'
 import { LogoUpload } from '../../components/LogoUpload'
 import { ModuleToggles } from '../../components/ModuleToggles'
+import { Tabs } from '../../components/Tabs'
+import { AppealsEditor, ContactEditor, FundsEditor, HomeContentEditor } from '../../components/SettingsEditors'
+import { useSearchParams } from 'react-router'
 
 export default function Settings() {
   const { t } = useTranslation()
@@ -14,6 +17,8 @@ export default function Settings() {
   const save = useCommunityMutation<Partial<Community>>('/settings', 'PATCH')
   const [form, setForm] = useState<Community | null>(null)
   const toast = useToast()
+  const [params, setParams] = useSearchParams()
+  const tab = (params.get('tab') ?? 'general') as 'general' | 'home' | 'money' | 'features'
   useEffect(() => { if (data && !form) setForm(structuredClone(data)) }, [data, form])
 
   // Live preview of colours while editing
@@ -38,6 +43,15 @@ export default function Settings() {
     <form onSubmit={submit} className="space-y-6 pb-16">
       <SectionTitle title={t('settings.title')} action={<Button type="submit" disabled={save.isPending}>{t('common.save')}</Button>} />
 
+      <Tabs value={tab} onChange={(v) => setParams(v === 'general' ? {} : { tab: v })} items={[
+        { value: 'general', label: t('editors.tabs.general') },
+        { value: 'home', label: t('editors.tabs.home') },
+        { value: 'money', label: t('editors.tabs.money') },
+        { value: 'features', label: t('editors.tabs.features') },
+      ]} />
+
+      {tab === 'general' && (
+        <>
       <Card>
         <h2 className="mb-4 font-semibold">{t('settings.branding')}</h2>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -70,24 +84,42 @@ export default function Settings() {
           </Field>
         </div>
       </Card>
-
       <Card>
-        <h2 className="mb-4 font-semibold">{t('settings.homepage')}</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {(['headline', 'intro', 'story'] as const).map((key) =>
-            (['bn', 'en'] as const).map((lang) => (
-              <Field key={key + lang} label={`${t(`settings.${key}`)} (${lang === 'bn' ? 'বাংলা' : 'English'})`}>
-                <Textarea
-                  rows={key === 'story' ? 6 : key === 'intro' ? 4 : 2}
-                  value={form.content[key][lang]}
-                  onChange={(e) => set('content', { ...form.content, [key]: { ...form.content[key], [lang]: e.target.value } })}
-                />
-              </Field>
-            )),
-          )}
+        <h2 className="mb-4 font-semibold">{t('editors.contact')}</h2>
+        <ContactEditor value={form.contact} onChange={(v) => set('contact', v)} />
+      </Card>
+        </>
+      )}
+      {tab === 'home' && <HomeContentEditor value={form.content} onChange={(v) => set('content', v)} />}
+      {tab === 'money' && (
+        <>
+      <Card>
+        <h2 className="font-semibold">{t('settings.payments')}</h2>
+        <p className="mb-4 mt-0.5 text-sm text-muted">{t('editors.paymentsHint')}</p>
+        <div className="space-y-3">
+          {form.paymentMethods.map((m, i) => (
+            <div key={m.id} className="grid grid-cols-[7rem_1fr_auto] gap-2 sm:grid-cols-[8rem_1fr_1fr_auto]">
+              <Select aria-label={t('common.method')} value={m.type} onChange={(e) => setMethod(i, { type: e.target.value as PaymentMethod['type'] })}>
+                <option value="bkash">bKash</option><option value="nagad">Nagad</option><option value="bank">Bank</option><option value="cash">Cash</option>
+              </Select>
+              <Input aria-label="Label" className="hidden sm:block" value={m.label} onChange={(e) => setMethod(i, { label: e.target.value })} />
+              <Input aria-label="Account" value={m.account} onChange={(e) => setMethod(i, { account: e.target.value })} />
+              <Button type="button" variant="ghost" aria-label="Remove" onClick={() => set('paymentMethods', form.paymentMethods.filter((_, j) => j !== i))}>
+                <Trash2 size={16} />
+              </Button>
+            </div>
+          ))}
+          <Button type="button" variant="secondary" size="sm" onClick={() => set('paymentMethods', [...form.paymentMethods, { id: `pm-${Date.now()}`, type: 'bkash', label: 'bKash', account: '' }])}>
+            <Plus size={14} /> {t('common.add')}
+          </Button>
         </div>
       </Card>
-
+      <FundsEditor onToast={toast.show} />
+      <AppealsEditor onToast={toast.show} />
+        </>
+      )}
+      {tab === 'features' && (
+        <>
       <Card>
         <h2 className="font-semibold">{t('settings.modules')}</h2>
         <p className="mb-4 text-sm text-muted">{t('settings.modulesHelp')}</p>
@@ -107,27 +139,8 @@ export default function Settings() {
           ))}
         </div>
       </Card>
-
-      <Card>
-        <h2 className="mb-4 font-semibold">{t('settings.payments')}</h2>
-        <div className="space-y-3">
-          {form.paymentMethods.map((m, i) => (
-            <div key={m.id} className="grid grid-cols-[7rem_1fr_auto] gap-2 sm:grid-cols-[8rem_1fr_1fr_auto]">
-              <Select aria-label={t('common.method')} value={m.type} onChange={(e) => setMethod(i, { type: e.target.value as PaymentMethod['type'] })}>
-                <option value="bkash">bKash</option><option value="nagad">Nagad</option><option value="bank">Bank</option><option value="cash">Cash</option>
-              </Select>
-              <Input aria-label="Label" className="hidden sm:block" value={m.label} onChange={(e) => setMethod(i, { label: e.target.value })} />
-              <Input aria-label="Account" value={m.account} onChange={(e) => setMethod(i, { account: e.target.value })} />
-              <Button type="button" variant="ghost" aria-label="Remove" onClick={() => set('paymentMethods', form.paymentMethods.filter((_, j) => j !== i))}>
-                <Trash2 size={16} />
-              </Button>
-            </div>
-          ))}
-          <Button type="button" variant="secondary" size="sm" onClick={() => set('paymentMethods', [...form.paymentMethods, { id: `pm-${Date.now()}`, type: 'bkash', label: 'bKash', account: '' }])}>
-            <Plus size={14} /> {t('common.add')}
-          </Button>
-        </div>
-      </Card>
+        </>
+      )}
       <Toast message={toast.message} />
     </form>
   )
