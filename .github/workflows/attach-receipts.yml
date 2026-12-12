@@ -1,0 +1,77 @@
+name: Attach receipt files
+
+# Uploads receipt files to existing expenses, matched by expense title. The files come from a
+# temporary branch (default "receipts-upload") with receipts/manifest.json:
+#   [{ "file": "x.pdf", "title": "Expense title" }]
+# Logs in as the community's owner. Delete the branch afterwards.
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch with the files
+        default: receipts-upload
+      site:
+        description: Website address
+        default: https://communityhub-lilac.vercel.app
+      slug:
+        description: Community
+        default: gunaighor
+
+permissions:
+  contents: read
+
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ATLAS_MONGODB_URI: ${{ secrets.ATLAS_MONGODB_URI }}
+      OWNER_PASSWORD: ${{ secrets.OWNER_PASSWORD }}
+      SITE: ${{ inputs.site }}
+      SLUG: ${{ inputs.slug }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch }}
+          path: upload
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+      - run: npm ci
+        working-directory: apps/api
+      - name: Upload
+        working-directory: apps/api
+        run: |
+          node --input-type=module -e '
+            import mongoose from "mongoose"
+            import { readFileSync } from "node:fs"
+            const fail = (m) => { console.log("::error::" + m); process.exit(1) }
+            const u = new URL(process.env.ATLAS_MONGODB_URI.trim()); u.pathname = "/communityhub"
+            await mongoose.connect(u.toString(), { serverSelectionTimeoutMS: 20000 })
+            const db = mongoose.connection.db
+            const community = await db.collection("communities").findOne({ slug: process.env.SLUG })
+            const owner = community && await db.collection("memberships").findOne({ communityId: community._id, role: "owner", status: "active" })
+            const user = owner && await db.collection("users").findOne({ _id: owner.userId })
+            await mongoose.disconnect()
+            if (!user?.phone) fail("Owner not found")
+            console.log("::add-mask::" + user.phone)
+            const api = process.env.SITE.replace(/\/$/, "") + "/api/v1/communities/" + process.env.SLUG
+            const login = await fetch(api + "/auth/login", { method: "POST", headers: { "content-type": "application/json", "user-agent": "CommunityHub receipts (GitHub Actions)" }, body: JSON.stringify({ phone: user.phone, password: process.env.OWNER_PASSWORD }) })
+            const session = await login.json().catch(() => null)
+            if (login.status !== 200) fail("Owner login failed: " + login.status)
+            const auth = { authorization: "Bearer " + session.accessToken }
+            const expenses = await (await fetch(api + "/expenses", { headers: auth })).json()
+            const manifest = JSON.parse(readFileSync("../../upload/receipts/manifest.json", "utf8"))
+            for (const item of manifest) {
+              const matches = expenses.filter((e) => e.title.trim() === item.title.trim())
+              if (matches.length !== 1) fail(item.file + ": found " + matches.length + " expenses titled " + item.title)
+              const body = readFileSync("../../upload/receipts/" + item.file)
+              const r = await fetch(api + "/expenses/" + matches[0].id + "/receipt?name=" + encodeURIComponent(item.file), { method: "PUT", headers: { ...auth, "content-type": "application/pdf" }, body })
+              const out = await r.json().catch(() => null)
+              if (r.status !== 200) fail(item.file + ": " + r.status + " " + JSON.stringify(out))
+              console.log("Attached " + item.file + " (" + body.length + " bytes) to: " + item.title)
+            }
+          '
