@@ -11,7 +11,7 @@ import { Community, MODULE_KEYS, type CommunityDoc } from '../../models/Communit
 import { Fund, Campaign, Notice, Payment, Donation, Expense, Pledge, type CampaignDoc } from '../../models/Money.js'
 import { withActivity } from '../activity/record.js'
 import { optionalAuth, visibleTo } from './access.js'
-import { GENERAL_FUND, campaignTotals, checkFund, ensureGeneralFund, fundBalances, yearSummary } from './ledger.js'
+import { GENERAL_FUND, ensureCurrentDues, campaignTotals, checkFund, ensureGeneralFund, fundBalances, yearSummary } from './ledger.js'
 
 const id = z.string().refine(Types.ObjectId.isValid, 'invalid id')
 const oid = (v: string) => new Types.ObjectId(v)
@@ -34,6 +34,7 @@ export const settingsBody = z
     listed: z.boolean(),
     monthlyDue: z.number().int().min(0).max(100_000_000),
     duesFund: text(40),
+    duesFrom: z.union([z.literal(''), z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Use a month like 2026-04')]),
     modules: z.object(Object.fromEntries(MODULE_KEYS.map((k) => [k, z.boolean()]))).partial(),
     visibility: z.object({ contributions: z.enum(['public', 'members']), finances: z.enum(['public', 'members']) }),
     contact: z.object({
@@ -91,6 +92,7 @@ export const publicCommunity = (c: CommunityDoc) => ({
   currency: c.currency ?? 'BDT',
   monthlyDue: c.monthlyDue ?? 0,
   duesFund: c.duesFund || 'general',
+  duesFrom: c.duesFrom || '',
   modules: { ...Object.fromEntries(MODULE_KEYS.map((k) => [k, true])), ...(c.modules as object) },
   visibility: c.visibility ?? { contributions: 'public', finances: 'public' },
   contact: c.contact ?? { phones: [], email: '', address: '', hours: '' },
@@ -132,6 +134,7 @@ export function settingsRouter(jwtSecret: string) {
       }
     })
     forgetCommunity(updated.slug)
+    if (body.monthlyDue !== undefined || body.duesFrom !== undefined) await ensureCurrentDues(updated, true)
     res.json(publicCommunity(updated))
   })
 

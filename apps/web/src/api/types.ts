@@ -65,6 +65,8 @@ export interface Community {
   monthlyDue: number // poisha
   /** Fund that monthly dues go into (fund key). */
   duesFund?: string
+  /** First month (YYYY-MM) permanent members owe dues; empty = from when they become permanent. */
+  duesFrom?: string
   modules: Record<ModuleKey, boolean>
   visibility: { contributions: 'public' | 'members'; finances: 'public' | 'members' }
   contact: { phones: { name: string; number: string }[]; email: string; address: string; hours: string }

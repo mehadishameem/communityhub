@@ -83,6 +83,9 @@ export default function Settings() {
           <Field label={t('settings.dues')}>
             <Input type="number" min={0} value={form.monthlyDue / 100} onChange={(e) => set('monthlyDue', Math.round(Number(e.target.value) * 100))} />
           </Field>
+          <Field label={t('settings.duesFrom')} hint={t('settings.duesFromHelp')}>
+            <Input type="month" value={form.duesFrom ?? ''} onChange={(e) => set('duesFrom', e.target.value)} />
+          </Field>
           {(funds.data?.length ?? 0) > 1 && (
             <Field label={t('settings.duesFund')}>
               <Select value={form.duesFund ?? 'general'} onChange={(e) => set('duesFund', e.target.value)}>

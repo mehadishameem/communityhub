@@ -47,7 +47,8 @@ export const campaignTotals = (communityId: Types.ObjectId) =>
 const generated = new Map<string, string>()
 
 /**
- * Makes sure every active permanent member has a due for the current month. Cheap to call often:
+ * Makes sure every active permanent member has a due for every month from the community's
+ * "dues start" month (Settings; not set = this month) up to this month. Before that month: none. Cheap to call often:
  * it runs at most once per community per month per server, and is safe to repeat.
  */
 export async function ensureCurrentDues(community: CommunityDoc, force = false) {
@@ -58,19 +59,25 @@ export async function ensureCurrentDues(community: CommunityDoc, force = false) 
   const monthlyDue = community.monthlyDue ?? 0
   const modules = community.modules as Record<string, boolean> | undefined
   if (monthlyDue > 0 && modules?.dues !== false) {
-    const monthEnd = `${year}-${String(month).padStart(2, '0')}-31`
-    const members = await Member.find({ communityId: community._id, status: 'active', type: 'permanent', joinedAt: { $lte: monthEnd } }).select('_id').lean()
-    if (members.length) {
-      await Due.bulkWrite(
-        members.map((m) => ({
-          updateOne: {
-            filter: { communityId: community._id, memberId: m._id, year, month },
-            update: { $setOnInsert: { amount: monthlyDue, status: 'due' } },
-            upsert: true,
-          },
-        })),
-        { ordered: false },
+    const now = `${year}-${String(month).padStart(2, '0')}`
+    const start = /^\d{4}-\d{2}$/.test(community.duesFrom ?? '') ? community.duesFrom! : now
+    const months: { y: number; m: number; end: string }[] = []
+    for (let [y, m] = start.split('-').map(Number) as [number, number]; `${y}-${String(m).padStart(2, '0')}` <= now && months.length < 120; m === 12 ? ((y += 1), (m = 1)) : (m += 1))
+      months.push({ y, m, end: `${y}-${String(m).padStart(2, '0')}-31` })
+    if (months.length) {
+      const members = await Member.find({ communityId: community._id, status: 'active', type: 'permanent', joinedAt: { $lte: `${now}-31` } }).select('_id joinedAt').lean<{ _id: Types.ObjectId; joinedAt?: string }[]>()
+      const ops = members.flatMap((mem) =>
+        months
+          .filter((x) => !mem.joinedAt || mem.joinedAt <= x.end)
+          .map((x) => ({
+            updateOne: {
+              filter: { communityId: community._id, memberId: mem._id, year: x.y, month: x.m },
+              update: { $setOnInsert: { amount: monthlyDue, status: 'due' } },
+              upsert: true,
+            },
+          })),
       )
+      if (ops.length) await Due.bulkWrite(ops, { ordered: false })
     }
   }
   generated.set(id, tag)

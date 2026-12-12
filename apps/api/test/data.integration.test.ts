@@ -257,6 +257,14 @@ describe.skipIf(!uri)('community data APIs (real database)', () => {
       useFileStore(null)
     }
 
+    // Dues can start from a past month: every month from then is added once, for permanent members.
+    const before = await Due.countDocuments({ communityId: gunaighor, memberId: rahim })
+    const now = thisMonthBD()
+    const back = now.month > 2 ? `${now.year}-${String(now.month - 2).padStart(2, '0')}` : `${now.year - 1}-${String(now.month + 10).padStart(2, '0')}`
+    await Member.updateOne({ communityId: gunaighor, _id: rahim }, { $set: { joinedAt: '2020-01-01' } })
+    expect((await as(owner).patch('/settings', { duesFrom: back })).body.duesFrom).toBe(back)
+    expect(await Due.countDocuments({ communityId: gunaighor, memberId: rahim })).toBe(Math.max(before, 3))
+    expect((await as(owner).patch('/settings', { duesFrom: 'April' })).status).toBe(400)
     // Expenses can be corrected; the change is logged with before and after.
     expect((await as(memberToken).patch(`/expenses/${exp.body.id}`, { category: 'Relief' })).status).toBe(403)
     const fixed = await as(treasurer).patch(`/expenses/${exp.body.id}`, { category: 'Relief', description: 'শীতের কম্বল' })

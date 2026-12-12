@@ -23,6 +23,8 @@ const communitySchema = new Schema(
     monthlyDue: { type: Number, default: 0, min: 0 },
     /** Fund that monthly dues go into (a fund key). Not set = the general fund. */
     duesFund: { type: String },
+    /** First month (YYYY-MM) permanent members owe dues. Not set = from the month they become permanent. */
+    duesFrom: { type: String },
     modules: { type: Object, default: () => Object.fromEntries(MODULE_KEYS.map((k) => [k, true])) },
     visibility: {
       contributions: { type: String, enum: ['public', 'members'], default: 'public' },
