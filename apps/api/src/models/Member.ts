@@ -16,6 +16,8 @@ const memberSchema = new Schema(
     bloodGroup: { type: String, default: '', maxlength: 5 },
     type: { type: String, enum: ['permanent', 'supporter'], default: 'permanent' },
     joinedAt: { type: String, required: true },
+    /** First day monthly dues apply (set when a supporter becomes permanent, or an inactive member returns). */
+    duesSince: { type: String },
     status: { type: String, enum: ['active', 'inactive', 'pending'], default: 'active' },
     /** Where an imported record came from (old site), so an import can run again safely. */
     legacyId: { type: String },
@@ -39,6 +41,10 @@ const dueSchema = new Schema(
     month: { type: Number, required: true, min: 1, max: 12 },
     amount: { type: Number, required: true, min: 0 },
     status: { type: String, enum: ['due', 'paid', 'waived'], default: 'due' },
+    /** Why a month was waived, or its amount changed. */
+    note: { type: String, maxlength: 300 },
+    /** Added ahead of time because the member paid in advance. */
+    advance: { type: Boolean },
   },
   { timestamps: true },
 )

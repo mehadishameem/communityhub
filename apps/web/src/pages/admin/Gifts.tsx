@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { Plus } from 'lucide-react'
 import type { Donation, PaymentMethod, Pledge } from '../../api/types'
 import { PurposeSelect } from '../../components/PurposeSelect'
-import { useCampaigns, useCommunity, useCommunityMutation, useDonations, useMembers, usePledges } from '../../api/hooks'
+import { useCampaigns, useCommunity, useCommunityMutation, useCommunityRequest, useDonations, useFunds, useMembers, usePledges } from '../../api/hooks'
+import { ReverseForm, methodOptions } from '../../components/MemberLedger'
 import { PledgeList } from '../../components/PledgeList'
 import { ApiError } from '../../api/client'
 import { useToast } from '../../lib/useToast'
@@ -17,7 +18,10 @@ export default function Gifts() {
   const { t } = useTranslation()
   const [params, setParams] = useSearchParams()
   const { data: community } = useCommunity()
-  const { data, isLoading } = useDonations()
+  const { data: everything, isLoading } = useDonations({ all: true })
+  // Confirmed gifts, plus reversed ones (struck through, with the reason). Ones still waiting are on the Verify page.
+  const data = everything?.filter((d) => !d.status || d.status === 'approved' || d.status === 'reversed')
+  const [fixing, setFixing] = useState<{ gift: Donation; mode: 'edit' | 'reverse' } | null>(null)
   const { data: members } = useMembers()
   const { data: campaigns } = useCampaigns()
   const add = useCommunityMutation<Partial<Donation>>('/donations')
@@ -34,7 +38,7 @@ export default function Gifts() {
   const close = () => setParams(view === 'pledges' ? { view } : {})
 
   if (isLoading) return <Loading label={t('common.loading')} />
-  const total = (data ?? []).filter((d) => d.date.startsWith(String(CURRENT_YEAR))).reduce((s, d) => s + d.amount, 0)
+  const total = (data ?? []).filter((d) => d.status !== 'reversed' && d.date.startsWith(String(CURRENT_YEAR))).reduce((s, d) => s + d.amount, 0)
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -113,9 +117,17 @@ export default function Gifts() {
                 {date(d.date)} · {d.method}{d.txnRef && ` · ${d.txnRef}`}
                 {d.campaignId && ` · ${campaigns?.find((c) => c.id === d.campaignId)?.title ?? ''}`}
               </p>
+              {d.note && <p className="text-xs text-muted">{d.note}</p>}
+              {d.status === 'reversed' && <p className="text-xs text-accent">{t('ledger.reversedBy', { reason: d.reverseReason ?? '' })}</p>}
             </div>
-            <Badge tone={d.memberId ? 'brand' : 'slate'}>{d.memberId ? t('contributions.member') : t('contributions.nonMember')}</Badge>
-            <span className="w-24 text-right font-semibold tabular-nums">{money(d.amount)}</span>
+            {d.status === 'reversed' ? <Badge tone="slate">{t('common.reversed')}</Badge> : <Badge tone={d.memberId ? 'brand' : 'slate'}>{d.memberId ? t('contributions.member') : t('contributions.nonMember')}</Badge>}
+            <span className={`w-24 text-right font-semibold tabular-nums ${d.status === 'reversed' ? 'text-muted line-through' : ''}`}>{money(d.amount)}</span>
+            {d.status !== 'reversed' && (
+              <div className="flex w-full justify-end gap-1 sm:w-auto">
+                <Button size="sm" variant="ghost" onClick={() => setFixing({ gift: d, mode: 'edit' })}>{t('ledger.edit')}</Button>
+                <Button size="sm" variant="ghost" className="text-accent" onClick={() => setFixing({ gift: d, mode: 'reverse' })}>{t('ledger.reverse')}</Button>
+              </div>
+            )}
           </div>
         ))}
       </Card>
@@ -162,7 +174,93 @@ export default function Gifts() {
           <Button type="submit" size="lg" className="w-full" disabled={add.isPending || addPledge.isPending}>{form.kind === 'pledge' ? t('pledges.new') : t('gifts.record')}</Button>
         </form>
       </Modal>
+      {fixing && (
+        <Modal open onClose={() => setFixing(null)} title={fixing.mode === 'edit' ? t('gifts.edit') : t('gifts.reverseTitle')}>
+          <p className="mb-3 text-sm"><span className="font-medium">{fixing.gift.anonymous ? t('common.anonymous') : fixing.gift.donorName}</span> · {money(fixing.gift.amount)} · {date(fixing.gift.date)}</p>
+          {fixing.mode === 'edit' ? (
+            <GiftEdit gift={fixing.gift} onDone={(m) => { setFixing(null); toast.show(m) }} onCancel={() => setFixing(null)} />
+          ) : (
+            <ReverseForm path={`/donations/${fixing.gift.id}/reverse`} help={t('gifts.reverseHelp')} onDone={(m) => { setFixing(null); toast.show(m) }} onCancel={() => setFixing(null)} />
+          )}
+        </Modal>
+      )}
       <Toast message={toast.message} />
     </>
+  )
+}
+
+/** Fix a gift's details. The old and new values are kept in the activity log. */
+function GiftEdit({ gift, onDone, onCancel }: { gift: Donation; onDone: (m: string) => void; onCancel: () => void }) {
+  const { t } = useTranslation()
+  const { data: community } = useCommunity()
+  const { data: funds } = useFunds()
+  const req = useCommunityRequest()
+  const [form, setForm] = useState({
+    donorName: gift.anonymous ? '' : gift.donorName,
+    anonymous: gift.anonymous,
+    amount: String(gift.amount / 100),
+    date: gift.date,
+    method: gift.method,
+    txnRef: gift.txnRef ?? '',
+    fund: gift.fund,
+    note: gift.note ?? '',
+    reason: '',
+  })
+  const [error, setError] = useState<string | null>(null)
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError(null)
+    try {
+      await req.mutateAsync({
+        path: `/donations/${gift.id}`,
+        method: 'PATCH',
+        body: {
+          ...(gift.memberId || form.anonymous ? {} : { donorName: form.donorName }),
+          anonymous: form.anonymous,
+          amount: toPoisha(form.amount),
+          date: form.date,
+          method: form.method,
+          txnRef: form.txnRef,
+          ...(gift.campaignId ? {} : { fund: form.fund }),
+          note: form.note,
+          reason: form.reason || undefined,
+        },
+      })
+      onDone(t('ledger.saved'))
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t('common.error'))
+    }
+  }
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      {!gift.memberId && !form.anonymous && <Field label={t('common.name')}><Input required value={form.donorName} onChange={(e) => setForm({ ...form, donorName: e.target.value })} /></Field>}
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.anonymous} onChange={(e) => setForm({ ...form, anonymous: e.target.checked })} /> {t('common.anonymous')}</label>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label={`${t('common.amount')} (৳)`}><Input required type="number" min={1} inputMode="numeric" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></Field>
+        <Field label={t('common.date')}><Input type="date" required value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></Field>
+        <Field label={t('common.method')}>
+          <Select value={form.method} onChange={(e) => setForm({ ...form, method: e.target.value as PaymentMethod['type'] })}>
+            {methodOptions(community?.paymentMethods ?? [], gift.method).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </Select>
+        </Field>
+        <Field label={t('donate.txn')}><Input value={form.txnRef} onChange={(e) => setForm({ ...form, txnRef: e.target.value })} /></Field>
+        {!gift.campaignId && (
+          <div className="col-span-2">
+            <Field label={t('common.fund')}>
+              <Select value={form.fund} onChange={(e) => setForm({ ...form, fund: e.target.value })}>
+                {funds?.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+              </Select>
+            </Field>
+          </div>
+        )}
+      </div>
+      <Field label={`${t('gifts.note')} (${t('common.optional')})`}><Input maxLength={500} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></Field>
+      <Field label={`${t('ledger.reason')} (${t('common.optional')})`}><Input maxLength={300} value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} /></Field>
+      {error && <p role="alert" className="rounded-lg bg-accent-soft px-3 py-2 text-sm text-accent">{error}</p>}
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="ghost" onClick={onCancel}>{t('common.cancel')}</Button>
+        <Button type="submit" disabled={req.isPending}>{t('common.save')}</Button>
+      </div>
+    </form>
   )
 }

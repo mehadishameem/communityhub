@@ -11,7 +11,7 @@ import { Community, MODULE_KEYS, type CommunityDoc } from '../../models/Communit
 import { Fund, Campaign, Notice, Payment, Donation, Expense, Pledge, type CampaignDoc } from '../../models/Money.js'
 import { withActivity } from '../activity/record.js'
 import { optionalAuth, visibleTo } from './access.js'
-import { GENERAL_FUND, ensureCurrentDues, campaignTotals, checkFund, ensureGeneralFund, fundBalances, yearSummary } from './ledger.js'
+import { GENERAL_FUND, ensureCurrentDues, pruneUnpaidDues, campaignTotals, checkFund, ensureGeneralFund, fundBalances, yearSummary } from './ledger.js'
 
 const id = z.string().refine(Types.ObjectId.isValid, 'invalid id')
 const oid = (v: string) => new Types.ObjectId(v)
@@ -134,6 +134,8 @@ export function settingsRouter(jwtSecret: string) {
       }
     })
     forgetCommunity(updated.slug)
+    // Moving the start later takes away unpaid months before it; moving it earlier adds them.
+    if (body.duesFrom) await pruneUnpaidDues(updated._id, { before: `${body.duesFrom}-01` })
     if (body.monthlyDue !== undefined || body.duesFrom !== undefined) await ensureCurrentDues(updated, true)
     res.json(publicCommunity(updated))
   })

@@ -20,7 +20,7 @@ export const useMembers = () => {
   return useQuery({ queryKey: [slug, 'members'], queryFn: () => api<Member[]>(c(slug, '/members')) })
 }
 
-export const useDues = (q: { year?: number; month?: number; memberId?: string }) => {
+export const useDues = (q: { year?: number; month?: number; memberId?: string; status?: Due['status'] }) => {
   const slug = useSlug()
   const qs = new URLSearchParams(
     Object.entries(q).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)]),
@@ -111,6 +111,16 @@ export const useDonationAction = () => {
   return useMutation({
     mutationFn: ({ id, action }: { id: string; action: 'approve' | 'reject' }) =>
       api<Donation>(c(slug, `/donations/${id}/${action}`), { method: 'POST' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [slug] }),
+  })
+}
+
+/** Any change under this community (edit, reverse, waive...), then refresh everything. */
+export const useCommunityRequest = () => {
+  const slug = useSlug()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ path, method = 'POST', body }: { path: string; method?: string; body?: unknown }) => api<unknown>(c(slug, path), { method, body }),
     onSuccess: () => qc.invalidateQueries({ queryKey: [slug] }),
   })
 }

@@ -196,6 +196,93 @@ describe.skipIf(!uri)('community data APIs (real database)', () => {
     expect(summary).toMatchObject({ donations: 50000, pledgedOutstanding: 0 })
   })
 
+  it('corrects mistakes: payments and gifts are edited or reversed with a reason, never deleted', async () => {
+    const balance = async () => ((await visitor.get('/funds')).body as { id: string; balance: number }[]).find((f) => f.id === 'general')!.balance
+    const [due] = (await as(treasurer).get(`/dues?memberId=${rahim}`)).body as { id: string }[]
+    const pay = await as(treasurer).post('/payments', { memberId: String(rahim), dueIds: [due!.id], method: 'cash', paidAt: '2026-01-05' })
+    expect(await balance()).toBe(50000)
+
+    // Fixing details keeps the payment; changing to bKash needs the transaction ID.
+    expect((await as(memberToken).patch(`/payments/${pay.body.id}`, { paidAt: '2026-01-06' })).status).toBe(403)
+    expect((await as(treasurer).patch(`/payments/${pay.body.id}`, { method: 'bkash' })).status).toBe(400)
+    expect((await as(treasurer).patch(`/payments/${pay.body.id}`, { memberId: String(rahim) })).status).toBe(400)
+    const fixed = await as(treasurer).patch(`/payments/${pay.body.id}`, { method: 'bkash', txnRef: 'BK9', paidAt: '2026-01-06', reason: 'wrong date' })
+    expect(fixed.body).toMatchObject({ method: 'bkash', txnRef: 'BK9', paidAt: '2026-01-06', amount: 50000 })
+    expect((await Activity.findOne({ communityId: gunaighor, action: 'payment.updated' }).lean())!.reason).toBe('wrong date')
+
+    // Reversing needs a reason; the month is owed again and the money leaves the totals.
+    expect((await as(treasurer).post(`/payments/${pay.body.id}/reverse`)).status).toBe(400)
+    const rev = await as(treasurer).post(`/payments/${pay.body.id}/reverse`, { reason: 'entered for the wrong member' })
+    expect(rev.body).toMatchObject({ status: 'reversed', reverseReason: 'entered for the wrong member' })
+    expect((await Due.findById(due!.id))!.status).toBe('due')
+    expect(await balance()).toBe(0)
+    expect((await as(treasurer).post(`/payments/${pay.body.id}/reverse`, { reason: 'again please' })).status).toBe(400)
+    expect((await as(treasurer).patch(`/payments/${pay.body.id}`, { paidAt: '2026-01-07' })).status).toBe(400)
+    expect(await Payment.countDocuments({ communityId: gunaighor })).toBe(1)
+
+    // A month can be waived (with a reason) and brought back; a paid month cannot.
+    expect((await as(treasurer).post(`/dues/${due!.id}/edit`, { action: 'waive' })).status).toBe(400)
+    expect((await as(treasurer).post(`/dues/${due!.id}/edit`, { action: 'waive', reason: 'was sick' })).body).toMatchObject({ status: 'waived', note: 'was sick' })
+    expect((await as(treasurer).post(`/dues/${due!.id}/edit`, { action: 'unwaive' })).body.status).toBe('due')
+    expect((await as(treasurer).post(`/dues/${due!.id}/edit`, { action: 'amount', amount: 30000, reason: 'half rate' })).body.amount).toBe(30000)
+
+    // Advance: refused while earlier months are owed; then adds future months already paid.
+    expect((await as(treasurer).post('/dues/advance', { memberId: String(rahim), months: 2 })).status).toBe(400)
+    await as(treasurer).post('/payments', { memberId: String(rahim), dueIds: [due!.id] })
+    const adv = await as(treasurer).post('/dues/advance', { memberId: String(rahim), months: 2 })
+    expect(adv.status).toBe(201)
+    expect(adv.body).toMatchObject({ status: 'approved', amount: 100000 })
+    expect(await Due.countDocuments({ communityId: gunaighor, memberId: rahim, advance: true, status: 'paid' })).toBe(2)
+    expect(await balance()).toBe(130000)
+    // Reversing an advance removes those future months instead of leaving them owed.
+    await as(treasurer).post(`/payments/${adv.body.id}/reverse`, { reason: 'money returned' })
+    expect(await Due.countDocuments({ communityId: gunaighor, memberId: rahim, advance: true })).toBe(0)
+    expect(await balance()).toBe(30000)
+    const supporter = await Member.create({ communityId: gunaighor, name: 'সমর্থক', joinedAt: '2025-01-01', type: 'supporter', status: 'active' })
+    expect((await as(treasurer).post('/dues/advance', { memberId: String(supporter._id), months: 1 })).status).toBe(400)
+
+    // Gifts: edit details, and reversing one paid against a promise puts the promise back.
+    const gift = await as(treasurer).post('/donations', { donorName: 'করিম', amount: 10000, method: 'cash' })
+    const edited = await as(treasurer).patch(`/donations/${gift.body.id}`, { amount: 12000, donorName: 'করিম সাহেব', reason: 'typo' })
+    expect(edited.body).toMatchObject({ amount: 12000, donorName: 'করিম সাহেব' })
+    expect((await as(treasurer).patch(`/donations/${gift.body.id}`, { anonymous: true })).body.donorName).toBe('নাম প্রকাশে অনিচ্ছুক')
+    expect(await balance()).toBe(42000)
+    expect((await as(treasurer).post(`/donations/${gift.body.id}/reverse`, { reason: 'counted twice' })).body.status).toBe('reversed')
+    expect(await balance()).toBe(30000)
+    expect((await visitor.get('/donations')).body).toHaveLength(0)
+
+    const promise = await as(treasurer).post('/pledges', { donorName: 'জামাল', amount: 50000 })
+    await as(treasurer).post(`/pledges/${promise.body.id}/pay`, { amount: 20000 })
+    const part = await Donation.findOne({ communityId: gunaighor, pledgeId: promise.body.id }).lean()
+    expect((await as(treasurer).patch(`/donations/${part!._id}`, { amount: 60000 })).status).toBe(400)
+    await as(treasurer).patch(`/donations/${part!._id}`, { amount: 25000 })
+    expect((await Pledge.findById(promise.body.id))!.paid).toBe(25000)
+    await as(treasurer).post(`/donations/${part!._id}/reverse`, { reason: 'bounced' })
+    expect(await Pledge.findById(promise.body.id).lean()).toMatchObject({ paid: 0, status: 'pending' })
+    expect(await verifyChain(gunaighor)).toMatchObject({ ok: true })
+  })
+
+  it('starts a member\'s dues when they start paying, not from the community start', async () => {
+    const now = thisMonthBD()
+    const back = now.month > 3 ? `${now.year}-${String(now.month - 3).padStart(2, '0')}` : `${now.year - 1}-${String(now.month + 9).padStart(2, '0')}`
+    await as(owner).patch('/settings', { duesFrom: back })
+    expect(await Due.countDocuments({ communityId: gunaighor, memberId: rahim })).toBe(4)
+    // A supporter made permanent today owes from this month only.
+    const s = await Member.create({ communityId: gunaighor, name: 'সমর্থক', joinedAt: '2025-01-01', type: 'supporter', status: 'active' })
+    const made = await as(owner).patch(`/members/${s._id}`, { type: 'permanent' })
+    expect(made.body.duesSince).toBeTruthy()
+    await as(owner).get('/dues')
+    expect(await Due.countDocuments({ communityId: gunaighor, memberId: s._id })).toBe(1)
+    // Moving the community start later removes unpaid months before it, but keeps paid ones.
+    const dues = (await as(treasurer).get(`/dues?memberId=${rahim}`)).body as { id: string; year: number; month: number }[]
+    await as(treasurer).post('/payments', { memberId: String(rahim), dueIds: [dues[0]!.id] })
+    const later = `${now.year}-${String(now.month).padStart(2, '0')}`
+    await as(owner).patch('/settings', { duesFrom: later })
+    expect(await Due.countDocuments({ communityId: gunaighor, memberId: rahim })).toBe(2)
+    // Unpaid months from any year can be listed.
+    expect((await as(treasurer).get(`/dues?memberId=${rahim}&status=due`)).body).toHaveLength(1)
+  })
+
   it('manages funds, expenses and balances', async () => {
     expect((await visitor.get('/funds')).body).toEqual([{ id: 'general', name: 'সাধারণ তহবিল', balance: 0 }])
     const zakat = await as(owner).post('/funds', { name: 'যাকাত তহবিল' })

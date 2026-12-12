@@ -158,6 +158,14 @@ export const seedDuesAndPayments = (members: Member[], monthlyDue: number) => {
   const payments: Payment[] = []
   members.forEach((m, idx) => {
     if (m.type !== 'permanent' || m.status !== 'active') return
+    // Last year's last two months: most paid, a few still owed (arrears carry into this year).
+    for (const month of [11, 12]) {
+      const id = `d-${m.id}-${CURRENT_YEAR - 1}-${month}`
+      const owed = idx % 5 === 2
+      dues.push({ id, memberId: m.id, year: CURRENT_YEAR - 1, month, amount: monthlyDue, status: owed ? 'due' : 'paid' })
+      if (!owed)
+        payments.push({ id: `p-${m.id}-${CURRENT_YEAR - 1}-${month}`, memberId: m.id, dueIds: [id], amount: monthlyDue, method: 'cash', txnRef: '', status: 'approved', fund: 'general', paidAt: `${CURRENT_YEAR - 1}-${month}-10`, recordedBy: 'কোষাধ্যক্ষ' })
+    }
     for (let month = 1; month <= CURRENT_MONTH; month++) {
       const id = `d-${m.id}-${CURRENT_YEAR}-${month}`
       const amount = monthlyDue

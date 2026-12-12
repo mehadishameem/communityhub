@@ -1,19 +1,19 @@
 import express, { Router } from 'express'
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
-import { Types } from 'mongoose'
+import { Types, type ClientSession } from 'mongoose'
 import { resolveCommunity } from '../../middleware/tenant.js'
 import { actorOf, permit } from '../../middleware/auth.js'
 import { AppError, badRequest, forbidden, notFound } from '../../lib/errors.js'
 import { fileStore } from '../../lib/files.js'
-import { DAY_RE, todayBD } from '../../lib/dates.js'
+import { DAY_RE, thisMonthBD, todayBD } from '../../lib/dates.js'
 import { toClient } from '../../lib/clientJson.js'
 import { normalisePhone } from '../../lib/identity.js'
 import { Member, Due, type MemberDoc } from '../../models/Member.js'
 import { Payment, Donation, Pledge, Expense, Campaign, Receipt, type PledgeDoc, type CampaignDoc, type ReceiptDoc, type ExpenseDoc } from '../../models/Money.js'
 import { withActivity } from '../activity/record.js'
 import { actorName, allowed, conflict, isStaff, mustLogIn, optionalAuth, ownMemberId, publicFormLimit, visibleTo } from './access.js'
-import { checkFund } from './ledger.js'
+import { checkFund, ensureCurrentDues } from './ledger.js'
 
 const id = z.string().refine(Types.ObjectId.isValid, 'invalid id')
 const oid = (v: string) => new Types.ObjectId(v)
@@ -30,6 +30,23 @@ const phone = text(20).optional().transform((v, ctx) => {
   return p ?? undefined
 })
 const ANONYMOUS = 'নাম প্রকাশে অনিচ্ছুক'
+
+/** A reason is required when taking money back, so the record explains itself. */
+const reasonText = z.string().trim().min(3, 'Write why (at least a few words)').max(300)
+const ym = (y: number, m: number) => `${y}-${String(m).padStart(2, '0')}`
+const nowYm = () => { const t = thisMonthBD(); return ym(t.year, t.month) }
+
+/** Moves a promise's paid amount when a gift against it is changed or reversed. */
+async function adjustPledge(communityId: Types.ObjectId, pledgeId: Types.ObjectId, delta: number, session: ClientSession | undefined) {
+  const p = await Pledge.findOne({ communityId, _id: pledgeId }).session(session ?? null)
+  if (!p) return
+  const paid = p.paid + delta
+  if (paid < 0) throw badRequest('The promise would go below zero')
+  if (paid > p.amount) throw badRequest('More than the promised amount', { amount: 'too_much' })
+  const status = p.status === 'cancelled' ? 'cancelled' : paid >= p.amount ? 'paid' : paid > 0 ? 'partial' : 'pending'
+  const done = await Pledge.updateOne({ communityId, _id: p._id, paid: p.paid }, { $set: { paid, status } }, { session })
+  if (!done.modifiedCount && delta !== 0) throw conflict('This promise changed just now. Please try again.')
+}
 
 const needsTxn = (m: string | undefined, txnRef: string | undefined) => (m === 'bkash' || m === 'nagad') && !txnRef?.trim()
 
@@ -61,7 +78,7 @@ export function moneyRouter(jwtSecret: string) {
 
   // ---------------- Monthly dues payments ----------------
 
-  const paymentsQuery = z.object({ status: z.enum(['submitted', 'approved', 'rejected']).optional(), memberId: id.optional() })
+  const paymentsQuery = z.object({ status: z.enum(['submitted', 'approved', 'rejected', 'reversed']).optional(), memberId: id.optional() })
 
   // Treasurers see all payments; a member sees only their own.
   r.get(`${base}/payments`, resolveCommunity, auth, mustLogIn, async (req, res) => {
@@ -144,38 +161,200 @@ export function moneyRouter(jwtSecret: string) {
 
   r.post(`${base}/payments/:id/:action`, resolveCommunity, auth, permit('payments.approve'), async (req, res) => {
     const paymentId = id.parse(req.params.id)
-    const action = z.enum(['approve', 'reject']).parse(req.params.action)
-    const reason = text(300).optional().parse(req.body?.reason)
+    const action = z.enum(['approve', 'reject', 'reverse']).parse(req.params.action)
+    const reason = (action === 'reverse' ? reasonText : text(300).optional()).parse(req.body?.reason)
     const communityId = req.community!._id
     const updated = await withActivity(req, async (session) => {
       const before = await Payment.findOne({ communityId, _id: oid(paymentId) }).session(session ?? null)
       if (!before) throw notFound('Payment not found')
-      if (before.status !== 'submitted') throw badRequest('Payment is not waiting for approval')
+      if (action === 'reverse') {
+        if (before.status !== 'approved') throw badRequest('Only a confirmed payment can be reversed')
+      } else if (before.status !== 'submitted') throw badRequest('Payment is not waiting for approval')
       if (action === 'approve') {
         const marked = await Due.updateMany({ communityId, _id: { $in: before.dueIds }, status: 'due' }, { $set: { status: 'paid' } }, { session })
         if (marked.modifiedCount !== before.dueIds.length) throw conflict('Some of these months are already paid by another payment. Reject this one instead.')
       }
-      const after = await Payment.findOneAndUpdate(
-        { communityId, _id: before._id, status: 'submitted' },
-        { $set: { status: action === 'approve' ? 'approved' : 'rejected', decidedBy: actorName(req) } },
-        { new: true, session },
-      )
-      if (!after) throw conflict('Someone else decided this payment just now')
+      let reopened: string[] = []
+      if (action === 'reverse') {
+        // The months it paid are owed again. Months added only because of this advance payment are removed.
+        const dues = await Due.find({ communityId, _id: { $in: before.dueIds } }).session(session ?? null).lean()
+        reopened = dues.map((d) => ym(d.year, d.month))
+        const future = dues.filter((d) => d.advance && ym(d.year, d.month) > nowYm()).map((d) => d._id)
+        if (future.length) await Due.deleteMany({ communityId, _id: { $in: future }, status: 'paid' }, { session })
+        await Due.updateMany({ communityId, _id: { $in: before.dueIds }, status: 'paid' }, { $set: { status: 'due' } }, { session })
+      }
+      const next = action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : 'reversed'
+      const set: Record<string, unknown> = action === 'reverse' ? { status: next, reverseReason: reason, reversedBy: actorName(req) } : { status: next, decidedBy: actorName(req) }
+      const after = await Payment.findOneAndUpdate({ communityId, _id: before._id, status: before.status }, { $set: set }, { new: true, session })
+      if (!after) throw conflict('Someone else changed this payment just now')
       const member = await Member.findOne({ communityId, _id: before.memberId }).session(session ?? null).lean<MemberDoc>()
       return {
         result: after,
         activity: {
           communityId,
-          action: action === 'approve' ? 'payment.approved' : 'payment.rejected',
+          action: `payment.${action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : 'reversed'}`,
           actor: actorOf(req),
           entity: { type: 'payment', id: after._id, label: memberLabel(member) },
           before: before.toObject(),
           after: after.toObject(),
           reason,
+          ...(reopened.length ? { meta: { months: reopened } } : {}),
         },
       }
     })
     res.json(updated.toJSON())
+  })
+
+  const paymentEdit = z
+    .object({ method: method.optional(), txnRef: text(60).optional(), paidAt: day.optional(), fund: text(40).optional(), reason: text(300).optional() })
+    .strict()
+
+  /**
+   * Fixes the details of a payment: how it was paid, the transaction ID, the date, or the fund.
+   * The member and the months cannot change here: reverse it and record it again, so the record
+   * shows what happened.
+   */
+  r.patch(`${base}/payments/:id`, resolveCommunity, auth, permit('payments.approve'), async (req, res) => {
+    const paymentId = id.parse(req.params.id)
+    const { reason, ...body } = paymentEdit.parse(req.body ?? {})
+    const communityId = req.community!._id
+    if (body.fund) await checkFund(communityId, body.fund)
+    const updated = await withActivity(req, async (session) => {
+      const before = await Payment.findOne({ communityId, _id: oid(paymentId) }).session(session ?? null)
+      if (!before) throw notFound('Payment not found')
+      if (before.status === 'rejected' || before.status === 'reversed') throw badRequest('A rejected or reversed payment cannot be changed')
+      const set = Object.fromEntries(Object.entries(body).filter(([, v]) => v !== undefined))
+      if (needsTxn(set.method ?? before.method, set.txnRef ?? before.txnRef)) throw badRequest('Transaction ID is required for mobile payments', { txnRef: 'required' })
+      if (!Object.keys(set).length) throw badRequest('Nothing to change')
+      const after = await Payment.findOneAndUpdate({ communityId, _id: before._id, status: before.status }, { $set: set }, { new: true, session, runValidators: true })
+      if (!after) throw conflict('Someone else changed this payment just now')
+      const member = await Member.findOne({ communityId, _id: before.memberId }).session(session ?? null).lean<MemberDoc>()
+      return {
+        result: after,
+        activity: { communityId, action: 'payment.updated', actor: actorOf(req), entity: { type: 'payment', id: after._id, label: memberLabel(member) }, before: before.toObject(), after: after.toObject(), reason },
+      }
+    })
+    res.json(updated.toJSON())
+  })
+
+  // ---------------- Single months ----------------
+
+  /** Waive a month (the member is excused), bring a waived month back, or change one unpaid month's amount. */
+  const dueEdit = z.discriminatedUnion('action', [
+    z.object({ action: z.literal('waive'), reason: reasonText }),
+    z.object({ action: z.literal('unwaive'), reason: text(300).optional() }),
+    z.object({ action: z.literal('amount'), amount: z.number().int().min(0).max(10_000_000_000), reason: reasonText }),
+  ])
+
+  r.post(`${base}/dues/:id/edit`, resolveCommunity, auth, permit('payments.approve'), async (req, res) => {
+    const dueId = id.parse(req.params.id)
+    const body = dueEdit.parse(req.body ?? {})
+    const communityId = req.community!._id
+    const updated = await withActivity(req, async (session) => {
+      const before = await Due.findOne({ communityId, _id: oid(dueId) }).session(session ?? null)
+      if (!before) throw notFound('Month not found')
+      if (before.status === 'paid') throw badRequest('This month is paid. Reverse the payment first if it was wrong.')
+      if (body.action === 'unwaive' && before.status !== 'waived') throw badRequest('This month is not waived')
+      if (body.action !== 'unwaive' && before.status !== 'due') throw badRequest('This month is already waived')
+      if (body.action === 'waive' || body.action === 'amount') {
+        const held = await Payment.exists({ communityId, status: 'submitted', dueIds: before._id }).session(session ?? null)
+        if (held) throw badRequest('A payment for this month is waiting for approval. Approve or reject it first.')
+      }
+      const set: Record<string, unknown> =
+        body.action === 'waive' ? { status: 'waived', note: body.reason } : body.action === 'unwaive' ? { status: 'due', note: body.reason ?? '' } : { amount: body.amount, note: body.reason }
+      const after = await Due.findOneAndUpdate({ communityId, _id: before._id, status: before.status }, { $set: set }, { new: true, session })
+      if (!after) throw conflict('Someone else changed this month just now')
+      const member = await Member.findOne({ communityId, _id: before.memberId }).session(session ?? null).lean<MemberDoc>()
+      return {
+        result: after,
+        activity: {
+          communityId,
+          action: body.action === 'waive' ? 'due.waived' : body.action === 'unwaive' ? 'due.unwaived' : 'due.amount_changed',
+          actor: actorOf(req),
+          entity: { type: 'due', id: after._id, label: `${memberLabel(member) ?? ''} ${ym(after.year, after.month)}`.trim() },
+          before: before.toObject(),
+          after: after.toObject(),
+          reason: body.reason,
+        },
+      }
+    })
+    res.json(updated.toJSON())
+  })
+
+  const advanceBody = z.object({
+    memberId: id,
+    months: z.number().int().min(1, 'At least one month').max(24, 'At most 24 months ahead'),
+    method: method.default('cash'),
+    txnRef: text(60).default(''),
+    fund: text(40).optional(),
+    paidAt: day.optional(),
+  })
+
+  /**
+   * Money paid ahead: adds the next months after the member's last month and records them paid,
+   * in one step, so no unpaid future months are left lying around.
+   */
+  r.post(`${base}/dues/advance`, resolveCommunity, auth, permit('payments.record'), async (req, res) => {
+    const body = advanceBody.parse(req.body)
+    const community = req.community!
+    const communityId = community._id
+    const monthlyDue = community.monthlyDue ?? 0
+    if (monthlyDue <= 0) throw badRequest('Set a monthly amount in Settings first')
+    if (needsTxn(body.method, body.txnRef)) throw badRequest('Transaction ID is required for mobile payments', { txnRef: 'required' })
+    const fund = body.fund ?? community.duesFund ?? 'general'
+    await checkFund(communityId, fund)
+    await ensureCurrentDues(community)
+    const payment = await withActivity(req, async (session) => {
+      const member = await Member.findOne({ communityId, _id: oid(body.memberId) }).session(session ?? null).lean<MemberDoc>()
+      if (!member) throw badRequest('Member not found', { memberId: 'invalid' })
+      if (member.type !== 'permanent' || member.status !== 'active') throw badRequest('Only active permanent members pay monthly dues', { memberId: 'not_permanent' })
+      const owing = await Due.countDocuments({ communityId, memberId: member._id, status: 'due' }).session(session ?? null)
+      if (owing) throw badRequest('This member still owes earlier months. Collect those first.', { months: 'arrears' })
+      const last = await Due.findOne({ communityId, memberId: member._id }).sort({ year: -1, month: -1 }).session(session ?? null).lean()
+      let { year: y, month: m } = thisMonthBD()
+      if (last && ym(last.year, last.month) >= ym(y, m)) ({ year: y, month: m } = last)
+      const months: { year: number; month: number }[] = []
+      for (let i = 0; i < body.months; i++) {
+        if (m === 12) {
+          y += 1
+          m = 1
+        } else m += 1
+        months.push({ year: y, month: m })
+      }
+      const created = await Due.insertMany(
+        months.map((x) => ({ communityId, memberId: member._id, ...x, amount: monthlyDue, status: 'paid', advance: true })),
+        { session },
+      )
+      const [pay] = await Payment.create(
+        [
+          {
+            communityId,
+            memberId: member._id,
+            dueIds: created.map((d) => d._id),
+            amount: monthlyDue * months.length,
+            method: body.method,
+            txnRef: body.txnRef,
+            status: 'approved',
+            fund,
+            paidAt: body.paidAt ?? todayBD(),
+            recordedBy: actorName(req),
+          },
+        ],
+        { session },
+      )
+      return {
+        result: pay!,
+        activity: {
+          communityId,
+          action: 'payment.recorded',
+          actor: actorOf(req),
+          entity: { type: 'payment', id: pay!._id, label: memberLabel(member) },
+          after: pay!.toObject(),
+          meta: { months: months.map((x) => ym(x.year, x.month)), advance: true },
+        },
+      }
+    })
+    res.status(201).json(payment.toJSON())
   })
 
   // ---------------- One-time gifts ----------------
@@ -255,30 +434,75 @@ export function moneyRouter(jwtSecret: string) {
 
   r.post(`${base}/donations/:id/:action`, resolveCommunity, auth, permit('payments.approve'), async (req, res) => {
     const donationId = id.parse(req.params.id)
-    const action = z.enum(['approve', 'reject']).parse(req.params.action)
-    const reason = text(300).optional().parse(req.body?.reason)
+    const action = z.enum(['approve', 'reject', 'reverse']).parse(req.params.action)
+    const reason = (action === 'reverse' ? reasonText : text(300).optional()).parse(req.body?.reason)
     const communityId = req.community!._id
     const updated = await withActivity(req, async (session) => {
       const before = await Donation.findOne({ communityId, _id: oid(donationId) }).session(session ?? null)
       if (!before) throw notFound('Gift not found')
-      if (before.status !== 'submitted') throw badRequest('This gift is not waiting for a check')
-      const after = await Donation.findOneAndUpdate(
-        { communityId, _id: before._id, status: 'submitted' },
-        { $set: { status: action === 'approve' ? 'approved' : 'rejected', decidedBy: actorName(req) } },
-        { new: true, session },
-      )
-      if (!after) throw conflict('Someone else decided this gift just now')
+      if (action === 'reverse') {
+        if (before.status !== 'approved') throw badRequest('Only a confirmed gift can be reversed')
+      } else if (before.status !== 'submitted') throw badRequest('This gift is not waiting for a check')
+      const next = action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : 'reversed'
+      const set: Record<string, unknown> = action === 'reverse' ? { status: next, reverseReason: reason, reversedBy: actorName(req) } : { status: next, decidedBy: actorName(req) }
+      const after = await Donation.findOneAndUpdate({ communityId, _id: before._id, status: before.status }, { $set: set }, { new: true, session })
+      if (!after) throw conflict('Someone else changed this gift just now')
+      // Money taken back from a promise: the promise is owed again.
+      if (action === 'reverse' && before.pledgeId) await adjustPledge(communityId, before.pledgeId, -before.amount, session)
       return {
         result: after,
         activity: {
           communityId,
-          action: action === 'approve' ? 'donation.approved' : 'donation.rejected',
+          action: `donation.${next}`,
           actor: actorOf(req),
           entity: { type: 'donation', id: after._id, label: after.donorName },
           before: before.toObject(),
           after: after.toObject(),
           reason,
         },
+      }
+    })
+    res.json(updated.toJSON())
+  })
+
+  const donationEdit = z
+    .object({
+      donorName: text(100).optional(),
+      phone,
+      note: text(500).optional(),
+      txnRef: text(60).optional(),
+      amount: amount.optional(),
+      fund: text(40).optional(),
+      method: method.optional(),
+      date: day.optional(),
+      anonymous: z.boolean().optional(),
+      reason: text(300).optional(),
+    })
+    .strict()
+
+  /** Fixes a gift's details. Every change is kept in the activity log with the old and new values. */
+  r.patch(`${base}/donations/:id`, resolveCommunity, auth, permit('payments.approve'), async (req, res) => {
+    const donationId = id.parse(req.params.id)
+    const { reason, ...body } = donationEdit.parse(req.body ?? {})
+    const communityId = req.community!._id
+    if (body.fund) await checkFund(communityId, body.fund)
+    const updated = await withActivity(req, async (session) => {
+      const before = await Donation.findOne({ communityId, _id: oid(donationId) }).session(session ?? null)
+      if (!before) throw notFound('Gift not found')
+      if (before.status === 'rejected' || before.status === 'reversed') throw badRequest('A rejected or reversed gift cannot be changed')
+      const set: Record<string, unknown> = Object.fromEntries(Object.entries(body).filter(([, v]) => v !== undefined))
+      if (set.fund && before.campaignId && set.fund !== before.fund) throw badRequest('A gift to an appeal stays in the appeal\'s fund', { fund: 'campaign' })
+      if (body.anonymous === true) set.donorName = ANONYMOUS
+      else if (body.anonymous === false && !body.donorName && before.donorName === ANONYMOUS) throw badRequest('Enter the donor\'s name', { donorName: 'required' })
+      else if (body.donorName === '') set.donorName = ANONYMOUS
+      if (!Object.keys(set).length) throw badRequest('Nothing to change')
+      if (set.amount !== undefined && set.amount !== before.amount && before.pledgeId && before.status === 'approved')
+        await adjustPledge(communityId, before.pledgeId, (set.amount as number) - before.amount, session)
+      const after = await Donation.findOneAndUpdate({ communityId, _id: before._id, status: before.status }, { $set: set }, { new: true, session, runValidators: true })
+      if (!after) throw conflict('Someone else changed this gift just now')
+      return {
+        result: after,
+        activity: { communityId, action: 'donation.updated', actor: actorOf(req), entity: { type: 'donation', id: after._id, label: after.donorName }, before: before.toObject(), after: after.toObject(), reason },
       }
     })
     res.json(updated.toJSON())

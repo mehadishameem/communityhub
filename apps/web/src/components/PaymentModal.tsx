@@ -4,8 +4,9 @@ import type { Due, Member, Payment, PaymentMethod } from '../api/types'
 import { useCommunity, useCommunityMutation } from '../api/hooks'
 import { ApiError } from '../api/client'
 import { Button, Field, Input, Modal, Select } from './ui'
-import { money, monthName } from '../lib/format'
+import { money, monthName, yearStr } from '../lib/format'
 import { cn } from '../lib/cn'
+import { CURRENT_YEAR } from '../mocks/data'
 
 interface Props {
   open: boolean
@@ -25,7 +26,6 @@ export function PaymentModal({ open, onClose, onDone, member, dues, preselect, a
   const [selected, setSelected] = useState<string[]>([])
   const [method, setMethod] = useState<PaymentMethod['type']>(asMember ? 'bkash' : 'cash')
   const [txnRef, setTxnRef] = useState('')
-  const fund = 'general' // monthly dues always go to the general fund
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -36,6 +36,8 @@ export function PaymentModal({ open, onClose, onDone, member, dues, preselect, a
     }
   }, [open, preselect, dues])
 
+  // Arrears can span years: then each month also shows its year.
+  const mixedYears = new Set(dues.map((d) => d.year)).size > 1 || dues.some((d) => d.year !== CURRENT_YEAR)
   const total = dues.filter((d) => selected.includes(d.id)).reduce((s, d) => s + d.amount, 0)
   const toggle = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))
 
@@ -43,7 +45,7 @@ export function PaymentModal({ open, onClose, onDone, member, dues, preselect, a
     e.preventDefault()
     setError(null)
     try {
-      await mutation.mutateAsync({ memberId: member.id, dueIds: selected, method, txnRef, fund, asMember, recordedBy })
+      await mutation.mutateAsync({ memberId: member.id, dueIds: selected, method, txnRef, asMember, recordedBy })
       onDone()
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t('common.error'))
@@ -68,6 +70,7 @@ export function PaymentModal({ open, onClose, onDone, member, dues, preselect, a
                 )}
               >
                 {monthName(d.month, 'short')}
+                {mixedYears && <span className="block text-[10px] opacity-75">{yearStr(d.year)}</span>}
               </button>
             ))}
           </div>

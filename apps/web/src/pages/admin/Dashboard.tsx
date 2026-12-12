@@ -1,12 +1,13 @@
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { CreditCard, Gift, Megaphone, Receipt, UserPlus } from 'lucide-react'
-import { useCommunity, useMembers, usePayments, useSlug, useSummary, allTime } from '../../api/hooks'
+import { useState } from 'react'
+import { useCommunity, useMembers, usePayments, useSlug, useSummary, useYears, allTime } from '../../api/hooks'
 import { CURRENT_YEAR } from '../../mocks/data'
 import { useSession, can } from '../../lib/session'
-import { Card, Loading, Stat } from '../../components/ui'
+import { Card, Loading, Select, Stat } from '../../components/ui'
 import { MonthlyChart } from '../../components/MonthlyChart'
-import { date, money, num, pct } from '../../lib/format'
+import { date, money, num, pct, yearStr } from '../../lib/format'
 
 export default function Dashboard() {
   const { t } = useTranslation()
@@ -14,6 +15,9 @@ export default function Dashboard() {
   const { session } = useSession()
   const { data: community } = useCommunity()
   const { data: s } = useSummary(CURRENT_YEAR)
+  const years = useYears()
+  const [chartYear, setChartYear] = useState(CURRENT_YEAR)
+  const chart = useSummary(chartYear)
   const pending = usePayments({ status: 'submitted' })
   const { data: members } = useMembers()
   const a = `/c/${slug}/admin`
@@ -60,8 +64,13 @@ export default function Dashboard() {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <h2 className="mb-3 font-semibold">{t('dash.monthly')}</h2>
-          <MonthlyChart data={s.monthly} />
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">{t('dash.monthly')}</h2>
+            <Select aria-label={t('common.year')} className="w-28" value={chartYear} onChange={(e) => setChartYear(Number(e.target.value))}>
+              {years.map((y) => <option key={y} value={y}>{yearStr(y)}</option>)}
+            </Select>
+          </div>
+          {chart.data ? <MonthlyChart data={chart.data.monthly} /> : <Loading variant="card" />}
         </Card>
         <div className="space-y-6">
           <Card>

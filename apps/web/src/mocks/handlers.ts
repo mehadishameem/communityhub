@@ -99,10 +99,11 @@ export const handlers = [
     const year = Number(url.searchParams.get('year') ?? 0)
     const month = Number(url.searchParams.get('month') ?? 0)
     const memberId = url.searchParams.get('memberId')
+    const status = url.searchParams.get('status')
     return HttpResponse.json(
-      db.dues.filter(
-        (d) => (!year || d.year === year) && (!month || d.month === month) && (!memberId || d.memberId === memberId),
-      ),
+      db.dues
+        .filter((d) => (!year || d.year === year) && (!month || d.month === month) && (!memberId || d.memberId === memberId) && (!status || d.status === status))
+        .sort((a, b) => a.year - b.year || a.month - b.month),
     )
   }),
 
@@ -147,11 +148,22 @@ export const handlers = [
     return HttpResponse.json(payment, { status: 201 })
   }),
 
-  http.post(`${base}/payments/:id/:action`, async ({ params }) => {
+  http.post(`${base}/payments/:id/:action`, async ({ params, request }) => {
     await wait()
     if (!guard(params.slug)) return notFound()
     const payment = db.payments.find((p) => p.id === params.id)
     if (!payment) return notFound()
+    if (params.action === 'reverse') {
+      const reason = (((await request.json().catch(() => ({}))) as { reason?: string }).reason ?? '').trim()
+      if (payment.status !== 'approved') return bad('Only a confirmed payment can be reversed')
+      if (reason.length < 3) return bad('Write why (at least a few words)', { reason: 'required' })
+      db.dues = db.dues.filter((d) => !(payment.dueIds.includes(d.id) && d.advance))
+      db.dues.filter((d) => payment.dueIds.includes(d.id) && d.status === 'paid').forEach((d) => (d.status = 'due'))
+      payment.status = 'reversed'
+      payment.reverseReason = reason
+      save()
+      return HttpResponse.json(payment)
+    }
     if (payment.status !== 'submitted') return bad('Payment is not waiting for approval')
     if (params.action === 'approve') {
       payment.status = 'approved'
@@ -161,6 +173,58 @@ export const handlers = [
     } else return bad('Unknown action')
     save()
     return HttpResponse.json(payment)
+  }),
+
+  http.patch(`${base}/payments/:id`, async ({ params, request }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    const payment = db.payments.find((p) => p.id === params.id)
+    if (!payment) return notFound()
+    if (payment.status === 'reversed' || payment.status === 'rejected') return bad('A rejected or reversed payment cannot be changed')
+    const body = (await request.json()) as Partial<Payment>
+    const next = { ...payment, ...Object.fromEntries(Object.entries(body).filter(([k, v]) => v !== undefined && ['method', 'txnRef', 'paidAt', 'fund'].includes(k))) }
+    if ((next.method === 'bkash' || next.method === 'nagad') && !next.txnRef?.trim()) return bad('Transaction ID is required for mobile payments', { txnRef: 'required' })
+    Object.assign(payment, next)
+    save()
+    return HttpResponse.json(payment)
+  }),
+
+  http.post(`${base}/dues/advance`, async ({ params, request }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    const body = (await request.json()) as { memberId: string; months: number; method?: Payment['method']; txnRef?: string }
+    if (db.dues.some((d) => d.memberId === body.memberId && d.status === 'due')) return bad('This member still owes earlier months. Collect those first.')
+    const mine = db.dues.filter((d) => d.memberId === body.memberId).sort((a, b) => b.year - a.year || b.month - a.month)
+    let y = mine[0]?.year ?? new Date().getFullYear()
+    let m = mine[0]?.month ?? new Date().getMonth() + 1
+    const created = Array.from({ length: body.months }, () => {
+      if (m === 12) { y += 1; m = 1 } else m += 1
+      return { id: newId('d'), memberId: body.memberId, year: y, month: m, amount: db.community.monthlyDue, status: 'paid' as const, advance: true }
+    })
+    db.dues.push(...created)
+    const payment: Payment = {
+      id: newId('p'), memberId: body.memberId, dueIds: created.map((d) => d.id), amount: created.reduce((s, d) => s + d.amount, 0),
+      method: body.method ?? 'cash', txnRef: body.txnRef ?? '', status: 'approved', fund: db.community.duesFund ?? 'general',
+      paidAt: new Date().toISOString().slice(0, 10), recordedBy: 'কোষাধ্যক্ষ',
+    }
+    db.payments.push(payment)
+    save()
+    return HttpResponse.json(payment, { status: 201 })
+  }),
+
+  http.post(`${base}/dues/:id/edit`, async ({ params, request }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    const due = db.dues.find((d) => d.id === params.id)
+    if (!due) return notFound()
+    const body = (await request.json()) as { action: 'waive' | 'unwaive' | 'amount'; amount?: number; reason?: string }
+    if (due.status === 'paid') return bad('This month is paid. Reverse the payment first if it was wrong.')
+    if (body.action !== 'unwaive' && (body.reason ?? '').trim().length < 3) return bad('Write why (at least a few words)', { reason: 'required' })
+    if (body.action === 'waive') Object.assign(due, { status: 'waived', note: body.reason })
+    else if (body.action === 'unwaive') Object.assign(due, { status: 'due', note: '' })
+    else Object.assign(due, { amount: body.amount ?? due.amount, note: body.reason })
+    save()
+    return HttpResponse.json(due)
   }),
 
   http.get(`${base}/expenses`, async ({ params }) => {
@@ -248,13 +312,42 @@ export const handlers = [
     return HttpResponse.json(donation, { status: 201 })
   }),
 
-  http.post(`${base}/donations/:id/:action`, async ({ params }) => {
+  http.post(`${base}/donations/:id/:action`, async ({ params, request }) => {
     await wait()
     if (!guard(params.slug)) return notFound()
     const d = db.donations.find((x) => x.id === params.id)
     if (!d) return notFound()
+    if (params.action === 'reverse') {
+      const reason = (((await request.json().catch(() => ({}))) as { reason?: string }).reason ?? '').trim()
+      if (d.status && d.status !== 'approved') return bad('Only a confirmed gift can be reversed')
+      if (reason.length < 3) return bad('Write why (at least a few words)', { reason: 'required' })
+      d.status = 'reversed'
+      d.reverseReason = reason
+      const campaign = db.campaigns.find((c) => c.id === d.campaignId)
+      if (campaign) campaign.raised -= d.amount
+      save()
+      return HttpResponse.json(d)
+    }
     if (d.status !== 'submitted') return bad('This gift is not waiting for a check')
     d.status = params.action === 'approve' ? 'approved' : 'rejected'
+    save()
+    return HttpResponse.json(d)
+  }),
+
+  http.patch(`${base}/donations/:id`, async ({ params, request }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    const d = db.donations.find((x) => x.id === params.id)
+    if (!d) return notFound()
+    if (d.status === 'reversed' || d.status === 'rejected') return bad('A rejected or reversed gift cannot be changed')
+    const body = (await request.json()) as Partial<Donation> & { reason?: string }
+    const { reason, ...rest } = body
+    void reason
+    const before = d.amount
+    Object.assign(d, Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined)))
+    if (body.anonymous) d.donorName = 'নাম প্রকাশে অনিচ্ছুক'
+    const campaign = db.campaigns.find((c) => c.id === d.campaignId)
+    if (campaign) campaign.raised += d.amount - before
     save()
     return HttpResponse.json(d)
   }),

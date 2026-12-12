@@ -85,6 +85,8 @@ export interface Member {
   type: 'permanent' | 'supporter'
   joinedAt: string
   status: 'active' | 'inactive' | 'pending'
+  /** First day monthly dues apply (when they started paying). */
+  duesSince?: string
 }
 
 export type DueStatus = 'due' | 'paid' | 'waived'
@@ -96,6 +98,10 @@ export interface Due {
   month: number // 1-12
   amount: number // poisha
   status: DueStatus
+  /** Why it was waived or its amount changed. */
+  note?: string
+  /** Added because the member paid ahead. */
+  advance?: boolean
 }
 
 export interface Payment {
@@ -105,10 +111,12 @@ export interface Payment {
   amount: number
   method: PaymentMethod['type']
   txnRef: string
-  status: 'submitted' | 'approved' | 'rejected'
+  status: 'submitted' | 'approved' | 'rejected' | 'reversed'
   fund: string
   paidAt: string
   recordedBy: string
+  reverseReason?: string
+  reversedBy?: string
 }
 
 export interface Expense {
@@ -141,7 +149,8 @@ export interface Donation {
   anonymous: boolean
   pledgeId?: string
   /** Gifts reported on the website wait for a treasurer's check. Missing means confirmed. */
-  status?: 'submitted' | 'approved' | 'rejected'
+  status?: 'submitted' | 'approved' | 'rejected' | 'reversed'
+  reverseReason?: string
 }
 
 /** A promise to give: stays pending until the money actually arrives. */

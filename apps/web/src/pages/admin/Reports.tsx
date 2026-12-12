@@ -1,17 +1,18 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Download } from 'lucide-react'
-import { useDonations, useSummary } from '../../api/hooks'
+import { useDonations, useSummary, useYears } from '../../api/hooks'
 import { CURRENT_YEAR } from '../../mocks/data'
 import { Button, Card, Loading, SectionTitle, Select, Stat } from '../../components/ui'
 import { MonthlyChart } from '../../components/MonthlyChart'
-import { date, money, monthName, num, pct } from '../../lib/format'
+import { date, money, monthName, num, pct, yearStr } from '../../lib/format'
 
 export default function Reports() {
   const { t } = useTranslation()
   const [year, setYear] = useState(CURRENT_YEAR)
   const { data: s } = useSummary(year)
   const { data: donations } = useDonations()
+  const years = useYears()
 
   const exportCsv = () => {
     if (!s) return
@@ -31,7 +32,7 @@ export default function Reports() {
         action={
           <div className="flex gap-2">
             <Select aria-label={t('common.year')} value={year} onChange={(e) => setYear(Number(e.target.value))} style={{ width: '7rem' }}>
-              {[CURRENT_YEAR, CURRENT_YEAR - 1].map((y) => <option key={y} value={y}>{y}</option>)}
+              {years.map((y) => <option key={y} value={y}>{yearStr(y)}</option>)}
             </Select>
             <Button variant="secondary" onClick={exportCsv}><Download size={16} /> {t('reports.export')}</Button>
           </div>

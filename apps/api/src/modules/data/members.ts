@@ -11,7 +11,7 @@ import { Member, Due, type MemberDoc } from '../../models/Member.js'
 import type { CommunityDoc } from '../../models/Community.js'
 import { withActivity } from '../activity/record.js'
 import { allowed, isStaff, optionalAuth, ownMemberId, publicFormLimit, visibleTo } from './access.js'
-import { ensureCurrentDues } from './ledger.js'
+import { ensureCurrentDues, pruneUnpaidDues } from './ledger.js'
 
 const id = z.string().refine(Types.ObjectId.isValid, 'invalid id')
 const phone = z
@@ -37,6 +37,8 @@ const updateBody = z.object({
   ...memberFields,
   name: memberFields.name.optional(),
   status: z.enum(['active', 'inactive', 'pending']).optional(),
+  /** First day monthly dues apply to this member. Set automatically when they become a paying member. */
+  duesSince: z.union([z.literal(''), z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2026-04-01')]).optional(),
 }).strict()
 
 /** What visitors see about a member: no phone, no blood group. */
@@ -130,6 +132,11 @@ export function membersRouter(jwtSecret: string) {
         const set: Record<string, unknown> = Object.fromEntries(Object.entries(body).filter(([, v]) => v !== undefined))
         const activating = before.status !== 'active' && body.status === 'active'
         if (activating && !before.memberNo) set.memberNo = await nextMemberNo(community, session)
+        // Someone who starts paying now (supporter made permanent, or back from inactive) owes from this month,
+        // not from the community's dues start. Months they were not paying are never added.
+        const payingBefore = before.status === 'active' && before.type === 'permanent'
+        const payingAfter = (body.status ?? before.status) === 'active' && (body.type ?? before.type) === 'permanent'
+        if (body.duesSince === undefined && payingAfter && !payingBefore && before.status !== 'pending') set.duesSince = todayBD()
         const after = await Member.findOneAndUpdate({ communityId: community._id, _id: memberId }, { $set: set }, { new: true, session, runValidators: true })
         return {
           result: after!,
@@ -144,6 +151,7 @@ export function membersRouter(jwtSecret: string) {
         }
       }),
     )
+    if (body.duesSince) await pruneUnpaidDues(community._id, { memberId: updated._id, before: body.duesSince })
     if (updated.status === 'active') await ensureCurrentDues(community, true)
     res.json(updated.toJSON())
   })
@@ -152,6 +160,7 @@ export function membersRouter(jwtSecret: string) {
     year: z.coerce.number().int().min(2000).max(2100).optional(),
     month: z.coerce.number().int().min(1).max(12).optional(),
     memberId: id.optional(),
+    status: z.enum(['due', 'paid', 'waived']).optional(),
   })
 
   r.get(`${base}/dues`, resolveCommunity, auth, visibleTo('contributions'), async (req, res) => {
@@ -161,6 +170,7 @@ export function membersRouter(jwtSecret: string) {
     if (q.year) filter.year = q.year
     if (q.month) filter.month = q.month
     if (q.memberId) filter.memberId = new Types.ObjectId(q.memberId)
+    if (q.status) filter.status = q.status
     const dues = await Due.find(filter).sort({ year: 1, month: 1 }).lean()
     res.json(dues.map((d) => toClient(d as never)))
   })

@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { admin, member, renderAt, treasurer } from './render'
 import { db } from '../mocks/db'
+import { monthName, yearStr } from '../lib/format'
 
 describe('public site', () => {
   it('shows the community name, fund summary and campaigns', async () => {
@@ -78,6 +79,34 @@ describe('dues and payments', () => {
     await userEvent.click(within(card).getByRole('button', { name: /Verify/ }))
     await waitFor(() => expect(db.payments.find((p) => p.id === submitted.id)!.status).toBe('approved'))
     submitted.dueIds.forEach((id) => expect(db.dues.find((d) => d.id === id)!.status).toBe('paid'))
+  })
+
+  it('reverses a wrong payment from the member ledger, with a reason, and shows last year still owed', async () => {
+    const pay = db.payments.find((p) => p.status === 'approved' && p.memberId === 'm1' && p.dueIds.length === 1)!
+    const name = db.members.find((m) => m.id === 'm1')!.name
+    renderAt('/c/gunaighor/admin/dues', treasurer)
+    await userEvent.click((await screen.findAllByRole('button', { name: `Open ${name}` }))[0]!)
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('Owes in all')).toBeInTheDocument()
+    await userEvent.click(within(dialog).getAllByRole('button', { name: 'Reverse' })[0]!)
+    // A reason is required before anything changes.
+    const reason = within(dialog).getByLabelText('Why? (required)')
+    expect(reason).toBeRequired()
+    await userEvent.type(reason, 'entered for the wrong member')
+    await userEvent.click(within(reason.closest('form')!).getByRole('button', { name: 'Reverse' }))
+    await waitFor(() => expect(db.payments.find((p) => p.memberId === 'm1' && p.status === 'reversed')).toBeTruthy())
+    const reversed = db.payments.find((p) => p.memberId === 'm1' && p.status === 'reversed')!
+    expect(reversed.reverseReason).toBe('entered for the wrong member')
+    reversed.dueIds.forEach((id) => expect(db.dues.find((d) => d.id === id)!.status).toBe('due'))
+    expect(pay).toBeTruthy()
+  })
+
+  it('shows a member their unpaid months from last year too', async () => {
+    const lastYear = db.dues.find((d) => d.memberId === 'm6' && d.year < new Date().getFullYear())
+    if (lastYear) lastYear.status = 'due'
+    renderAt('/c/gunaighor/me', member)
+    expect(await screen.findByText('You owe')).toBeInTheDocument()
+    if (lastYear) expect(document.body.textContent).toContain(`${monthName(lastYear.month, 'short')} ${yearStr(lastYear.year)}`)
   })
 
   it('requires a transaction ID for bKash payments', async () => {

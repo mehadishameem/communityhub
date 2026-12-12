@@ -65,10 +65,11 @@ export async function ensureCurrentDues(community: CommunityDoc, force = false) 
     for (let [y, m] = start.split('-').map(Number) as [number, number]; `${y}-${String(m).padStart(2, '0')}` <= now && months.length < 120; m === 12 ? ((y += 1), (m = 1)) : (m += 1))
       months.push({ y, m, end: `${y}-${String(m).padStart(2, '0')}-31` })
     if (months.length) {
-      const members = await Member.find({ communityId: community._id, status: 'active', type: 'permanent', joinedAt: { $lte: `${now}-31` } }).select('_id joinedAt').lean<{ _id: Types.ObjectId; joinedAt?: string }[]>()
+      const members = await Member.find({ communityId: community._id, status: 'active', type: 'permanent', joinedAt: { $lte: `${now}-31` } }).select('_id joinedAt duesSince').lean<{ _id: Types.ObjectId; joinedAt?: string; duesSince?: string }[]>()
       const ops = members.flatMap((mem) =>
         months
-          .filter((x) => !mem.joinedAt || mem.joinedAt <= x.end)
+          // A month counts from the later of joining and the member's own dues start.
+          .filter((x) => (!mem.joinedAt || mem.joinedAt.slice(0, 7) <= x.end.slice(0, 7)) && (!mem.duesSince || mem.duesSince.slice(0, 7) <= x.end.slice(0, 7)))
           .map((x) => ({
             updateOne: {
               filter: { communityId: community._id, memberId: mem._id, year: x.y, month: x.m },
@@ -81,6 +82,27 @@ export async function ensureCurrentDues(community: CommunityDoc, force = false) 
     }
   }
   generated.set(id, tag)
+}
+
+/**
+ * Removes months that were added but should not be owed (the dues start moved later), unless
+ * something already points at them: paid or waived months, advance months, and months in a
+ * payment still waiting for approval all stay.
+ */
+export async function pruneUnpaidDues(communityId: Types.ObjectId, opts: { before: string; memberId?: Types.ObjectId }) {
+  const [y, m] = opts.before.split('-').map(Number) as [number, number]
+  const waiting = await Payment.find({ communityId, status: 'submitted' }).select('dueIds').lean<{ dueIds: Types.ObjectId[] }[]>()
+  const held = waiting.flatMap((p) => p.dueIds)
+  const filter: Record<string, unknown> = {
+    communityId,
+    status: 'due',
+    advance: { $ne: true },
+    _id: { $nin: held },
+    $or: [{ year: { $lt: y } }, { year: y, month: { $lt: m } }],
+  }
+  if (opts.memberId) filter.memberId = opts.memberId
+  const res = await Due.deleteMany(filter)
+  return res.deletedCount
 }
 
 /** The year's numbers for the dashboard and the public finances page. */
