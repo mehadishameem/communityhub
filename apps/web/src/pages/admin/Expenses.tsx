@@ -95,27 +95,33 @@ export default function Expenses() {
       />
       <Card className="divide-y divide-line/70 p-0">
         {data?.map((e) => (
-          <div key={e.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-4">
+          <div key={e.id} className="flex items-start gap-3 px-5 py-4">
             <div className="min-w-0 flex-1">
               <p className="font-medium">{e.title}</p>
               {e.description && <p className="mt-0.5 line-clamp-2 whitespace-pre-line text-sm text-muted">{e.description}</p>}
-              <p className="mt-1 text-xs text-muted">
-                {date(e.date)} · {e.createdBy} · <Badge>{cat(e.category)}</Badge>{' '}
+              <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted">
+                <span>{date(e.date)}</span>
+                <span>· {e.createdBy}</span>
+                <Badge>{cat(e.category)}</Badge>
                 {community?.modules.funds && <Badge tone="brand">{funds?.find((f) => f.id === e.fund)?.name}</Badge>}
               </p>
+              <div className="mt-2">
+                {e.hasReceipt ? (
+                  <a href={apiUrl(`/communities/${slug}/expenses/${e.id}/receipt`)} target="_blank" rel="noopener" className="inline-flex items-center gap-1 text-sm text-brand hover:underline" title={e.receiptName}>
+                    <FileText size={16} /> {t('transparency.viewReceipt')}
+                  </a>
+                ) : (
+                  <label className="inline-flex cursor-pointer items-center gap-1 text-sm text-muted hover:text-ink">
+                    <Upload size={16} /> {uploading === e.id ? t('common.loading') : t('expensesPage.attach')}
+                    <input type="file" accept="application/pdf,image/jpeg,image/png" className="sr-only" disabled={!!uploading} onChange={(ev) => { const f = ev.target.files?.[0]; if (f) void upload(e.id, f) }} />
+                  </label>
+                )}
+              </div>
             </div>
-            {e.hasReceipt ? (
-              <a href={apiUrl(`/communities/${slug}/expenses/${e.id}/receipt`)} target="_blank" rel="noopener" className="inline-flex items-center gap-1 text-sm text-brand hover:underline" title={e.receiptName}>
-                <FileText size={16} /> {t('transparency.viewReceipt')}
-              </a>
-            ) : (
-              <label className="inline-flex cursor-pointer items-center gap-1 text-sm text-muted hover:text-ink">
-                <Upload size={16} /> {uploading === e.id ? t('common.loading') : t('expensesPage.attach')}
-                <input type="file" accept="application/pdf,image/jpeg,image/png" className="sr-only" disabled={!!uploading} onChange={(ev) => { const f = ev.target.files?.[0]; if (f) void upload(e.id, f) }} />
-              </label>
-            )}
-            <span className="font-semibold tabular-nums">{money(e.amount)}</span>
-            <button type="button" onClick={() => startEdit(e)} aria-label={t('expensesPage.edit')} className="rounded-lg p-1.5 text-muted hover:bg-paper-2 hover:text-ink"><Pencil size={16} /></button>
+            <div className="flex shrink-0 flex-col items-end gap-1">
+              <span className="font-semibold tabular-nums">{money(e.amount)}</span>
+              <button type="button" onClick={() => startEdit(e)} aria-label={t('expensesPage.edit')} className="rounded-lg p-1.5 text-muted hover:bg-paper-2 hover:text-ink"><Pencil size={16} /></button>
+            </div>
           </div>
         ))}
       </Card>

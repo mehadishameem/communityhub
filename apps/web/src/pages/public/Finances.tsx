@@ -83,31 +83,34 @@ export default function Finances({ embedded = false }: { embedded?: boolean }) {
       ) : (
         <Card className="divide-y divide-line/70 p-0">
           {expenses.data?.map((e) => (
-            <div key={e.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-4">
-              <div className="min-w-0 flex-1">
-                {e.description ? (
-                  <button type="button" onClick={() => setOpen(open === e.id ? null : e.id)} aria-expanded={open === e.id} className="flex items-center gap-1 text-left font-medium hover:text-brand">
-                    {e.title}
-                    <ChevronDown size={16} className={cn('shrink-0 text-muted transition-transform', open === e.id && 'rotate-180')} />
-                  </button>
-                ) : (
-                  <p className="font-medium">{e.title}</p>
-                )}
-                <p className="text-xs text-muted">
-                  {date(e.date)} · <Badge>{t(`expenseCats.${e.category}`, { defaultValue: e.category })}</Badge>
-                  {fundName(e.fund) && <> · {fundName(e.fund)}</>}
-                </p>
+            <div key={e.id} className="px-5 py-4">
+              <div className="flex items-start gap-3">
+                <div className="min-w-0 flex-1">
+                  {e.description ? (
+                    <button type="button" onClick={() => setOpen(open === e.id ? null : e.id)} aria-expanded={open === e.id} className="flex items-start gap-1 text-left font-medium hover:text-brand">
+                      <span>{e.title}</span>
+                      <ChevronDown size={16} className={cn('mt-1 shrink-0 text-muted transition-transform', open === e.id && 'rotate-180')} />
+                    </button>
+                  ) : (
+                    <p className="font-medium">{e.title}</p>
+                  )}
+                  <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted">
+                    <span>{date(e.date)}</span>
+                    <Badge>{t(`expenseCats.${e.category}`, { defaultValue: e.category })}</Badge>
+                    {fundName(e.fund) && <span>{fundName(e.fund)}</span>}
+                  </p>
+                </div>
+                <div className="shrink-0 text-right">
+                  <p className="font-semibold tabular-nums">{money(e.amount)}</p>
+                  {e.hasReceipt && (
+                    <a href={apiUrl(`/communities/${slug}/expenses/${e.id}/receipt`)} target="_blank" rel="noopener" className="mt-1 inline-flex items-center gap-1 text-sm text-brand hover:underline" title={e.receiptName}>
+                      <FileText size={14} /> {t('transparency.viewReceipt')}
+                    </a>
+                  )}
+                </div>
               </div>
-              <span className="font-semibold tabular-nums">{money(e.amount)}</span>
-              {e.hasReceipt ? (
-                <a href={apiUrl(`/communities/${slug}/expenses/${e.id}/receipt`)} target="_blank" rel="noopener" className="inline-flex items-center gap-1 text-sm text-brand hover:underline" title={e.receiptName}>
-                  <FileText size={14} /> {t('transparency.viewReceipt')}
-                </a>
-              ) : (
-                <span className="w-24" />
-              )}
               {e.description && open === e.id && (
-                <p className="basis-full whitespace-pre-line rounded-xl bg-paper px-4 py-3 text-sm leading-relaxed text-ink/80">{e.description}</p>
+                <p className="mt-3 whitespace-pre-line rounded-xl bg-paper px-4 py-3 text-sm leading-relaxed text-ink/80">{e.description}</p>
               )}
             </div>
           ))}
