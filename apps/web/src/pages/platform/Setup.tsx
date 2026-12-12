@@ -8,6 +8,7 @@ import { api } from '../../api/client'
 import { seedCommunity } from '../../mocks/data'
 import { useSession } from '../../lib/session'
 import { Button, Card, Field, Input } from '../../components/ui'
+import { LogoUpload } from '../../components/LogoUpload'
 import { ModuleToggles } from '../../components/ModuleToggles'
 import { cn } from '../../lib/cn'
 
@@ -19,7 +20,7 @@ export default function Setup() {
   const base = seedCommunity()
   const [step, setStep] = useState(0)
   const [form, setForm] = useState({
-    nameEn: '', nameBn: '', address: '', brand: '#1d4ed8', accent: '#f59e0b', logoText: '',
+    nameEn: '', nameBn: '', address: '', brand: '#1d4ed8', accent: '#f59e0b', logoText: '', logoUrl: undefined as string | undefined,
     modules: base.modules, monthlyDue: '200', bkash: '', bankName: '', bankAccount: '',
   })
   const create = useMutation({
@@ -40,6 +41,7 @@ export default function Setup() {
       brand: form.brand,
       accent: form.accent,
       logoText: initials,
+      logoUrl: form.logoUrl,
       modules: form.modules,
       monthlyDue: Math.round(Number(form.monthlyDue) * 100),
       paymentMethods: [
@@ -71,6 +73,9 @@ export default function Setup() {
           )}
           {step === 1 && (
             <>
+              <Field label={t('settings.logo')}>
+                <LogoUpload value={form.logoUrl} fallback={initials} brand={form.brand} onChange={(logoUrl) => setForm({ ...form, logoUrl })} />
+              </Field>
               <div className="grid grid-cols-3 gap-3">
                 <Field label={t('settings.logoText')}><Input maxLength={4} value={form.logoText} placeholder={initials} onChange={(e) => setForm({ ...form, logoText: e.target.value.toUpperCase() })} /></Field>
                 <Field label={t('settings.brand')}><input type="color" aria-label={t('settings.brand')} value={form.brand} onChange={(e) => setForm({ ...form, brand: e.target.value })} className="h-11 w-full rounded-xl" /></Field>
@@ -78,7 +83,7 @@ export default function Setup() {
               </div>
               <div className="overflow-hidden rounded-xl ring-1 ring-line">
                 <div className="flex items-center gap-2 p-4 text-white" style={{ background: form.brand }}>
-                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-xs font-bold" style={{ color: form.brand }}>{initials}</span>
+                  {form.logoUrl ? <img src={form.logoUrl} alt="" className="h-9 w-9 rounded-lg bg-white object-contain" /> : <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-xs font-bold" style={{ color: form.brand }}>{initials}</span>}
                   <span className="font-semibold">{form.nameEn || 'Your community'}</span>
                 </div>
                 <div className="p-4">

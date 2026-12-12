@@ -52,6 +52,8 @@ export interface Community {
   name: { en: string; bn: string }
   tagline: { en: string; bn: string }
   logoText: string
+  /** Uploaded logo as an image URL (a data URL in the prototype). Falls back to logoText. */
+  logoUrl?: string
   brand: string
   accent: string
   locale: 'en' | 'bn'

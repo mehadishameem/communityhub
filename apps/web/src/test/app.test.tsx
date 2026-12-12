@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { admin, member, renderAt, treasurer } from './render'
 import { db } from '../mocks/db'
@@ -188,3 +188,18 @@ describe('promises (pending until paid)', () => {
   })
 })
 
+
+describe('community logo', () => {
+  it('lets an admin upload a logo and saves it', async () => {
+    renderAt('/c/gunaighor/admin/settings', admin)
+    await screen.findByText('Change logo', {}, { timeout: 4000 })
+    await userEvent.click(screen.getByText('Remove'))
+    expect(screen.getByText('Upload logo')).toBeInTheDocument()
+    const file = new File(['<svg xmlns="http://www.w3.org/2000/svg"/>'], 'logo.svg', { type: 'image/svg+xml' })
+    fireEvent.change(screen.getByLabelText('Upload logo', { selector: 'input' }), { target: { files: [file] } })
+    expect(await screen.findByText('Change logo')).toBeInTheDocument()
+    await userEvent.click(screen.getByText('Save'))
+    await waitFor(() => expect(db.community.logoUrl).toMatch(/^data:image\/svg\+xml/))
+    expect(db.community.logoUrl).not.toContain('0b5d3b')
+  })
+})

@@ -5,6 +5,7 @@ import type { Community, PaymentMethod } from '../../api/types'
 import { useCommunity, useCommunityMutation } from '../../api/hooks'
 import { useToast } from '../../lib/useToast'
 import { Button, Card, Field, Input, Loading, SectionTitle, Select, Textarea, Toast } from '../../components/ui'
+import { LogoUpload } from '../../components/LogoUpload'
 import { ModuleToggles } from '../../components/ModuleToggles'
 
 export default function Settings() {
@@ -44,7 +45,12 @@ export default function Settings() {
           <Field label={t('settings.nameBn')}><Input value={form.name.bn} onChange={(e) => set('name', { ...form.name, bn: e.target.value })} /></Field>
           <Field label={`${t('settings.tagline')} (EN)`}><Input value={form.tagline.en} onChange={(e) => set('tagline', { ...form.tagline, en: e.target.value })} /></Field>
           <Field label={`${t('settings.tagline')} (বাংলা)`}><Input value={form.tagline.bn} onChange={(e) => set('tagline', { ...form.tagline, bn: e.target.value })} /></Field>
-          <Field label={t('settings.logoText')}><Input maxLength={4} value={form.logoText} onChange={(e) => set('logoText', e.target.value.toUpperCase())} /></Field>
+          <div className="sm:col-span-2">
+            <Field label={t('settings.logo')}>
+              <LogoUpload value={form.logoUrl} fallback={form.logoText} brand={form.brand} onChange={(url) => set('logoUrl', url)} />
+            </Field>
+          </div>
+          <Field label={t('settings.logoText')} hint={t('settings.logoTextHelp')}><Input maxLength={4} value={form.logoText} onChange={(e) => set('logoText', e.target.value.toUpperCase())} /></Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label={t('settings.brand')}>
               <input type="color" aria-label={t('settings.brand')} value={form.brand} onChange={(e) => set('brand', e.target.value)} className="h-11 w-full cursor-pointer rounded-xl ring-1 ring-line" />

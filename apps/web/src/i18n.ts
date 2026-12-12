@@ -111,7 +111,7 @@ const en = {
   noticesPage: { title: 'Notices', add: 'Post notice', body: 'Message', pin: 'Keep at the top', posted: 'Notice posted' },
   settings: {
     title: 'Community settings', branding: 'Name and look', nameEn: 'Name in English', nameBn: 'Name in Bangla',
-    tagline: 'Tagline', brand: 'Main colour', accent: 'Highlight colour', logoText: 'Logo letters', modules: 'Features',
+    tagline: 'Tagline', brand: 'Main colour', accent: 'Highlight colour', logo: 'Logo', logoUpload: 'Upload logo', logoChange: 'Change logo', logoRemove: 'Remove', logoHelp: 'PNG, JPG or SVG, up to 5 MB. A square image looks best.', logoError: 'Please choose an image file under 5 MB.', logoText: 'Short letters', logoTextHelp: 'Shown when there is no logo, and used in member numbers.', modules: 'Features',
     modulesHelp: 'Turn off what your community does not need. Menus and pages change straight away.',
     language: 'Default language', dues: 'Monthly amount for permanent members (৳)', visibility: 'Who can see',
     contributionsVis: 'Contribution list', financesVis: 'Income and spending', public: 'Everyone', membersOnly: 'Members only',
@@ -252,7 +252,7 @@ const bn: Dict = {
   noticesPage: { title: 'নোটিশ', add: 'নোটিশ দিন', body: 'বার্তা', pin: 'সবার উপরে রাখুন', posted: 'নোটিশ প্রকাশিত হয়েছে' },
   settings: {
     title: 'কমিউনিটি সেটিংস', branding: 'নাম ও চেহারা', nameEn: 'ইংরেজিতে নাম', nameBn: 'বাংলায় নাম',
-    tagline: 'স্লোগান', brand: 'প্রধান রং', accent: 'বিশেষ রং', logoText: 'লোগোর অক্ষর', modules: 'ফিচারসমূহ',
+    tagline: 'স্লোগান', brand: 'প্রধান রং', accent: 'বিশেষ রং', logo: 'লোগো', logoUpload: 'লোগো আপলোড করুন', logoChange: 'লোগো বদলান', logoRemove: 'মুছে ফেলুন', logoHelp: 'PNG, JPG বা SVG, ৫ MB-এর মধ্যে। বর্গাকার ছবি সবচেয়ে ভালো দেখায়।', logoError: '৫ MB-এর কম একটি ছবি বাছুন।', logoText: 'সংক্ষিপ্ত নাম (অক্ষর)', logoTextHelp: 'লোগো না থাকলে এটি দেখাবে, সদস্য নম্বরেও ব্যবহার হয়।', modules: 'ফিচারসমূহ',
     modulesHelp: 'আপনার কমিউনিটির যা দরকার নেই, বন্ধ করে দিন। মেনু ও পাতা সঙ্গে সঙ্গে বদলে যাবে।',
     language: 'প্রধান ভাষা', dues: 'স্থায়ী সদস্যদের মাসিক চাঁদা (৳)', visibility: 'কারা দেখতে পাবেন',
     contributionsVis: 'চাঁদা ও অনুদানের তালিকা', financesVis: 'আয়-ব্যয়ের হিসাব', public: 'সবাই', membersOnly: 'শুধু সদস্যরা',

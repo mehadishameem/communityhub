@@ -7,15 +7,20 @@ import { useCommunity } from '../api/hooks'
 import { api } from '../api/client'
 import { Empty } from './ui'
 
-export const Logo = ({ community, size = 36 }: { community: Community; size?: number }) => (
-  <span
-    className="inline-flex shrink-0 items-center justify-center rounded-xl bg-brand font-semibold text-white"
-    style={{ width: size, height: size, fontSize: size * 0.34 }}
-    aria-hidden
-  >
-    {community.logoText}
-  </span>
-)
+export const Logo = ({ community, size = 36 }: { community: Community; size?: number }) =>
+  community.logoUrl ? (
+    <span className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white" style={{ width: size, height: size }} aria-hidden>
+      <img src={community.logoUrl} alt="" className="h-full w-full object-contain" />
+    </span>
+  ) : (
+    <span
+      className="inline-flex shrink-0 items-center justify-center rounded-xl bg-brand font-semibold text-white"
+      style={{ width: size, height: size, fontSize: size * 0.34 }}
+      aria-hidden
+    >
+      {community.logoText}
+    </span>
+  )
 
 export const useLocalName = (community?: Community) => {
   const { i18n } = useTranslation()
@@ -52,6 +57,13 @@ export function BrandTheme({ community }: { community?: Community }) {
     root.style.setProperty('--brand', community.brand)
     root.style.setProperty('--accent', community.accent)
     document.title = community.name.en
+    let icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
+    if (!icon) {
+      icon = document.createElement('link')
+      icon.rel = 'icon'
+      document.head.appendChild(icon)
+    }
+    if (community.logoUrl) icon.href = community.logoUrl
   }, [community])
   return null
 }

@@ -25,6 +25,7 @@ export const seedCommunity = (): Community => ({
     bn: '২০১৯ সাল থেকে প্রতিবেশীর পাশে প্রতিবেশী',
   },
   logoText: 'GCF',
+  logoUrl: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='31' fill='%230b5d3b'/><circle cx='32' cy='32' r='27' fill='none' stroke='%23f6f1e7' stroke-width='1.5' stroke-dasharray='3 3'/><path d='M16 31 32 18l16 13' fill='none' stroke='%23f6f1e7' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/><path d='M32 46s-10-6-10-12a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 6-10 12-10 12z' fill='%23e0582b'/></svg>",
   brand: '#0b5d3b',
   accent: '#e0582b',
   locale: 'bn',
