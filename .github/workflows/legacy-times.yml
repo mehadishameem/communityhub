@@ -1,0 +1,51 @@
+name: Restore old-site "added on" times for expenses
+
+# One-off, safe to run again: imported expenses get the old site's created_at
+# (kept in their import tag) as their "added on" time, instead of the import time.
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Change them (false = list only)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  times:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/api
+    env:
+      ATLAS_MONGODB_URI: ${{ secrets.ATLAS_MONGODB_URI }}
+      APPLY: ${{ inputs.apply }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+      - run: npm ci
+      - run: |
+          node --input-type=module -e '
+            import mongoose from "mongoose"
+            const u = new URL(process.env.ATLAS_MONGODB_URI.trim()); u.pathname = "/communityhub"
+            await mongoose.connect(u.toString(), { serverSelectionTimeoutMS: 20000 })
+            const col = mongoose.connection.db.collection("expenses")
+            const rows = await col.find({ legacyId: { $regex: ":expense:" } }).toArray()
+            for (const e of rows) {
+              const raw = e.legacyId.split(":expense:")[1]
+              // The old site saved Bangladesh time (UTC+6).
+              const at = new Date(raw.replace(" ", "T") + "+06:00")
+              if (isNaN(at)) { console.log("skip " + e.title + ": " + raw); continue }
+              console.log(e.title + ": date " + e.date + ", added " + raw + " (now " + e.createdAt?.toISOString() + ")")
+              if (process.env.APPLY === "true") await col.updateOne({ _id: e._id }, { $set: { createdAt: at } })
+            }
+            console.log(process.env.APPLY === "true" ? "Updated." : "List only.")
+            await mongoose.disconnect()
+          '
