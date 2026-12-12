@@ -142,4 +142,4 @@ export const usePlatformReview = () => {
 
 /** What the live site has switched on (Google sign-in, email reset codes). */
 export const useSiteConfig = () =>
-  useQuery({ queryKey: ['site-config'], queryFn: () => api<{ googleClientId?: string; emailReset: boolean }>('/config'), staleTime: 3600_000 })
+  useQuery({ queryKey: ['site-config'], queryFn: () => api<{ googleClientId?: string; emailReset: boolean }>('/config'), staleTime: 60_000 })
