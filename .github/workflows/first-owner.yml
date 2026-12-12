@@ -99,7 +99,7 @@ jobs:
             console.log("1. Health: OK, database " + health.body.db)
 
             const pub = await get("/communities/" + process.env.SLUG + "/public")
-            if (pub.status !== 200) fail("Community page failed: " + pub.status)
+            if (pub.status !== 200) fail("The live API cannot find the community (" + pub.status + "). It is probably using a different database. In Render → Logs, the start-up line should say database \"communityhub\".")
             console.log("2. Community found: " + pub.body.name?.en)
 
             const r = await fetch(api + "/communities/" + process.env.SLUG + "/auth/login", {

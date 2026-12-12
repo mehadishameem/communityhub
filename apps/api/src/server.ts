@@ -1,5 +1,5 @@
 import { loadConfig } from './config.js'
-import { connectDb, disconnectDb } from './db.js'
+import { connectDb, databaseName, disconnectDb } from './db.js'
 import { createApp } from './app.js'
 
 let config
@@ -14,7 +14,7 @@ try {
 const app = createApp(config)
 
 const server = app.listen(config.PORT, () => {
-  console.log(`CommunityHub API listening on port ${config.PORT} (${config.NODE_ENV})`)
+  console.log(`CommunityHub API listening on port ${config.PORT} (${config.NODE_ENV}), database "${databaseName(config.MONGODB_URI)}"`)
 })
 
 // Render sends SIGTERM on deploys: finish open requests, then close the database.
