@@ -282,4 +282,38 @@ describe.skipIf(!uri)('community data APIs (real database)', () => {
     const actions = (await Activity.find({ communityId: gunaighor, seq: { $type: 'number' } } as Record<string, unknown>).sort({ seq: 1 }).lean()).map((a) => a.action)
     expect(actions).toEqual(['member.created', 'notice.created', 'expense.created'])
   })
+
+  it('imports old-site data once: dry run first, then apply, and a second run changes nothing', async () => {
+    const legacy = {
+      source: 'oldsite',
+      members: [{ id: 1, name: 'মো: মোতালিব' }, { id: 73, name: 'নাম প্রকাশে অনিচ্ছুক' }, { id: 76, name: 'রাজু' }, { id: 77, name: 'রাজু' }],
+      payments: [
+        { id: 15, memberId: 1, month: 'June', year: 2025, amount: '500.00', status: 'paid', date: null, addedBy: 'Shameem' },
+        { id: 17, memberId: 73, month: 'June', year: 2025, amount: '1000.00', status: 'paid', date: null, addedBy: 'Shameem' },
+        { id: 41, memberId: 76, month: 'March', year: 2026, amount: '200.00', status: 'pending', date: '2026-03-04', addedBy: 'mrhasan' },
+      ],
+      expenses: [{ title: 'ঈদ উপহার', date: '2025-07-06', amount: '18020.00', description: 'x', receipt: 'a.pdf', addedBy: 'shameem', createdAt: '2025-11-13 20:44:33' }],
+      anonymousMemberIds: [73],
+      merge: [{ from: 76, to: 77 }],
+    }
+    expect((await as(treasurer).post('/import/legacy', legacy)).status).toBe(403)
+    const dry = await as(owner).post('/import/legacy', legacy)
+    expect(dry.body).toMatchObject({ apply: false, problems: [], members: { toCreate: 2 }, gifts: { toCreate: 3, waitingForCheck: 1 }, expenses: { toCreate: 1 } })
+    expect(await Donation.countDocuments({ communityId: gunaighor })).toBe(0)
+
+    const done = await request(app).post(`${G}/import/legacy?apply=1`).set('Authorization', owner).send(legacy)
+    expect(done.status).toBe(200)
+    const members = await Member.find({ communityId: gunaighor, legacyId: { $exists: true } }).sort({ memberNo: 1 }).lean()
+    expect(members.map((m) => [m.name, m.memberNo, m.type, m.joinedAt])).toEqual([['মো: মোতালিব', 'GCF-002', 'supporter', '2025-06-01'], ['রাজু', 'GCF-003', 'supporter', '2026-03-04']])
+    const gifts = await Donation.find({ communityId: gunaighor }).lean()
+    expect(gifts.find((g) => g.amount === 100000)).toMatchObject({ anonymous: true, donorName: 'নাম প্রকাশে অনিচ্ছুক', status: 'approved', date: '2025-06-01' })
+    expect(gifts.find((g) => g.amount === 20000)).toMatchObject({ status: 'submitted', donorName: 'রাজু' })
+    expect((await visitor.get('/expenses')).body[0]).toMatchObject({ amount: 1802000, receiptName: 'a.pdf' })
+    expect(await Activity.exists({ communityId: gunaighor, action: 'data.imported' })).toBeTruthy()
+
+    const again = await request(app).post(`${G}/import/legacy?apply=1`).set('Authorization', owner).send(legacy)
+    expect(again.body).toMatchObject({ members: { toCreate: 0, alreadyImported: 2 }, gifts: { toCreate: 0 }, expenses: { toCreate: 0 } })
+    expect(await Donation.countDocuments({ communityId: gunaighor })).toBe(3)
+    expect((await verifyChain(gunaighor)).ok).toBe(true)
+  })
 })

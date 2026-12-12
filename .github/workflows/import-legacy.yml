@@ -1,0 +1,79 @@
+name: Import old site data
+
+# Moves records from the old PHP site into a community. Run with apply = false first to see the
+# report; nothing is written then. Safe to repeat: records already imported are skipped.
+# Logs in as the community's owner (OWNER_PASSWORD secret; the phone number is read from the database).
+
+on:
+  workflow_dispatch:
+    inputs:
+      data:
+        description: Old data as JSON (members, payments, expenses; never passwords)
+        required: true
+      apply:
+        description: Write to the database (false = report only)
+        type: boolean
+        default: false
+      site:
+        description: Website address
+        default: https://communityhub-lilac.vercel.app
+      slug:
+        description: Community
+        default: gunaighor
+
+permissions:
+  contents: read
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/api
+    env:
+      ATLAS_MONGODB_URI: ${{ secrets.ATLAS_MONGODB_URI }}
+      OWNER_PASSWORD: ${{ secrets.OWNER_PASSWORD }}
+      DATA: ${{ inputs.data }}
+      APPLY: ${{ inputs.apply }}
+      SITE: ${{ inputs.site }}
+      SLUG: ${{ inputs.slug }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+      - run: npm ci
+      - name: Import
+        run: |
+          node --input-type=module -e '
+            import mongoose from "mongoose"
+            const fail = (m) => { console.log("::error::" + m); process.exit(1) }
+            const u = new URL(process.env.ATLAS_MONGODB_URI.trim()); u.pathname = "/communityhub"
+            await mongoose.connect(u.toString(), { serverSelectionTimeoutMS: 20000 })
+            const db = mongoose.connection.db
+            const community = await db.collection("communities").findOne({ slug: process.env.SLUG })
+            if (!community) fail("Community not found")
+            const owner = await db.collection("memberships").findOne({ communityId: community._id, role: "owner", status: "active" })
+            const user = owner && await db.collection("users").findOne({ _id: owner.userId })
+            await mongoose.disconnect()
+            if (!user?.phone) fail("Owner not found")
+            console.log("::add-mask::" + user.phone)
+
+            const api = process.env.SITE.replace(/\/$/, "") + "/api/v1/communities/" + process.env.SLUG
+            const login = await fetch(api + "/auth/login", { method: "POST", headers: { "content-type": "application/json", "user-agent": "CommunityHub import (GitHub Actions)" }, body: JSON.stringify({ phone: user.phone, password: process.env.OWNER_PASSWORD }) })
+            const session = await login.json().catch(() => null)
+            if (login.status !== 200) fail("Owner login failed: " + login.status + " " + (session?.error?.message ?? ""))
+
+            let data
+            try { data = JSON.parse(process.env.DATA) } catch { fail("The data is not valid JSON") }
+            const apply = process.env.APPLY === "true"
+            const r = await fetch(api + "/import/legacy" + (apply ? "?apply=1" : ""), { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + session.accessToken }, body: JSON.stringify(data) })
+            const report = await r.json().catch(() => null)
+            console.log(JSON.stringify(report, null, 2))
+            if (r.status !== 200) fail("Import refused: " + r.status)
+            if (report.problems?.length) fail("Problems found, nothing written")
+            console.log(apply ? "Imported." : "Report only. Nothing was written.")
+          '

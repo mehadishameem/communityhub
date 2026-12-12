@@ -50,9 +50,11 @@ const donationSchema = new Schema(
     status: { type: String, enum: ['submitted', 'approved', 'rejected'], default: 'approved' },
     recordedBy: { type: String },
     decidedBy: { type: String },
+    legacyId: { type: String },
   },
   { timestamps: true },
 )
+donationSchema.index({ communityId: 1, legacyId: 1 }, { unique: true, partialFilterExpression: { legacyId: { $type: 'string' } } })
 donationSchema.plugin(tenantPlugin)
 donationSchema.plugin(clientJsonPlugin)
 donationSchema.index({ communityId: 1, status: 1, date: -1 })
@@ -94,9 +96,11 @@ const expenseSchema = new Schema(
     fund: { type: String, default: 'general' },
     receiptName: { type: String, maxlength: 200 },
     createdBy: { type: String, default: '' },
+    legacyId: { type: String },
   },
   { timestamps: true },
 )
+expenseSchema.index({ communityId: 1, legacyId: 1 }, { unique: true, partialFilterExpression: { legacyId: { $type: 'string' } } })
 expenseSchema.plugin(tenantPlugin)
 expenseSchema.plugin(clientJsonPlugin)
 expenseSchema.index({ communityId: 1, date: -1 })

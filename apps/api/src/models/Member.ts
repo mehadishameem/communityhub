@@ -17,9 +17,12 @@ const memberSchema = new Schema(
     type: { type: String, enum: ['permanent', 'supporter'], default: 'permanent' },
     joinedAt: { type: String, required: true },
     status: { type: String, enum: ['active', 'inactive', 'pending'], default: 'active' },
+    /** Where an imported record came from (old site), so an import can run again safely. */
+    legacyId: { type: String },
   },
   { timestamps: true },
 )
+memberSchema.index({ communityId: 1, legacyId: 1 }, { unique: true, partialFilterExpression: { legacyId: { $type: 'string' } } })
 memberSchema.plugin(tenantPlugin)
 memberSchema.plugin(clientJsonPlugin)
 memberSchema.index({ communityId: 1, memberNo: 1 }, { unique: true, partialFilterExpression: { memberNo: { $gt: '' } } })
