@@ -1,0 +1,57 @@
+name: Live check (website + API, no login)
+
+# Checks the live website and that its /api forwarding reaches the API. Changes nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      site:
+        description: Website address
+        default: https://communityhub-lilac.vercel.app
+      slug:
+        description: Community
+        default: gunaighor
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SITE: ${{ inputs.site }}
+      SLUG: ${{ inputs.slug }}
+    steps:
+      - name: Check
+        run: |
+          node --input-type=module -e '
+            const site = process.env.SITE.replace(/\/$/, "")
+            const slug = process.env.SLUG
+            const fail = (m) => { console.log("::error::" + m); process.exit(1) }
+            const page = await fetch(site + "/c/" + slug)
+            const html = await page.text()
+            if (page.status !== 200 || !html.includes("<div id=\"root\"")) fail("Website page: " + page.status)
+            console.log("1. Website page loads")
+            let health
+            for (let i = 0; i < 12; i++) {
+              const r = await fetch(site + "/api/v1/health").catch(() => null)
+              if (r?.status === 200) { health = await r.json(); break }
+              console.log("Waiting for the API to wake up...")
+              await new Promise((r) => setTimeout(r, 10000))
+            }
+            if (!health) fail("API not reachable through the website")
+            console.log("2. API through the website: database " + health.db + ", version " + health.version)
+            for (const path of ["/public", "/funds", "/campaigns", "/notices", "/members", "/donations", "/pledges", "/reports/summary", "/expenses"]) {
+              const r = await fetch(site + "/api/v1/communities/" + slug + path)
+              const body = await r.json().catch(() => null)
+              console.log("   " + path + ": " + r.status + (Array.isArray(body) ? " (" + body.length + " items)" : ""))
+              if (r.status !== 200 && r.status !== 401) fail(path + " answered " + r.status)
+            }
+            const refresh = await fetch(site + "/api/v1/auth/refresh", { method: "POST", headers: { "X-CommunityHub": "1", Origin: site } })
+            if (refresh.status !== 401) fail("Refresh without a cookie should be 401, got " + refresh.status)
+            console.log("3. Login refresh route reachable (401 without a cookie, as expected)")
+            const pay = await fetch(site + "/api/v1/communities/" + slug + "/payments")
+            if (pay.status !== 401) fail("Payments without login should be 401, got " + pay.status)
+            console.log("4. Private data refused without login (401)")
+            console.log("All checks passed.")
+          '
