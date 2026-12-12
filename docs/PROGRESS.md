@@ -227,7 +227,10 @@ Main folders in `apps/web/src`:
 1. Get feedback from the committee on the live demo, and fix wording and layout.
 2. Optionally add the remaining Settings items from section 6.
 
-**Phase 1, the real backend** (`apps/api`, Express + MongoDB Atlas free tier on Render):
+**Phase 1, the real backend** (`apps/api`, Express + MongoDB Atlas free tier on Render). The full,
+detailed plan is in [BACKEND-PLAN.md](BACKEND-PLAN.md). It includes the **activity log** that records
+every login and every admin create, edit and delete, with who did it, before and after, date and time.
+In short:
 
 1. Data models: communities, users, memberships (role per community), members, dues, payments,
    donations, pledges, expenses, funds, campaigns, notices, invitations, audit log. Every record
@@ -271,3 +274,4 @@ Main folders in `apps/web/src`:
 | 12 Dec 2026 | Team management: invites, own passwords, password reset | `d9916e6` |
 | 12 Dec 2026 | No SMS: WhatsApp links, email codes, Google login for members | `36d510b` |
 | 12 Dec 2026 | Settings: contact details, funds, appeals, full home page editing | `5a6e6a1` |
+| 12 Dec 2026 | Progress log and detailed backend plan with activity log | — |
