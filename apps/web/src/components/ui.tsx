@@ -85,7 +85,9 @@ export const Field = ({ label, error, hint, children }: { label: string; error?:
 const inputCls = 'w-full rounded-lg border-0 bg-white px-3 py-2.5 text-[15px] ring-1 ring-line placeholder:text-muted/60 focus:ring-2 focus:ring-brand focus:outline-none'
 export const Input = (props: InputHTMLAttributes<HTMLInputElement>) => <input {...props} className={cn(inputCls, props.className)} />
 export const Textarea = (props: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea rows={3} {...props} className={cn(inputCls, props.className)} />
-export const Select = (props: SelectHTMLAttributes<HTMLSelectElement>) => <select {...props} className={cn(inputCls, 'pr-8', props.className)} />
+/** A width given by the caller (w-28, w-32...) replaces the default full width. */
+const sized = (className?: string) => (className && /(^|\s)w-\S+/.test(className) ? inputCls.replace('w-full ', '') : inputCls)
+export const Select = (props: SelectHTMLAttributes<HTMLSelectElement>) => <select {...props} className={cn(sized(props.className), 'pr-8', props.className)} />
 
 export function Modal({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   if (!open) return null
