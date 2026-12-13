@@ -1,0 +1,102 @@
+name: Database backup (daily)
+
+# Copies the whole "communityhub" database every night, locks the copy with a password, and keeps
+# it for 90 days as a download on this workflow run. Free: uses GitHub Actions only.
+#
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   ATLAS_MONGODB_URI   the Atlas connection string (already set)
+#   BACKUP_PASSPHRASE   a long password you make up and keep safe (password manager or on paper).
+#                       Without it nobody, including you, can open a backup. Never put it in chat.
+#
+# The repository is public, so backups are never uploaded unlocked. Each run also proves the copy
+# works: it unlocks it, restores it into a throw-away database, compares the record counts with the
+# real one, then deletes the throw-away database. The real database is only read, never changed.
+#
+# To restore: docs/BACKUPS.md.
+
+on:
+  schedule:
+    - cron: '30 20 * * *' # 02:30 in Bangladesh
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      URI: ${{ secrets.ATLAS_MONGODB_URI }}
+      PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      DB: communityhub
+      CHECK_DB: communityhub_backupcheck
+    steps:
+      - name: Check the secrets
+        run: |
+          if [ -z "$URI" ]; then echo "::error::The secret ATLAS_MONGODB_URI is missing."; exit 1; fi
+          if [ ${#PASSPHRASE} -lt 16 ]; then
+            echo "::error::Add the secret BACKUP_PASSPHRASE (at least 16 characters) under Settings → Secrets and variables → Actions. Backups are not saved without it."
+            echo "NO_KEY=1" >> "$GITHUB_ENV"
+          fi
+
+      - name: Install MongoDB tools
+        run: |
+          curl -fsSL -o tools.deb https://fastdl.mongodb.org/tools/db/mongodb-database-tools-ubuntu2404-x86_64-100.10.0.deb
+          sudo apt-get install -y -qq ./tools.deb >/dev/null
+          mongodump --version | head -1
+
+      - name: Copy the database
+        run: |
+          STAMP=$(TZ=Asia/Dhaka date +%Y-%m-%d_%H%M)
+          echo "STAMP=$STAMP" >> "$GITHUB_ENV"
+          mongodump --uri="$URI" --db="$DB" --archive=backup.archive --gzip --quiet
+          ls -l backup.archive
+          if [ ! -s backup.archive ]; then echo "::error::The copy is empty."; exit 1; fi
+
+      - name: Lock it with the password
+        if: env.NO_KEY != '1'
+        run: |
+          openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -in backup.archive -out "communityhub-$STAMP.archive.gz.enc" -pass env:PASSPHRASE
+          rm backup.archive
+
+      - name: Prove the backup opens and is complete
+        if: env.NO_KEY != '1'
+        run: |
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in "communityhub-$STAMP.archive.gz.enc" -out check.archive -pass env:PASSPHRASE
+          mongorestore --uri="$URI" --archive=check.archive --gzip --quiet --drop \
+            --nsFrom="$DB.*" --nsTo="$CHECK_DB.*"
+          rm check.archive
+          cat > count.js <<'EOF'
+          const real = db.getSiblingDB(process.env.DB), copy = db.getSiblingDB(process.env.CHECK_DB)
+          let bad = 0, total = 0
+          for (const c of real.getCollectionNames().sort()) {
+            const a = real[c].estimatedDocumentCount(), b = copy[c].countDocuments({})
+            total += b
+            if (a !== b) bad++
+            print(`${c}: ${a} live, ${b} in backup${a === b ? '' : '  <-- differs (a change during the copy?)'}`)
+          }
+          copy.dropDatabase()
+          print(`Total records in backup: ${total}`)
+          if (bad) quit(1)
+          EOF
+          npx -y mongosh@2 "$URI" --quiet --file count.js
+
+      - name: Keep for 90 days
+        if: env.NO_KEY != '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: communityhub-backup-${{ env.STAMP }}
+          path: communityhub-*.archive.gz.enc
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: Fail when the password secret is missing
+        if: env.NO_KEY == '1'
+        run: |
+          echo "::error::The database copy worked, but nothing was saved because BACKUP_PASSPHRASE is not set."
+          exit 1
