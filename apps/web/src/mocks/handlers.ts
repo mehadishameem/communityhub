@@ -455,6 +455,26 @@ export const handlers = [
     return HttpResponse.json(notice, { status: 201 })
   }),
 
+  http.patch(`${base}/notices/:id`, async ({ params, request }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    const n = db.notices.find((x) => x.id === params.id)
+    if (!n) return notFound()
+    const body = (await request.json()) as Partial<Notice>
+    if (body.title !== undefined && !body.title.trim()) return bad('Title is required', { title: 'required' })
+    Object.assign(n, Object.fromEntries(Object.entries(body).filter(([k, v]) => v !== undefined && ['title', 'body', 'pinned'].includes(k))))
+    save()
+    return HttpResponse.json(n)
+  }),
+
+  http.delete(`${base}/notices/:id`, async ({ params }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    db.notices = db.notices.filter((x) => x.id !== params.id)
+    save()
+    return HttpResponse.json({ ok: true })
+  }),
+
   http.get(`${base}/campaigns`, async ({ params }) => {
     await wait()
     if (!guard(params.slug)) return notFound()

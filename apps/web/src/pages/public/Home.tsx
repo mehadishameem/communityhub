@@ -5,7 +5,7 @@ import {
   ArrowRight, BookOpen, Check, Droplet, GraduationCap, HandHeart, Landmark, Package, Phone, Pin, Quote, Stethoscope, Trophy, Wrench,
 } from 'lucide-react'
 import type { ServiceIcon } from '../../api/types'
-import { useCampaigns, useCommunity, useNotices, usePledges, useSlug, useSummary, allTime } from '../../api/hooks'
+import { useCampaigns, useCommunity, useExpenses, useNotices, usePledges, useSlug, useSummary, allTime } from '../../api/hooks'
 import { CURRENT_YEAR, TODAY } from '../../mocks/data'
 import { Chapter, Progress } from '../../components/ui'
 import { useL } from '../../components/common'
@@ -37,6 +37,7 @@ export default function Home() {
   const { data: notices } = useNotices()
   const { data: campaigns } = useCampaigns()
   const { data: pledges } = usePledges()
+  const expenses = useExpenses({ enabled: !!c && c.modules.expenses !== false && c.visibility.finances === 'public' })
   useScrollToHash()
   if (!c) return null
   const m = c.modules
@@ -45,6 +46,7 @@ export default function Home() {
   const chapters: string[] = []
   const n = () => num(chapters.push('x')).padStart(2, num(0))
   const showMoney = s && c.visibility.finances === 'public'
+  const recent = m.expenses === false ? [] : [...(expenses.data ?? [])].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 2)
 
   return (
     <>
@@ -215,13 +217,30 @@ export default function Home() {
       </section>
       )}
 
-      {/* 05 Stories */}
-      {k.stories.length > 0 && (
+      {/* 05 Recent work: the two newest expenses (updates by itself when one is added), then any written stories */}
+      {(recent.length > 0 || k.stories.length > 0) && (
       <section className="mx-auto max-w-6xl px-4 py-20 sm:py-28">
         <Chapter n={n()} title={t('home.chapterStories')} />
         <ol className="space-y-0">
+          {recent.map((e) => (
+            <li key={e.id} className="grid gap-3 border-t border-line py-8 sm:grid-cols-[180px_1fr] sm:gap-10">
+              <div>
+                <p className="text-sm text-muted">{date(e.date)}</p>
+                <span className="mt-2 inline-block rounded-full bg-accent-soft px-3 py-1 text-xs font-medium text-accent">{t(`expenseCats.${e.category}`, { defaultValue: e.category })}</span>
+              </div>
+              <div>
+                <h3 className="font-display text-2xl font-semibold">{e.title}</h3>
+                {e.description && <p className="mt-2 max-w-2xl whitespace-pre-line leading-relaxed text-muted">{e.description}</p>}
+                <p className="mt-3 text-sm">
+                  <span className="font-semibold tabular-nums">{money(e.amount)}</span>
+                  <span className="text-muted"> · {t('home.spentOnThis')}</span>
+                  {m.expenses && <> · <Link to={`${home}/finances`} className="font-medium text-brand hover:underline">{t('home.seeAllSpending')} →</Link></>}
+                </p>
+              </div>
+            </li>
+          ))}
           {k.stories.map((st) => (
-            <li key={st.title.en} className="grid gap-3 border-t border-line py-8 sm:grid-cols-[180px_1fr] sm:gap-10">
+            <li key={st.title.en || st.title.bn} className="grid gap-3 border-t border-line py-8 sm:grid-cols-[180px_1fr] sm:gap-10">
               <div>
                 <p className="text-sm text-muted">{date(st.date)}</p>
                 <span className="mt-2 inline-block rounded-full bg-accent-soft px-3 py-1 text-xs font-medium text-accent">{l(st.tag)}</span>

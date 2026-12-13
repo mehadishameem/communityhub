@@ -259,6 +259,20 @@ export function settingsRouter(jwtSecret: string) {
     res.status(201).json(n.toJSON())
   })
 
+  r.patch(`${base}/notices/:id`, resolveCommunity, auth, permit('settings.manage'), async (req, res) => {
+    const noticeId = id.parse(req.params.id)
+    const body = noticeBody.partial().strict().parse(req.body ?? {})
+    const communityId = req.community!._id
+    const updated = await withActivity(req, async (session) => {
+      const before = await Notice.findOne({ communityId, _id: oid(noticeId) }).session(session ?? null)
+      if (!before) throw notFound('Notice not found')
+      const set = Object.fromEntries(Object.entries(body).filter(([, v]) => v !== undefined))
+      const after = await Notice.findOneAndUpdate({ communityId, _id: before._id }, { $set: set }, { new: true, session, runValidators: true })
+      return { result: after!, activity: { communityId, action: 'notice.updated', actor: actorOf(req), entity: { type: 'notice', id: before._id, label: after!.title }, before: before.toObject(), after: after!.toObject() } }
+    })
+    res.json(updated.toJSON())
+  })
+
   r.delete(`${base}/notices/:id`, resolveCommunity, auth, permit('settings.manage'), async (req, res) => {
     const noticeId = id.parse(req.params.id)
     const communityId = req.community!._id

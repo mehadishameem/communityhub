@@ -421,6 +421,10 @@ describe.skipIf(!uri)('community data APIs (real database)', () => {
     expect((await as(outsider).get('/payments')).status).toBe(403)
     const n = await as(owner).post('/notices', { title: 'সভা', body: 'শুক্রবার' })
     expect(n.status).toBe(201)
+    // Notices can be edited and deleted by admins, never by another community.
+    expect((await as(outsider).patch(`/notices/${n.body.id}`, { title: 'x' })).status).toBe(403)
+    expect((await as(owner).patch(`/notices/${n.body.id}`, { title: 'সভা (সংশোধিত)', pinned: true })).body).toMatchObject({ title: 'সভা (সংশোধিত)', pinned: true, body: 'শুক্রবার' })
+    expect(await Activity.exists({ communityId: gunaighor, action: 'notice.updated' })).toBeTruthy()
     const theirs = await request(app).get('/api/v1/communities/rupganj/notices')
     expect(theirs.body).toHaveLength(0)
     const steal = await request(app).post(`/api/v1/communities/rupganj/payments/${new Types.ObjectId()}/approve`).set('Authorization', outsider)

@@ -40,9 +40,9 @@ export const usePayments = (q: { status?: Payment['status']; memberId?: string }
   return useQuery({ queryKey: [slug, 'payments', q], queryFn: () => api<Payment[]>(c(slug, `/payments?${qs}`)) })
 }
 
-export const useExpenses = () => {
+export const useExpenses = (opts: { enabled?: boolean } = {}) => {
   const slug = useSlug()
-  return useQuery({ queryKey: [slug, 'expenses'], queryFn: () => api<Expense[]>(c(slug, '/expenses')) })
+  return useQuery({ queryKey: [slug, 'expenses'], queryFn: () => api<Expense[]>(c(slug, '/expenses')), enabled: opts.enabled ?? true })
 }
 
 /** Confirmed gifts only, unless `all` (the approvals page also needs the ones waiting for a check). */

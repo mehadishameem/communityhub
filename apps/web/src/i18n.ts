@@ -22,7 +22,7 @@ const en = {
   home: {
     becomeMember: 'Become a permanent member', giveOnce: 'Give once', seeAccounts: 'See our accounts',
     chapterAbout: 'Who we are', chapterWork: 'What we do', chapterHow: 'How your money works',
-    seeMap: 'See on map', chapterImpact: 'Our accounts', sinceStart: 'since the start', chapterStories: 'Recent work', chapterCampaigns: 'Running appeals',
+    seeMap: 'See on map', spentOnThis: 'spent on this', seeAllSpending: 'See all spending', chapterImpact: 'Our accounts', sinceStart: 'since the start', chapterStories: 'Recent work', chapterCampaigns: 'Running appeals',
     chapterJoin: 'Two ways to stand with us', chapterNotices: 'Notices', chapterTeam: 'The committee',
     chapterFaq: 'Questions people ask', since: 'Serving since {{year}}',
     how1: 'We collect', how1d: 'Monthly dues from permanent members and gifts from supporters, by bKash, bank or cash.',
@@ -174,7 +174,7 @@ const en = {
     title: 'Expenses', edit: 'Edit expense', add: 'Add expense', file: 'Receipt (PDF or photo)', added: 'Expense added', total: 'Total spent',
   },
   reports: { title: 'Reports', top: 'Most regular payers', owing: 'Most dues outstanding', export: 'Download CSV', donations: 'One-time gifts' },
-  noticesPage: { title: 'Notices', add: 'Post notice', body: 'Message', pin: 'Keep at the top', posted: 'Notice posted' },
+  noticesPage: { title: 'Notices', add: 'Post notice', body: 'Message', pin: 'Keep at the top', posted: 'Notice posted', edit: 'Edit notice', delete: 'Delete', updated: 'Notice updated', deleted: 'Notice deleted', confirmDelete: 'Delete this notice? It will be removed from the website.' },
   settings: {
     title: 'Community settings', branding: 'Name and look', nameEn: 'Name in English', nameBn: 'Name in Bangla',
     tagline: 'Tagline', brand: 'Main colour', accent: 'Highlight colour', logo: 'Logo', logoUpload: 'Upload logo', logoChange: 'Change logo', logoRemove: 'Remove', logoHelp: 'PNG, JPG or SVG, up to 5 MB. A square image looks best.', logoError: 'Please choose an image file under 5 MB.', logoText: 'Short letters', logoTextHelp: 'Shown when there is no logo, and used in member numbers.', modules: 'Features',
@@ -248,7 +248,7 @@ const bn: Dict = {
   home: {
     becomeMember: 'স্থায়ী সদস্য হোন', giveOnce: 'এককালীন দান করুন', seeAccounts: 'আয়-ব্যয়ের হিসাব দেখুন',
     chapterAbout: 'আমরা কারা', chapterWork: 'আমরা যা করি', chapterHow: 'আপনার টাকা যেভাবে কাজে লাগে',
-    seeMap: 'ম্যাপে দেখুন', chapterImpact: 'আমাদের হিসাব', sinceStart: 'শুরু থেকে এ পর্যন্ত', chapterStories: 'সাম্প্রতিক কাজ', chapterCampaigns: 'চলমান সহায়তা আহ্বান',
+    seeMap: 'ম্যাপে দেখুন', spentOnThis: 'এই কাজে খরচ', seeAllSpending: 'সব খরচ দেখুন', chapterImpact: 'আমাদের হিসাব', sinceStart: 'শুরু থেকে এ পর্যন্ত', chapterStories: 'সাম্প্রতিক কাজ', chapterCampaigns: 'চলমান সহায়তা আহ্বান',
     chapterJoin: 'পাশে থাকার দুটি উপায়', chapterNotices: 'নোটিশ বোর্ড', chapterTeam: 'পরিচালনা কমিটি',
     chapterFaq: 'যা অনেকে জানতে চান', since: '{{year}} সাল থেকে',
     how1: 'সংগ্রহ', how1d: 'স্থায়ী সদস্যদের মাসিক চাঁদা আর শুভাকাঙ্ক্ষীদের অনুদান আসে বিকাশ, ব্যাংক বা নগদে।',
@@ -400,7 +400,7 @@ const bn: Dict = {
     title: 'খরচ', edit: 'খরচ সংশোধন', add: 'খরচ লিখুন', file: 'রসিদ (PDF বা ছবি)', added: 'খরচ যোগ হয়েছে', total: 'মোট খরচ',
   },
   reports: { title: 'হিসাব বিবরণী', top: 'নিয়মিত চাঁদাদাতা', owing: 'যাঁদের চাঁদা সবচেয়ে বেশি বাকি', export: 'CSV ডাউনলোড', donations: 'এককালীন অনুদান' },
-  noticesPage: { title: 'নোটিশ', add: 'নোটিশ দিন', body: 'বার্তা', pin: 'সবার উপরে রাখুন', posted: 'নোটিশ প্রকাশিত হয়েছে' },
+  noticesPage: { title: 'নোটিশ', add: 'নোটিশ দিন', body: 'বার্তা', pin: 'সবার উপরে রাখুন', posted: 'নোটিশ প্রকাশিত হয়েছে', edit: 'নোটিশ সম্পাদনা', delete: 'মুছে ফেলুন', updated: 'নোটিশ হালনাগাদ হয়েছে', deleted: 'নোটিশ মুছে ফেলা হয়েছে', confirmDelete: 'নোটিশটি মুছে ফেলবেন? ওয়েবসাইট থেকে সরে যাবে।' },
   settings: {
     title: 'কমিউনিটি সেটিংস', branding: 'নাম ও চেহারা', nameEn: 'ইংরেজিতে নাম', nameBn: 'বাংলায় নাম',
     tagline: 'স্লোগান', brand: 'প্রধান রং', accent: 'বিশেষ রং', logo: 'লোগো', logoUpload: 'লোগো আপলোড করুন', logoChange: 'লোগো বদলান', logoRemove: 'মুছে ফেলুন', logoHelp: 'PNG, JPG বা SVG, ৫ MB-এর মধ্যে। বর্গাকার ছবি সবচেয়ে ভালো দেখায়।', logoError: '৫ MB-এর কম একটি ছবি বাছুন।', logoText: 'সংক্ষিপ্ত নাম (অক্ষর)', logoTextHelp: 'লোগো না থাকলে এটি দেখাবে, সদস্য নম্বরেও ব্যবহার হয়।', modules: 'ফিচারসমূহ',
