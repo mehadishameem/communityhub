@@ -9,6 +9,7 @@ permissions: {}
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
-      - run: curl -fsS --max-time 90 --retry 2 https://communityhub-api-5k9r.onrender.com/api/v1/health -o /dev/null -w "%{http_code} %{time_total}s\n"
+      # A sleeping server answers 502 for up to a minute while it wakes, so keep retrying for ~2 minutes.
+      - run: curl -fsS --max-time 60 --retry 8 --retry-delay 15 --retry-all-errors https://communityhub-api-5k9r.onrender.com/api/v1/health -o /dev/null -w "%{http_code} %{time_total}s\n"
