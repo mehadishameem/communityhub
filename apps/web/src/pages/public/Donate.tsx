@@ -14,10 +14,19 @@ import { toPoisha } from '../../lib/format'
 
 const icons = { mobile: Smartphone, bkash: Smartphone, nagad: Smartphone, bank: Banknote, cash: Wallet }
 
+/** A known service's logo, recognised from the account's name (bKash, Islami Bank). */
+const logoFor = (m: PaymentMethod) => {
+  const name = m.label.toLowerCase()
+  if (/bkash|বিকাশ/.test(name) || m.type === 'bkash') return '/pay/bkash.png'
+  if (/islami\s*bank|ইসলামী ব্যাংক/.test(name)) return '/pay/islami-bank.png'
+  return undefined
+}
+
 function MethodCard({ m }: { m: PaymentMethod }) {
   const { t } = useTranslation()
   const [copied, setCopied] = useState(false)
   const Icon = icons[m.type]
+  const logo = logoFor(m)
   const copy = async () => {
     await navigator.clipboard?.writeText(m.account.replace(/\s|-/g, ''))
     setCopied(true)
@@ -25,7 +34,11 @@ function MethodCard({ m }: { m: PaymentMethod }) {
   }
   return (
     <Card className="flex items-center gap-4 p-4">
-      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-soft text-brand"><Icon size={20} /></span>
+      {logo ? (
+        <span className="flex h-12 w-14 shrink-0 items-center justify-center rounded-xl bg-white p-1.5 ring-1 ring-line"><img src={logo} alt="" className="max-h-full max-w-full object-contain" /></span>
+      ) : (
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand"><Icon size={20} /></span>
+      )}
       <div className="min-w-0 flex-1">
         <p className="text-sm text-muted">{m.label}</p>
         <p className="font-semibold tabular-nums">{m.account}</p>

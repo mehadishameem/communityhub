@@ -57,7 +57,7 @@ export const seedCommunity = (): Community => ({
   paymentMethods: [
     { id: 'pm1', type: 'bkash', label: 'বিকাশ (পার্সোনাল)', account: '01700-000010', note: 'সেন্ড মানি করে ট্রানজেকশন আইডি জানান' },
     { id: 'pm2', type: 'nagad', label: 'নগদ', account: '01700-000011' },
-    { id: 'pm3', type: 'bank', label: 'নমুনা ব্যাংক পিএলসি', account: '0000 0000 0000 0000', note: 'দেবিদ্বার শাখা' },
+    { id: 'pm3', type: 'bank', label: 'Islami Bank PLC', account: '0000 0000 0000 0000', note: 'দেবিদ্বার শাখা' },
     { id: 'pm4', type: 'cash', label: 'নগদ টাকা', account: 'কোষাধ্যক্ষের হাতে সরাসরি' },
   ],
   content: {
