@@ -30,13 +30,14 @@ describe('public site', () => {
     expect(badges[0]).toHaveTextContent('Due')
   })
 
-  it('records a donation toward a campaign', async () => {
+  it('records a visitor gift as waiting for a check, not yet counted', async () => {
     renderAt('/c/gunaighor/donate?campaign=c2')
     const before = db.campaigns.find((c) => c.id === 'c2')!.raised
     await userEvent.type(await screen.findByLabelText('Amount (৳)'), '1500')
     await userEvent.click(screen.getByRole('button', { name: 'Submit' }))
     expect(await screen.findByText(/record your gift shortly/)).toBeInTheDocument()
-    expect(db.campaigns.find((c) => c.id === 'c2')!.raised).toBe(before + 150000)
+    expect(db.campaigns.find((c) => c.id === 'c2')!.raised).toBe(before)
+    expect(db.donations.at(-1)).toMatchObject({ amount: 150000, status: 'submitted', campaignId: 'c2' })
   })
 })
 

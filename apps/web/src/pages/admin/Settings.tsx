@@ -156,9 +156,9 @@ export default function Settings() {
           {t('platform.listed')}
         </label>
       </Card>
-      <ExportData />
         </>
       )}
+      <div className="mt-6"><ExportData /></div>
       <Toast message={toast.message} />
     </form>
   )

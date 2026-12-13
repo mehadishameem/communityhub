@@ -30,7 +30,7 @@ export default function Approvals() {
           <h2 className="font-semibold">{t('approvals.gifts')}</h2>
           {pendingGifts.map((d) => (
             <Card key={d.id} className="flex flex-wrap items-center gap-4">
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
                 <p className="font-semibold">{t('approvals.from', { name: d.donorName })}</p>
                 <p className="text-sm text-muted">{date(d.date)}{d.phone ? ` · ${d.phone}` : ''}</p>
                 <p className="mt-1 text-sm">
@@ -39,7 +39,7 @@ export default function Approvals() {
                 </p>
               </div>
               <p className="text-xl font-semibold tabular-nums">{money(d.amount)}</p>
-              <div className="flex gap-2">
+              <div className="ml-auto flex gap-2">
                 <Button variant="danger" size="sm" disabled={giftAction.isPending} onClick={() => giftAction.mutate({ id: d.id, action: 'reject' }, { onSuccess: () => toast.show(t('common.rejected')) })}>
                   <X size={14} /> {t('common.reject')}
                 </Button>
@@ -61,7 +61,7 @@ export default function Approvals() {
             const months = dues?.filter((d) => p.dueIds.includes(d.id)).map((d) => monthName(d.month, 'short')).join(', ')
             return (
               <Card key={p.id} className="flex flex-wrap items-center gap-4">
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
                   <p className="font-semibold">{m?.name}</p>
                   <p className="text-sm text-muted">{months} · {date(p.paidAt)}</p>
                   <p className="mt-1 text-sm">
@@ -70,7 +70,7 @@ export default function Approvals() {
                   </p>
                 </div>
                 <p className="text-xl font-semibold tabular-nums">{money(p.amount)}</p>
-                <div className="flex gap-2">
+                <div className="ml-auto flex gap-2">
                   <Button variant="danger" size="sm" disabled={action.isPending} onClick={() => action.mutate({ id: p.id, action: 'reject' }, { onSuccess: () => toast.show(t('common.rejected')) })}>
                     <X size={14} /> {t('common.reject')}
                   </Button>

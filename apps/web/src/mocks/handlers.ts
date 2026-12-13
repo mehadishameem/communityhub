@@ -311,10 +311,12 @@ export const handlers = [
       method: body.method ?? 'mobile',
       date: body.date ?? new Date().toISOString().slice(0, 10),
       anonymous: !!body.anonymous,
+      // Like the server: a visitor's own report waits for a check; staff entries count at once.
+      status: localStorage.getItem('communityhub-session') ? 'approved' : 'submitted',
     }
     db.donations.push(donation)
     const campaign = db.campaigns.find((c) => c.id === body.campaignId)
-    if (campaign) campaign.raised += donation.amount
+    if (campaign && donation.status === 'approved') campaign.raised += donation.amount
     save()
     return HttpResponse.json(donation, { status: 201 })
   }),
@@ -337,6 +339,8 @@ export const handlers = [
     }
     if (d.status !== 'submitted') return bad('This gift is not waiting for a check')
     d.status = params.action === 'approve' ? 'approved' : 'rejected'
+    const camp = db.campaigns.find((c) => c.id === d.campaignId)
+    if (camp && d.status === 'approved') camp.raised += d.amount
     save()
     return HttpResponse.json(d)
   }),
