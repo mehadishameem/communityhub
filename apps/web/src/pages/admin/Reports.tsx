@@ -5,6 +5,7 @@ import { useDonations, useSummary, useYears } from '../../api/hooks'
 import { CURRENT_YEAR } from '../../mocks/data'
 import { Button, Card, Loading, SectionTitle, Select, Stat } from '../../components/ui'
 import { MonthlyChart } from '../../components/MonthlyChart'
+import { saveFile, xlsxWorkbook, type Sheet } from '../../lib/xlsx'
 import { date, money, monthName, num, pct, yearStr } from '../../lib/format'
 
 export default function Reports() {
@@ -14,15 +15,36 @@ export default function Reports() {
   const { data: donations } = useDonations()
   const years = useYears()
 
-  const exportCsv = () => {
+  /** The year's report as an Excel file, labelled in the language on screen. */
+  const exportXlsx = () => {
     if (!s) return
-    const lines = ['month,collected_taka,spent_taka', ...s.monthly.map((m) => `${monthName(m.month)},${m.collected / 100},${m.spent / 100}`)]
-    const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `report-${year}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
+    const tk = (p: number) => p / 100
+    const sheets: Sheet[] = [
+      {
+        name: t('reports.sheetSummary'),
+        header: [t('reports.item'), t('reports.amountTaka')],
+        rows: [
+          [t('home.collected'), tk(s.collected)],
+          [t('reports.donations'), tk(s.donations)],
+          [t('home.spent'), tk(s.spent)],
+          [t('common.due'), tk(s.outstanding)],
+          [t('dash.paymentRate'), `${s.membersPaid} / ${s.permanentMembers}`],
+        ],
+      },
+      {
+        name: t('dash.monthly'),
+        header: [t('reports.month'), t('reports.inTaka'), t('reports.outTaka')],
+        rows: s.monthly.map((m) => [monthName(m.month), tk(m.collected), tk(m.spent)]),
+      },
+      { name: t('reports.top'), header: [t('common.name'), t('reports.amountTaka')], rows: s.topContributors.map((r) => [r.name, tk(r.total)]) },
+      { name: t('reports.owing'), header: [t('common.name'), t('reports.amountTaka')], rows: s.topOutstanding.map((r) => [r.name, tk(r.total)]) },
+      {
+        name: t('reports.donations'),
+        header: [t('common.date'), t('common.name'), t('reports.amountTaka')],
+        rows: (donations ?? []).filter((d) => d.date.startsWith(String(year))).map((d) => [d.date, d.anonymous ? t('common.anonymous') : d.donorName, tk(d.amount)]),
+      },
+    ]
+    saveFile(xlsxWorkbook(sheets), `report-${year}.xlsx`)
   }
 
   return (
@@ -34,7 +56,7 @@ export default function Reports() {
             <Select aria-label={t('common.year')} value={year} onChange={(e) => setYear(Number(e.target.value))} style={{ width: '7rem' }}>
               {years.map((y) => <option key={y} value={y}>{yearStr(y)}</option>)}
             </Select>
-            <Button variant="secondary" onClick={exportCsv}><Download size={16} /> {t('reports.export')}</Button>
+            <Button variant="secondary" onClick={exportXlsx}><Download size={16} /> {t('reports.export')}</Button>
           </div>
         }
       />

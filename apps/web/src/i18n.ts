@@ -193,7 +193,7 @@ const en = {
   expensesPage: { attach: 'Attach receipt', receiptSaved: 'Receipt saved', tooBig: 'The file is over 4 MB. Please use a smaller file.',
     title: 'Expenses', edit: 'Edit expense', add: 'Add expense', file: 'Receipt (PDF or photo)', added: 'Expense added', total: 'Total spent',
   },
-  reports: { title: 'Reports', top: 'Most regular payers', owing: 'Most dues outstanding', export: 'Download CSV', donations: 'One-time gifts' },
+  reports: { title: 'Reports', top: 'Most regular payers', owing: 'Most dues outstanding', export: 'Download Excel', donations: 'One-time gifts', sheetSummary: 'Summary', item: 'Item', amountTaka: 'Amount (taka)', month: 'Month', inTaka: 'Received (taka)', outTaka: 'Spent (taka)' },
   noticesPage: { title: 'Notices', add: 'Post notice', body: 'Message', pin: 'Keep at the top', posted: 'Notice posted', edit: 'Edit notice', delete: 'Delete', updated: 'Notice updated', deleted: 'Notice deleted', confirmDelete: 'Delete this notice? It will be removed from the website.' },
   settings: {
     title: 'Community settings', branding: 'Name and look', nameEn: 'Name in English', nameBn: 'Name in Bangla',
@@ -439,7 +439,7 @@ const bn: Dict = {
   expensesPage: { attach: 'রসিদ যোগ করুন', receiptSaved: 'রসিদ সংরক্ষণ হয়েছে', tooBig: 'ফাইলটি ৪ MB-এর বেশি। ছোট ফাইল দিন।',
     title: 'খরচ', edit: 'খরচ সংশোধন', add: 'খরচ লিখুন', file: 'রসিদ (PDF বা ছবি)', added: 'খরচ যোগ হয়েছে', total: 'মোট খরচ',
   },
-  reports: { title: 'হিসাব বিবরণী', top: 'নিয়মিত চাঁদাদাতা', owing: 'যাঁদের চাঁদা সবচেয়ে বেশি বাকি', export: 'CSV ডাউনলোড', donations: 'এককালীন অনুদান' },
+  reports: { title: 'হিসাব বিবরণী', top: 'নিয়মিত চাঁদাদাতা', owing: 'যাঁদের চাঁদা সবচেয়ে বেশি বাকি', export: 'Excel ডাউনলোড', donations: 'এককালীন অনুদান', sheetSummary: 'সারসংক্ষেপ', item: 'বিষয়', amountTaka: 'টাকা', month: 'মাস', inTaka: 'আয় (টাকা)', outTaka: 'ব্যয় (টাকা)' },
   noticesPage: { title: 'নোটিশ', add: 'নোটিশ দিন', body: 'বার্তা', pin: 'সবার উপরে রাখুন', posted: 'নোটিশ প্রকাশিত হয়েছে', edit: 'নোটিশ সম্পাদনা', delete: 'মুছে ফেলুন', updated: 'নোটিশ হালনাগাদ হয়েছে', deleted: 'নোটিশ মুছে ফেলা হয়েছে', confirmDelete: 'নোটিশটি মুছে ফেলবেন? ওয়েবসাইট থেকে সরে যাবে।' },
   settings: {
     title: 'কমিউনিটি সেটিংস', branding: 'নাম ও চেহারা', nameEn: 'ইংরেজিতে নাম', nameBn: 'বাংলায় নাম',
