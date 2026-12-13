@@ -56,10 +56,9 @@ jobs:
       - name: Install MongoDB tools
         run: |
           curl -fsSL -o tools.deb https://fastdl.mongodb.org/tools/db/mongodb-database-tools-ubuntu2404-x86_64-100.10.0.deb
-          curl -fsSL -o mongosh.deb https://downloads.mongodb.com/compass/mongosh_2.3.8_amd64.deb
-          sudo apt-get install -y -qq ./tools.deb ./mongosh.deb >/dev/null
+          sudo apt-get install -y -qq ./tools.deb >/dev/null
           mongodump --version | head -1
-          mongosh --version
+          mkdir -p counter && cd counter && npm init -y >/dev/null && npm i -s mongodb@6
 
       - name: Copy the database
         run: |
@@ -82,20 +81,27 @@ jobs:
           mongorestore --uri="$URI" --archive=check.archive --gzip --quiet --drop \
             --nsFrom="$DB.*" --nsTo="$CHECK_DB.*"
           rm check.archive
-          cat > count.js <<'EOF'
-          const real = db.getSiblingDB(process.env.DB), copy = db.getSiblingDB(process.env.CHECK_DB)
+          cat > counter/count.mjs <<'EOF'
+          import { MongoClient } from 'mongodb'
+          const client = await new MongoClient(process.env.URI).connect()
+          const real = client.db(process.env.DB), copy = client.db(process.env.CHECK_DB)
           let bad = 0, total = 0
-          for (const c of real.getCollectionNames().sort()) {
-            const a = real[c].estimatedDocumentCount(), b = copy[c].countDocuments({})
-            total += b
-            if (a !== b) bad++
-            print(`${c}: ${a} live, ${b} in backup${a === b ? '' : '  <-- differs (a change during the copy?)'}`)
+          try {
+            const names = (await real.listCollections({}, { nameOnly: true }).toArray()).map((c) => c.name).filter((n) => !n.startsWith('system.')).sort()
+            for (const c of names) {
+              const a = await real.collection(c).countDocuments({}), b = await copy.collection(c).countDocuments({})
+              total += b
+              if (a !== b) bad++
+              console.log(`${c}: ${a} live, ${b} in backup${a === b ? '' : '  <-- differs (changed during the copy?)'}`)
+            }
+          } finally {
+            await copy.dropDatabase()
+            await client.close()
           }
-          copy.dropDatabase()
-          print(`Total records in backup: ${total}`)
-          if (bad) quit(1)
+          console.log(`Total records in backup: ${total}`)
+          if (bad || !total) process.exit(1)
           EOF
-          mongosh "$URI" --quiet --file count.js
+          node counter/count.mjs
 
       - name: Keep for 90 days
         if: env.NO_KEY != '1' && env.DRY != '1'
