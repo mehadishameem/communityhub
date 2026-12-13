@@ -56,8 +56,10 @@ jobs:
       - name: Install MongoDB tools
         run: |
           curl -fsSL -o tools.deb https://fastdl.mongodb.org/tools/db/mongodb-database-tools-ubuntu2404-x86_64-100.10.0.deb
-          sudo apt-get install -y -qq ./tools.deb >/dev/null
+          curl -fsSL -o mongosh.deb https://downloads.mongodb.com/compass/mongosh_2.3.8_amd64.deb
+          sudo apt-get install -y -qq ./tools.deb ./mongosh.deb >/dev/null
           mongodump --version | head -1
+          mongosh --version
 
       - name: Copy the database
         run: |
@@ -93,7 +95,7 @@ jobs:
           print(`Total records in backup: ${total}`)
           if (bad) quit(1)
           EOF
-          npx -y mongosh@2 "$URI" --quiet --file count.js
+          mongosh "$URI" --quiet --file count.js
 
       - name: Keep for 90 days
         if: env.NO_KEY != '1' && env.DRY != '1'
