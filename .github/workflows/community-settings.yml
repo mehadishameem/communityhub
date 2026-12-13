@@ -23,6 +23,9 @@ on:
       patch_json:
         description: Extra settings as JSON, merged in (e.g. {"paymentMethods":[...],"contact":{...}})
         default: ''
+      content_json:
+        description: Home page content as JSON, merged into what is there now (e.g. {"services":[...]})
+        default: ''
       site:
         description: Website address
         default: https://communityhub-lilac.vercel.app
@@ -49,6 +52,7 @@ jobs:
       FOUNDED_YEAR: ${{ inputs.founded_year }}
       DUES_FROM: ${{ inputs.dues_from }}
       PATCH_JSON: ${{ inputs.patch_json }}
+      CONTENT_JSON: ${{ inputs.content_json }}
       SITE: ${{ inputs.site }}
       SLUG: ${{ inputs.slug }}
     steps:
@@ -99,6 +103,12 @@ jobs:
               const pub = await call("GET", "/public")
               patch.content = { ...pub.content, foundedYear: Number(process.env.FOUNDED_YEAR) }
             }
+            if (process.env.CONTENT_JSON.trim()) {
+              let extra
+              try { extra = JSON.parse(process.env.CONTENT_JSON) } catch { fail("content_json is not valid JSON") }
+              const pub = await call("GET", "/public")
+              patch.content = { ...pub.content, ...(patch.content ?? {}), ...extra }
+            }
             if (process.env.PATCH_JSON.trim()) {
               let extra
               try { extra = JSON.parse(process.env.PATCH_JSON) } catch { fail("patch_json is not valid JSON") }
@@ -111,5 +121,6 @@ jobs:
             const now = await call("GET", "/public")
             console.log("Payment accounts: " + JSON.stringify(now.paymentMethods))
             console.log("Contact: " + JSON.stringify(now.contact))
+            console.log("Home services: " + JSON.stringify(now.content?.services ?? []))
             console.log("Funds: " + funds.map((f) => f.name + " (" + f.balance / 100 + ")").join(", "))
           '
