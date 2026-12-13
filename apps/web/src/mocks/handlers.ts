@@ -49,6 +49,14 @@ export const handlers = [
     return HttpResponse.json(db.community)
   }),
 
+  // Demo only: the real server sends a .zip of 10 CSV files; here just the members list.
+  http.get(`${base}/export.zip`, async () => {
+    await delay(300)
+    const cell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`
+    const rows = [['memberNo', 'name', 'phone', 'village', 'type', 'status'], ...db.members.map((m) => [m.memberNo, m.name, m.phone, m.village, m.type, m.status])]
+    const csv = '\uFEFF' + rows.map((r) => r.map(cell).join(',')).join('\r\n')
+    return new HttpResponse(csv, { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="demo-members.csv"' } })
+  }),
   http.get(`${base}/members`, async ({ params }) => {
     await wait()
     if (!guard(params.slug)) return notFound()

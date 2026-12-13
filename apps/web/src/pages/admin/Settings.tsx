@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ExportData } from '../../components/ExportData'
 import { METHODS, normMethod } from '../../components/MethodSelect'
 import { useTranslation } from 'react-i18next'
 import { Plus, Trash2 } from 'lucide-react'
@@ -155,6 +156,7 @@ export default function Settings() {
           {t('platform.listed')}
         </label>
       </Card>
+      <ExportData />
         </>
       )}
       <Toast message={toast.message} />

@@ -35,7 +35,9 @@ export default function Team() {
   const call = useMutation({
     mutationFn: ({ path, method, body }: { path: string; method: string; body?: unknown }) =>
       api<TeamMember>(`/communities/${slug}/team${path}`, { method, body }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [slug, 'team'] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: [slug, 'team'] })
+    },
   })
 
   if (isLoading) return <Loading />

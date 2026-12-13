@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'react-router'
 import { api } from './client'
 import type {
@@ -85,13 +85,27 @@ export const useYears = () => {
   return data?.years?.length ? data.years : [now, now - 1]
 }
 
+
+/**
+ * Changes every cached list under `key` right away, so the screen updates before the
+ * server answers. Returns `restore`, which puts the old lists back on error.
+ */
+async function optimistic<T>(qc: QueryClient, key: unknown[], map: (x: T) => T) {
+  await qc.cancelQueries({ queryKey: key })
+  const before = qc.getQueriesData<T[]>({ queryKey: key })
+  qc.setQueriesData<T[]>({ queryKey: key }, (list) => (Array.isArray(list) ? list.map(map) : list))
+  return { restore: () => before.forEach(([k, v]) => qc.setQueryData(k, v)) }
+}
+
 /** A POST/PATCH that refreshes everything for this community afterwards. */
 export const useCommunityMutation = <TBody, TResult = unknown>(path: string, method = 'POST') => {
   const slug = useSlug()
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (body: TBody) => api<TResult>(c(slug, path), { method, body }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [slug] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: [slug] })
+    },
   })
 }
 
@@ -101,7 +115,13 @@ export const usePaymentAction = () => {
   return useMutation({
     mutationFn: ({ id, action }: { id: string; action: 'approve' | 'reject' }) =>
       api<Payment>(c(slug, `/payments/${id}/${action}`), { method: 'POST' }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [slug] }),
+    // Show the new status at once; put the old lists back if the server says no.
+    onMutate: ({ id, action }) =>
+      optimistic<Payment>(qc, [slug, 'payments'], (p) => (p.id === id ? { ...p, status: action === 'approve' ? 'approved' : 'rejected' } : p)),
+    onError: (_e, _v, ctx) => ctx?.restore(),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: [slug] })
+    },
   })
 }
 
@@ -111,7 +131,12 @@ export const useDonationAction = () => {
   return useMutation({
     mutationFn: ({ id, action }: { id: string; action: 'approve' | 'reject' }) =>
       api<Donation>(c(slug, `/donations/${id}/${action}`), { method: 'POST' }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [slug] }),
+    onMutate: ({ id, action }) =>
+      optimistic<Donation>(qc, [slug, 'donations'], (d) => (d.id === id ? { ...d, status: action === 'approve' ? 'approved' : 'rejected' } : d)),
+    onError: (_e, _v, ctx) => ctx?.restore(),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: [slug] })
+    },
   })
 }
 
@@ -121,7 +146,9 @@ export const useCommunityRequest = () => {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: ({ path, method = 'POST', body }: { path: string; method?: string; body?: unknown }) => api<unknown>(c(slug, path), { method, body }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [slug] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: [slug] })
+    },
   })
 }
 

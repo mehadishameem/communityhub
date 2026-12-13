@@ -23,7 +23,9 @@ export default function Members() {
   const add = useCommunityMutation<Partial<Member>>('/members')
   const accept = useMutation({
     mutationFn: (id: string) => api<Member>(`/communities/${slug}/members/${id}`, { method: 'PATCH', body: { status: 'active' } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [slug] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: [slug] })
+    },
   })
   const [q, setQ] = useState('')
   const [blood, setBlood] = useState('')
@@ -34,7 +36,9 @@ export default function Members() {
   const [editing, setEditing] = useState<Member | null>(null)
   const update = useMutation({
     mutationFn: ({ id, body }: { id: string; body: Partial<Member> }) => api<Member>(`/communities/${slug}/members/${id}`, { method: 'PATCH', body }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [slug] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: [slug] })
+    },
   })
   const [error, setError] = useState<string | null>(null)
   const toast = useToast()

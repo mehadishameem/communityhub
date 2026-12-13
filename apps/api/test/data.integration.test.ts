@@ -431,6 +431,28 @@ describe.skipIf(!uri)('community data APIs (real database)', () => {
     expect(steal.status).toBe(404)
   })
 
+  it('lets only the owner download all data as CSV files in a zip', async () => {
+    await as(treasurer).post('/donations', { donorName: 'করিম, "ভাই"', amount: 12345, method: 'cash' })
+    expect((await as(treasurer).get('/export.zip')).status).toBe(403)
+    const res = await as(owner)
+      .get('/export.zip')
+      .buffer(true)
+      .parse((r, cb) => {
+        const chunks: Buffer[] = []
+        r.on('data', (c: Buffer) => chunks.push(c))
+        r.on('end', () => cb(null, Buffer.concat(chunks)))
+      })
+    expect(res.status).toBe(200)
+    expect(res.headers['content-type']).toContain('application/zip')
+    const zip = res.body as Buffer
+    expect(zip.subarray(0, 4).toString('hex')).toBe('504b0304')
+    const text = zip.toString('utf8')
+    for (const f of ['01-members.csv', '04-gifts.csv', '06-expenses.csv', '10-change-history.csv']) expect(text).toContain(f)
+    expect(text).toContain('"করিম, ""ভাই"""')
+    expect(text).toContain('123.45')
+    expect(await Activity.exists({ communityId: gunaighor, action: 'data.exported' })).toBeTruthy()
+  })
+
   it('writes every change into an intact activity chain', async () => {
     await as(owner).post('/members', { name: 'করিম', type: 'supporter' })
     await as(owner).post('/notices', { title: 'সভা' })

@@ -213,7 +213,7 @@ export function FundsEditor({ onToast }: { onToast: (m: string) => void }) {
     setError(null)
     try {
       await api(`/communities/${slug}/funds${path}`, { method, body })
-      await qc.invalidateQueries({ queryKey: [slug] })
+      void qc.invalidateQueries({ queryKey: [slug] })
       if (ok) onToast(ok)
       return true
     } catch (err) {
@@ -274,7 +274,7 @@ export function AppealsEditor({ onToast }: { onToast: (m: string) => void }) {
 
   const patch = async (id: string, body: Partial<Campaign>) => {
     await api(`/communities/${slug}/campaigns/${id}`, { method: 'PATCH', body })
-    await qc.invalidateQueries({ queryKey: [slug] })
+    void qc.invalidateQueries({ queryKey: [slug] })
   }
 
   const submit = async (e: React.FormEvent) => {

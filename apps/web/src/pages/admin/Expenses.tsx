@@ -31,7 +31,7 @@ export default function Expenses() {
     setUploading(expenseId)
     try {
       await api(`/communities/${slug}/expenses/${expenseId}/receipt?name=${encodeURIComponent(f.name)}`, { method: 'PUT', body: f })
-      await qc.invalidateQueries({ queryKey: [slug] })
+      void qc.invalidateQueries({ queryKey: [slug] })
       toast.show(t('expensesPage.receiptSaved'))
     } catch (err) {
       toast.show(err instanceof ApiError ? err.message : t('common.error'))
@@ -69,7 +69,7 @@ export default function Expenses() {
           method: 'PATCH',
           body: { title: form.title, amount: toPoisha(form.amount), date: form.date, category: form.category, fund: form.fund, description: form.description },
         })
-        await qc.invalidateQueries({ queryKey: [slug] })
+        void qc.invalidateQueries({ queryKey: [slug] })
         close()
         toast.show(t('common.saved'))
         return

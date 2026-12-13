@@ -23,7 +23,9 @@ export function PledgeList({ manage = false, onToast }: { manage?: boolean; onTo
   const [form, setForm] = useState({ amount: '', method: 'cash' as PayMethod, txnRef: '' })
   const [error, setError] = useState<string | null>(null)
 
-  const done = () => qc.invalidateQueries({ queryKey: [slug] })
+  const done = () => {
+    void qc.invalidateQueries({ queryKey: [slug] })
+  }
   const pay = useMutation({
     mutationFn: ({ id, body }: { id: string; body: Partial<Donation> }) => api<Pledge>(`/communities/${slug}/pledges/${id}/pay`, { method: 'POST', body }),
     onSuccess: done,

@@ -9,7 +9,9 @@ import { date, money, monthName } from '../../lib/format'
 export default function Approvals() {
   const { t } = useTranslation()
   const methodLabel = useMethodLabel()
-  const pending = usePayments({ status: 'submitted' })
+  const pendingQ = usePayments({ status: 'submitted' })
+  // Approved or rejected rows leave the list at once, before the server answers.
+  const pending = { ...pendingQ, data: pendingQ.data?.filter((p) => p.status === 'submitted') }
   const { data: members } = useMembers()
   const { data: dues } = useDues({})
   const action = usePaymentAction()

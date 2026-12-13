@@ -103,6 +103,22 @@ export async function api<T>(path: string, init?: { method?: string; body?: unkn
   return data as T
 }
 
+/** A file from the API (for example the data export), with the same login handling as api(). */
+export async function apiBlob(path: string): Promise<{ blob: Blob; filename?: string }> {
+  if (!DEMO && !accessToken && hasSession()) await refreshToken()
+  let res = await send(path)
+  if (!DEMO && res.status === 401 && hasSession()) {
+    if (await refreshToken()) res = await send(path)
+    else onLoggedOut?.()
+  }
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}))
+    throw new ApiError(res.status, (data as { error?: { message?: string } }).error?.message ?? 'Something went wrong')
+  }
+  const filename = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1]
+  return { blob: await res.blob(), filename }
+}
+
 /** Ends the login on the server (cookie and session). */
 export async function logout() {
   if (DEMO) return
