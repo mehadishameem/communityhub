@@ -30,10 +30,12 @@ export default function Contact() {
           <p className="text-sm">{c.contact.address}</p>
           {c.contact.mapUrl && <a href={c.contact.mapUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex py-1 text-sm font-medium text-brand hover:underline">{t('home.seeMap')} ↗</a>}
         </Card>
-        <Card>
-          <Clock className="mb-3 text-brand" />
-          <p className="text-sm">{t('home.hours')}: {c.contact.hours}</p>
-        </Card>
+        {c.contact.hours && (
+          <Card>
+            <Clock className="mb-3 text-brand" />
+            <p className="text-sm">{t('home.hours')}: {c.contact.hours}</p>
+          </Card>
+        )}
       </div>
     </div>
   )
