@@ -70,7 +70,7 @@ jobs:
             console.log("3. Login refresh route reachable (401 without a cookie, as expected)")
             const pay = await fetch(site + "/api/v1/communities/" + slug + "/payments")
             if (pay.status !== 401) fail("Payments without login should be 401, got " + pay.status)
-            const zip = await fetch(site + "/api/v1/communities/" + slug + "/export.zip")
+            const zip = await fetch(site + "/api/v1/communities/" + slug + "/export.xlsx")
             if (zip.status !== 401) fail("Data download without login should be 401, got " + zip.status)
             console.log("4. Private data and the owner download refused without login (401)")
             const sum = await (await fetch(site + "/api/v1/communities/" + slug + "/reports/summary?year=2025")).json().catch(() => null)

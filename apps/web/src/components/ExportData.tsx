@@ -6,7 +6,7 @@ import { useSlug } from '../api/hooks'
 import { useSession } from '../lib/session'
 import { Button, Card } from './ui'
 
-/** Owner only: every record of the community as spreadsheet (CSV) files in one .zip. */
+/** Owner only: every record of the community as one Excel workbook. */
 export function ExportData() {
   const { t } = useTranslation()
   const slug = useSlug()
@@ -18,11 +18,11 @@ export function ExportData() {
     setBusy(true)
     setError(null)
     try {
-      const { blob, filename } = await apiBlob(`/communities/${slug}/export.zip`)
+      const { blob, filename } = await apiBlob(`/communities/${slug}/export.xlsx`)
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = filename ?? `${slug}-data.zip`
+      a.download = filename ?? `${slug}-data.xlsx`
       document.body.appendChild(a)
       a.click()
       a.remove()

@@ -49,8 +49,8 @@ export const handlers = [
     return HttpResponse.json(db.community)
   }),
 
-  // Demo only: the real server sends a .zip of 10 CSV files; here just the members list.
-  http.get(`${base}/export.zip`, async () => {
+  // Demo only: the real server sends an Excel workbook with 10 sheets; here just the members as CSV.
+  http.get(`${base}/export.xlsx`, async () => {
     await delay(300)
     const cell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`
     const rows = [['memberNo', 'name', 'phone', 'village', 'type', 'status'], ...db.members.map((m) => [m.memberNo, m.name, m.phone, m.village, m.type, m.status])]

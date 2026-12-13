@@ -143,7 +143,7 @@ const en = {
     recorded: 'Payment recorded', txnOptional: 'Transaction ID and which service, e.g. bKash 8N7A6K2L9Q (optional)',
   },
   methods: { cash: 'Cash', mobile: 'Mobile banking', bank: 'Bank' },
-  exportData: { title: 'Download all data', help: 'Every member, monthly due, payment, gift, promise, expense, fund, notice and the change history, as spreadsheet (CSV) files in one .zip. Opens in Excel or Google Sheets. Only the owner can do this, and the download is recorded.', button: 'Download (.zip of CSV files)', preparing: 'Preparing…' },
+  exportData: { title: 'Download all data', help: 'Every member, monthly due, payment, gift, promise, expense, fund, notice and the change history, in one Excel file with a sheet for each. Also opens in Google Sheets. Only the owner can do this, and the download is recorded.', button: 'Download Excel file', preparing: 'Preparing…' },
   history: {
     title: 'Change history', subtitle: 'Every change, with who made it and when. Nothing here can be edited or deleted.',
     intact: 'The record is complete and unchanged ({{count}} entries checked).', broken: 'Warning: the record does not check out. Please tell the platform admin.',
@@ -389,7 +389,7 @@ const bn: Dict = {
     recorded: 'চাঁদা জমা হয়েছে', txnOptional: 'ট্রানজেকশন আইডি ও কোন সার্ভিস, যেমন বিকাশ 8N7A6K2L9Q (ঐচ্ছিক)',
   },
   methods: { cash: 'নগদ', mobile: 'মোবাইল ব্যাংকিং', bank: 'ব্যাংক' },
-  exportData: { title: 'সব তথ্য ডাউনলোড', help: 'সব সদস্য, মাসিক চাঁদা, জমা, অনুদান, প্রতিশ্রুতি, খরচ, খাত, নোটিশ ও পরিবর্তনের ইতিহাস: স্প্রেডশিট (CSV) ফাইল হিসেবে একটি .zip-এ। Excel বা Google Sheets-এ খোলা যায়। শুধু প্রতিষ্ঠাতা ডাউনলোড করতে পারেন, আর ডাউনলোডের রেকর্ড থাকে।', button: 'ডাউনলোড করুন (.zip)', preparing: 'তৈরি হচ্ছে…' },
+  exportData: { title: 'সব তথ্য ডাউনলোড', help: 'সব সদস্য, মাসিক চাঁদা, জমা, অনুদান, প্রতিশ্রুতি, খরচ, খাত, নোটিশ ও পরিবর্তনের ইতিহাস: একটি Excel ফাইলে, প্রতিটির আলাদা শিট। Google Sheets-এও খোলা যায়। শুধু প্রতিষ্ঠাতা ডাউনলোড করতে পারেন, আর ডাউনলোডের রেকর্ড থাকে।', button: 'Excel ফাইল ডাউনলোড করুন', preparing: 'তৈরি হচ্ছে…' },
   history: {
     title: 'পরিবর্তনের ইতিহাস', subtitle: 'প্রতিটি পরিবর্তন: কে করেছেন আর কখন। এখানের কোনো তথ্য বদলানো বা মোছা যায় না।',
     intact: 'রেকর্ড সম্পূর্ণ ও অপরিবর্তিত আছে ({{count}}টি এন্ট্রি যাচাই করা হয়েছে)।', broken: 'সতর্কতা: রেকর্ড মিলছে না। প্ল্যাটফর্ম অ্যাডমিনকে জানান।',
