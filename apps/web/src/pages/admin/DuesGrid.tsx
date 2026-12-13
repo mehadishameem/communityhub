@@ -125,7 +125,7 @@ export default function DuesGrid() {
       <div className="space-y-3 md:hidden">
         {rows.map(({ member, months, unpaid, owe, earlier }) => (
           <Card key={member.id} className="p-4">
-            <button className="mb-3 flex w-full items-center justify-between text-left" onClick={() => setLedger(member)} aria-label={t('ledger.open', { name: member.name })}>
+            <button className="-mx-1 mb-2 flex w-[calc(100%+0.5rem)] items-center justify-between rounded-lg px-1 py-2 text-left active:bg-paper" onClick={() => setLedger(member)} aria-label={t('ledger.open', { name: member.name })}>
               <span className="font-medium">{member.name}</span>
               <span className={cn('text-sm tabular-nums', owe ? 'font-semibold text-accent' : 'text-brand')}>{owe ? money(owe) : '✓'}</span>
             </button>

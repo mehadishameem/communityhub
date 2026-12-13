@@ -1,4 +1,4 @@
-import { forwardRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { forwardRef, useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { X } from 'lucide-react'
 import { cn } from '../lib/cn'
 
@@ -10,7 +10,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLBut
       ref={ref}
       className={cn(
         'inline-flex items-center justify-center gap-2 rounded-full font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50 disabled:cursor-not-allowed',
-        size === 'sm' && 'px-3 py-1.5 text-sm',
+        // At least 40px tall on phones, so small buttons are easy to tap.
+        size === 'sm' && 'min-h-10 px-3 py-1.5 text-sm sm:min-h-0',
         size === 'md' && 'px-4 py-2.5 text-sm',
         size === 'lg' && 'px-6 py-3 text-base',
         variant === 'primary' && 'bg-brand text-white hover:bg-brand-ink',
@@ -90,6 +91,16 @@ const sized = (className?: string) => (className && /(^|\s)w-\S+/.test(className
 export const Select = (props: SelectHTMLAttributes<HTMLSelectElement>) => <select {...props} className={cn(sized(props.className), 'pr-8', props.className)} />
 
 export function Modal({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+  // While a pop-up is open the page behind it stays still (on phones it would otherwise scroll under your finger),
+  // and the Escape key closes it.
+  useEffect(() => {
+    if (!open) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey) }
+  }, [open, onClose])
   if (!open) return null
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 sm:items-center sm:p-4" onClick={onClose}>
@@ -97,12 +108,12 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white p-6 shadow-xl sm:max-w-lg sm:rounded-xl"
+        className="max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-2xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl sm:max-w-lg sm:rounded-xl sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 className="font-display text-xl font-semibold">{title}</h2>
-          <button aria-label="Close" onClick={onClose} className="rounded-full p-1.5 text-muted hover:bg-paper-2">
+          <button aria-label="Close" onClick={onClose} className="-mr-1.5 rounded-full p-2.5 text-muted hover:bg-paper-2">
             <X size={18} />
           </button>
         </div>

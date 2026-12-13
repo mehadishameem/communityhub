@@ -120,7 +120,7 @@ export default function Expenses() {
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1">
               <span className="font-semibold tabular-nums">{money(e.amount)}</span>
-              <button type="button" onClick={() => startEdit(e)} aria-label={t('expensesPage.edit')} className="rounded-lg p-1.5 text-muted hover:bg-paper-2 hover:text-ink"><Pencil size={16} /></button>
+              <button type="button" onClick={() => startEdit(e)} aria-label={t('expensesPage.edit')} className="rounded-lg p-2.5 text-muted hover:bg-paper-2 hover:text-ink sm:p-1.5"><Pencil size={16} /></button>
             </div>
           </div>
         ))}

@@ -113,7 +113,7 @@ export default function Dashboard() {
           <Card>
             <div className="mb-3 flex items-center justify-between">
               <h2 className="font-semibold">{t('dash.pending')}</h2>
-              <Link to={`${a}/approvals`} className="text-sm text-brand hover:underline">→</Link>
+              <Link to={`${a}/approvals`} aria-label={t('dash.pending')} className="-m-2 rounded-full p-2 text-sm text-brand hover:bg-brand-soft">→</Link>
             </div>
             {pending.data?.length ? (
               <ul className="space-y-3">

@@ -111,20 +111,24 @@ export default function Gifts() {
       ) : (
       <Card className="divide-y divide-line/70 p-0">
         {data?.map((d) => (
-          <div key={d.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-4">
-            <div className="min-w-0 flex-1">
-              <p className="font-medium">{d.anonymous ? t('common.anonymous') : d.donorName}</p>
-              <p className="text-xs text-muted">
-                {date(d.date)} · {methodLabel(d.method)}{d.txnRef && ` · ${d.txnRef}`}
-                {d.campaignId && ` · ${campaigns?.find((c) => c.id === d.campaignId)?.title ?? ''}`}
-              </p>
-              {d.note && <p className="text-xs text-muted">{d.note}</p>}
-              {d.status === 'reversed' && <p className="text-xs text-accent">{t('ledger.reversedBy', { reason: d.reverseReason ?? '' })}</p>}
+          <div key={d.id} className="px-4 py-3 sm:flex sm:items-center sm:gap-4 sm:px-5 sm:py-4">
+            <div className="flex min-w-0 flex-1 items-start gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
+                  <span>{d.anonymous ? t('common.anonymous') : d.donorName}</span>
+                  {d.status === 'reversed' ? <Badge tone="slate">{t('common.reversed')}</Badge> : <Badge tone={d.memberId ? 'brand' : 'slate'}>{d.memberId ? t('contributions.member') : t('contributions.nonMember')}</Badge>}
+                </p>
+                <p className="mt-0.5 text-xs text-muted">
+                  {date(d.date)} · {methodLabel(d.method)}{d.txnRef && ` · ${d.txnRef}`}
+                  {d.campaignId && ` · ${campaigns?.find((c) => c.id === d.campaignId)?.title ?? ''}`}
+                </p>
+                {d.note && <p className="text-xs text-muted">{d.note}</p>}
+                {d.status === 'reversed' && <p className="text-xs text-accent">{t('ledger.reversedBy', { reason: d.reverseReason ?? '' })}</p>}
+              </div>
+              <span className={`shrink-0 text-right font-semibold tabular-nums sm:w-24 ${d.status === 'reversed' ? 'text-muted line-through' : ''}`}>{money(d.amount)}</span>
             </div>
-            {d.status === 'reversed' ? <Badge tone="slate">{t('common.reversed')}</Badge> : <Badge tone={d.memberId ? 'brand' : 'slate'}>{d.memberId ? t('contributions.member') : t('contributions.nonMember')}</Badge>}
-            <span className={`w-24 text-right font-semibold tabular-nums ${d.status === 'reversed' ? 'text-muted line-through' : ''}`}>{money(d.amount)}</span>
             {d.status !== 'reversed' && (
-              <div className="flex w-full justify-end gap-1 sm:w-auto">
+              <div className="-mr-2 mt-1 flex justify-end gap-1 sm:mt-0">
                 <Button size="sm" variant="ghost" onClick={() => setFixing({ gift: d, mode: 'edit' })}>{t('ledger.edit')}</Button>
                 <Button size="sm" variant="ghost" className="text-accent" onClick={() => setFixing({ gift: d, mode: 'reverse' })}>{t('ledger.reverse')}</Button>
               </div>

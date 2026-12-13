@@ -107,15 +107,15 @@ export default function PublicLayout() {
           </div>
           <div className="space-y-3 text-sm">
             <p className="flex gap-2"><MapPin size={16} className="mt-0.5 shrink-0 text-accent" /> {community.contact.address}</p>
-            <p className="flex gap-2"><Mail size={16} className="mt-0.5 shrink-0 text-accent" /> {community.contact.email}</p>
+            {community.contact.email && <p className="flex gap-2"><Mail size={16} className="mt-0.5 shrink-0 text-accent" /> <a href={`mailto:${community.contact.email}`} className="-my-2 py-2">{community.contact.email}</a></p>}
             {community.contact.phones.map((p) => (
-              <p key={p.number} className="flex gap-2"><Phone size={16} className="mt-0.5 shrink-0 text-accent" /> <a href={`tel:${p.number}`}>{p.number}</a> <span className="text-white/50">· {p.name}</span></p>
+              <p key={p.number} className="flex gap-2"><Phone size={16} className="mt-0.5 shrink-0 text-accent" /> <a href={`tel:${p.number}`} className="-my-2 py-2">{p.number}</a> <span className="text-white/50">· {p.name}</span></p>
             ))}
           </div>
-          <div className="flex flex-col gap-2 text-sm">
-            {links.map((x) => <Link key={x.to} to={x.to} className="hover:text-white">{x.label}</Link>)}
-            <Link to={`${home}/donate`} className="hover:text-white">{t('nav.donate')}</Link>
-            <Link to={dashLink} className="hover:text-white">{session ? t('nav.dashboard') : t('nav.login')}</Link>
+          <div className="grid grid-cols-2 gap-x-4 text-sm md:flex md:flex-col md:gap-2">
+            {links.map((x) => <Link key={x.to} to={x.to} className="py-2 hover:text-white md:py-0">{x.label}</Link>)}
+            <Link to={`${home}/donate`} className="py-2 hover:text-white md:py-0">{t('nav.donate')}</Link>
+            <Link to={dashLink} className="py-2 hover:text-white md:py-0">{session ? t('nav.dashboard') : t('nav.login')}</Link>
           </div>
         </div>
         <div className="border-t border-white/10">
