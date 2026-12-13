@@ -73,7 +73,7 @@ export interface Community {
   duesFrom?: string
   modules: Record<ModuleKey, boolean>
   visibility: { contributions: 'public' | 'members'; finances: 'public' | 'members' }
-  contact: { phones: { name: string; number: string }[]; email: string; address: string; hours: string }
+  contact: { phones: { name: string; number: string }[]; email: string; address: string; hours: string; mapUrl?: string }
   paymentMethods: PaymentMethod[]
   content: HomeContent
 }

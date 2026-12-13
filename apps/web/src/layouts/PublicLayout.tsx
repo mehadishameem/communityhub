@@ -106,7 +106,7 @@ export default function PublicLayout() {
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/65">{l(community.tagline)}</p>
           </div>
           <div className="space-y-3 text-sm">
-            <p className="flex gap-2"><MapPin size={16} className="mt-0.5 shrink-0 text-accent" /> {community.contact.address}</p>
+            <p className="flex gap-2"><MapPin size={16} className="mt-0.5 shrink-0 text-accent" /> <span>{community.contact.address}{community.contact.mapUrl && <> · <a href={community.contact.mapUrl} target="_blank" rel="noopener noreferrer" className="-my-2 py-2 text-white underline-offset-2 hover:underline">{t('home.seeMap')}</a></>}</span></p>
             {community.contact.email && <p className="flex gap-2"><Mail size={16} className="mt-0.5 shrink-0 text-accent" /> <a href={`mailto:${community.contact.email}`} className="-my-2 py-2">{community.contact.email}</a></p>}
             {community.contact.phones.map((p) => (
               <p key={p.number} className="flex gap-2"><Phone size={16} className="mt-0.5 shrink-0 text-accent" /> <a href={`tel:${p.number}`} className="-my-2 py-2">{p.number}</a> <span className="text-white/50">· {p.name}</span></p>

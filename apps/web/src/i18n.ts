@@ -22,7 +22,7 @@ const en = {
   home: {
     becomeMember: 'Become a permanent member', giveOnce: 'Give once', seeAccounts: 'See our accounts',
     chapterAbout: 'Who we are', chapterWork: 'What we do', chapterHow: 'How your money works',
-    chapterImpact: 'Our accounts', sinceStart: 'since the start', chapterStories: 'Recent work', chapterCampaigns: 'Running appeals',
+    seeMap: 'See on map', chapterImpact: 'Our accounts', sinceStart: 'since the start', chapterStories: 'Recent work', chapterCampaigns: 'Running appeals',
     chapterJoin: 'Two ways to stand with us', chapterNotices: 'Notices', chapterTeam: 'The committee',
     chapterFaq: 'Questions people ask', since: 'Serving since {{year}}',
     how1: 'We collect', how1d: 'Monthly dues from permanent members and gifts from supporters, by bKash, bank or cash.',
@@ -93,7 +93,7 @@ const en = {
   },
   editors: {
     tabs: { general: 'Name and contact', home: 'Home page', money: 'Money', features: 'Features' },
-    contact: 'Contact details', address: 'Address', email: 'Email', hours: 'Office hours', hoursHint: 'For example: Friday after Jumma, 3 to 6 pm',
+    contact: 'Contact details', address: 'Address', email: 'Email', hours: 'Office hours', hoursHint: 'For example: Friday after Jumma, 3 to 6 pm', mapUrl: 'Map link', mapUrlHint: 'In Google Maps, tap Share and paste the link here.',
     phones: 'Phone numbers', phoneWho: 'Who answers (e.g. President)', addPhone: 'Add a number',
     top: 'Top of the page', founded: 'Founded in (year)', about: 'About us', quote: 'A quote', quoteBy: 'Quote by',
     services: 'What we do', servicesHint: 'The kinds of work you do. Each shows as a card with an icon.', addService: 'Add work',
@@ -248,7 +248,7 @@ const bn: Dict = {
   home: {
     becomeMember: 'স্থায়ী সদস্য হোন', giveOnce: 'এককালীন দান করুন', seeAccounts: 'আয়-ব্যয়ের হিসাব দেখুন',
     chapterAbout: 'আমরা কারা', chapterWork: 'আমরা যা করি', chapterHow: 'আপনার টাকা যেভাবে কাজে লাগে',
-    chapterImpact: 'আমাদের হিসাব', sinceStart: 'শুরু থেকে এ পর্যন্ত', chapterStories: 'সাম্প্রতিক কাজ', chapterCampaigns: 'চলমান সহায়তা আহ্বান',
+    seeMap: 'ম্যাপে দেখুন', chapterImpact: 'আমাদের হিসাব', sinceStart: 'শুরু থেকে এ পর্যন্ত', chapterStories: 'সাম্প্রতিক কাজ', chapterCampaigns: 'চলমান সহায়তা আহ্বান',
     chapterJoin: 'পাশে থাকার দুটি উপায়', chapterNotices: 'নোটিশ বোর্ড', chapterTeam: 'পরিচালনা কমিটি',
     chapterFaq: 'যা অনেকে জানতে চান', since: '{{year}} সাল থেকে',
     how1: 'সংগ্রহ', how1d: 'স্থায়ী সদস্যদের মাসিক চাঁদা আর শুভাকাঙ্ক্ষীদের অনুদান আসে বিকাশ, ব্যাংক বা নগদে।',
@@ -319,7 +319,7 @@ const bn: Dict = {
   },
   editors: {
     tabs: { general: 'নাম ও যোগাযোগ', home: 'প্রথম পাতা', money: 'টাকা', features: 'ফিচার' },
-    contact: 'যোগাযোগের তথ্য', address: 'ঠিকানা', email: 'ইমেইল', hours: 'অফিস সময়', hoursHint: 'যেমন: শুক্রবার জুমার পর, বিকাল ৩টা থেকে ৬টা',
+    contact: 'যোগাযোগের তথ্য', address: 'ঠিকানা', email: 'ইমেইল', hours: 'অফিস সময়', hoursHint: 'যেমন: শুক্রবার জুমার পর, বিকাল ৩টা থেকে ৬টা', mapUrl: 'ম্যাপের লিংক', mapUrlHint: 'গুগল ম্যাপে Share চেপে লিংকটি এখানে দিন।',
     phones: 'ফোন নম্বর', phoneWho: 'কে ধরবেন (যেমন: সভাপতি)', addPhone: 'নম্বর যোগ করুন',
     top: 'পাতার শুরু', founded: 'প্রতিষ্ঠার সাল', about: 'আমাদের কথা', quote: 'একটি উক্তি', quoteBy: 'উক্তিটি যাঁর',
     services: 'আমাদের কাজ', servicesHint: 'আপনারা কী কী কাজ করেন। প্রতিটি আইকনসহ একটি কার্ডে দেখাবে।', addService: 'কাজ যোগ করুন',

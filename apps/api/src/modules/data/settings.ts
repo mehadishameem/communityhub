@@ -42,6 +42,8 @@ export const settingsBody = z
       email: z.union([z.literal(''), z.email().max(200)]),
       address: text(300),
       hours: text(120),
+      /** A Google Maps (or other map) link for the address. */
+      mapUrl: z.union([z.literal(''), z.string().trim().max(500).regex(/^https:\/\/\S+$/, 'Use a link starting with https://')]).optional(),
     }),
     paymentMethods: z
       .array(z.object({ id: text(40).min(1), type: z.enum(['mobile', 'bkash', 'nagad', 'bank', 'cash']), label: text(80).min(1), account: text(80), note: text(200).optional() }))

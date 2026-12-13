@@ -20,6 +20,9 @@ on:
       founded_year:
         description: Founding year shown as "serving since"
         default: ''
+      patch_json:
+        description: Extra settings as JSON, merged in (e.g. {"paymentMethods":[...],"contact":{...}})
+        default: ''
       site:
         description: Website address
         default: https://communityhub-lilac.vercel.app
@@ -45,6 +48,7 @@ jobs:
       MONTHLY_DUE: ${{ inputs.monthly_due }}
       FOUNDED_YEAR: ${{ inputs.founded_year }}
       DUES_FROM: ${{ inputs.dues_from }}
+      PATCH_JSON: ${{ inputs.patch_json }}
       SITE: ${{ inputs.site }}
       SLUG: ${{ inputs.slug }}
     steps:
@@ -95,9 +99,17 @@ jobs:
               const pub = await call("GET", "/public")
               patch.content = { ...pub.content, foundedYear: Number(process.env.FOUNDED_YEAR) }
             }
+            if (process.env.PATCH_JSON.trim()) {
+              let extra
+              try { extra = JSON.parse(process.env.PATCH_JSON) } catch { fail("patch_json is not valid JSON") }
+              Object.assign(patch, extra)
+            }
             if (Object.keys(patch).length) {
               const after = await call("PATCH", "/settings", patch)
               console.log("✓ Settings: dues fund " + after.duesFund + ", monthly " + after.monthlyDue / 100 + " taka, founded " + after.content?.foundedYear)
             }
+            const now = await call("GET", "/public")
+            console.log("Payment accounts: " + JSON.stringify(now.paymentMethods))
+            console.log("Contact: " + JSON.stringify(now.contact))
             console.log("Funds: " + funds.map((f) => f.name + " (" + f.balance / 100 + ")").join(", "))
           '

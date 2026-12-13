@@ -67,6 +67,7 @@ export function ContactEditor({ value, onChange }: { value: Community['contact']
         <Field label={t('editors.address')}><Input value={value.address} onChange={(e) => onChange({ ...value, address: e.target.value })} /></Field>
         <Field label={t('editors.email')}><Input type="email" value={value.email} onChange={(e) => onChange({ ...value, email: e.target.value })} /></Field>
         <Field label={t('editors.hours')} hint={t('editors.hoursHint')}><Input value={value.hours} onChange={(e) => onChange({ ...value, hours: e.target.value })} /></Field>
+        <Field label={`${t('editors.mapUrl')} (${t('common.optional')})`} hint={t('editors.mapUrlHint')}><Input type="url" inputMode="url" placeholder="https://maps.app.goo.gl/…" value={value.mapUrl ?? ''} onChange={(e) => onChange({ ...value, mapUrl: e.target.value })} /></Field>
       </div>
       <div>
         <p className="mb-2 text-sm font-medium">{t('editors.phones')}</p>
