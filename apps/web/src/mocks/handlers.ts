@@ -475,6 +475,22 @@ export const handlers = [
     return HttpResponse.json({ ok: true })
   }),
 
+  http.get(`${base}/activity/integrity`, async () => HttpResponse.json({ ok: true, checked: 4 })),
+
+  http.get(`${base}/activity`, async ({ params, request }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    const group = new URL(request.url).searchParams.get('group')
+    const now = Date.now()
+    const items = [
+      { id: 'a1', at: new Date(now - 3600_000).toISOString(), action: 'payment.reversed', group: 'money', actor: { name: 'আব্দুল মোতালিব', role: 'treasurer' }, entity: { type: 'payment', label: 'রহিমা বেগম (GCF-002)' }, changes: [{ field: 'status', before: 'approved', after: 'reversed' }], reason: 'ভুল সদস্যের নামে লেখা হয়েছিল', meta: { months: ['2026-11'] } },
+      { id: 'a2', at: new Date(now - 7200_000).toISOString(), action: 'payment.updated', group: 'money', actor: { name: 'আব্দুল মোতালিব', role: 'treasurer' }, entity: { type: 'payment', label: 'জাহাঙ্গীর আলম (GCF-006)' }, changes: [{ field: 'paidAt', before: '2026-12-01', after: '2026-12-02' }, { field: 'method', before: 'cash', after: 'mobile' }] },
+      { id: 'a3', at: new Date(now - 86_400_000).toISOString(), action: 'expense.created', group: 'money', actor: { name: 'Shameem', role: 'owner' }, entity: { type: 'expense', label: '৬০ পরিবারের জন্য শীতের কম্বল' }, changes: [{ field: 'amount', after: 2600000 }, { field: 'date', after: '2026-12-02' }] },
+      { id: 'a4', at: new Date(now - 2 * 86_400_000).toISOString(), action: 'notice.updated', group: 'content', actor: { name: 'Shameem', role: 'owner' }, entity: { type: 'notice', label: 'মাসিক সভা' }, changes: [{ field: 'title', before: 'সভা', after: 'মাসিক সভা' }] },
+    ].filter((x) => !group || x.group === group)
+    return HttpResponse.json({ items, page: 1, limit: 30, total: items.length })
+  }),
+
   http.get(`${base}/campaigns`, async ({ params }) => {
     await wait()
     if (!guard(params.slug)) return notFound()

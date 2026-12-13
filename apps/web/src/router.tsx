@@ -14,6 +14,7 @@ import MyDues from './pages/member/MyDues'
 import MemberCard from './pages/member/MemberCard'
 import Dashboard from './pages/admin/Dashboard'
 import DuesGrid from './pages/admin/DuesGrid'
+import History from './pages/admin/History'
 import Approvals from './pages/admin/Approvals'
 import Members from './pages/admin/Members'
 import Expenses from './pages/admin/Expenses'
@@ -71,6 +72,7 @@ export const routes: RouteObject[] = [
       { path: 'platform', element: <Platform /> },
       { path: 'account', element: <Account /> },
       { path: 'more', element: <More /> },
+      { path: 'history', element: <History /> },
     ],
   },
 ]
