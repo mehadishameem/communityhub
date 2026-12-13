@@ -261,7 +261,8 @@ export function settingsRouter(jwtSecret: string) {
 
   r.patch(`${base}/notices/:id`, resolveCommunity, auth, permit('settings.manage'), async (req, res) => {
     const noticeId = id.parse(req.params.id)
-    const body = noticeBody.partial().strict().parse(req.body ?? {})
+    // No defaults here: a field left out stays as it is.
+    const body = z.object({ title: text(150).min(1, 'Title is required'), body: text(5000), pinned: z.boolean() }).partial().strict().parse(req.body ?? {})
     const communityId = req.community!._id
     const updated = await withActivity(req, async (session) => {
       const before = await Notice.findOne({ communityId, _id: oid(noticeId) }).session(session ?? null)
