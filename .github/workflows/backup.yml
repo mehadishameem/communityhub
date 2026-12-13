@@ -18,6 +18,11 @@ on:
   schedule:
     - cron: '30 20 * * *' # 02:30 in Bangladesh
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Test only: lock with a random one-time password, prove it restores, save nothing'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -39,6 +44,10 @@ jobs:
       - name: Check the secrets
         run: |
           if [ -z "$URI" ]; then echo "::error::The secret ATLAS_MONGODB_URI is missing."; exit 1; fi
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            P=$(openssl rand -hex 32); echo "::add-mask::$P"; echo "PASSPHRASE=$P" >> "$GITHUB_ENV"; echo "DRY=1" >> "$GITHUB_ENV"
+            echo "Test run: nothing will be saved."; exit 0
+          fi
           if [ ${#PASSPHRASE} -lt 16 ]; then
             echo "::error::Add the secret BACKUP_PASSPHRASE (at least 16 characters) under Settings → Secrets and variables → Actions. Backups are not saved without it."
             echo "NO_KEY=1" >> "$GITHUB_ENV"
@@ -87,7 +96,7 @@ jobs:
           npx -y mongosh@2 "$URI" --quiet --file count.js
 
       - name: Keep for 90 days
-        if: env.NO_KEY != '1'
+        if: env.NO_KEY != '1' && env.DRY != '1'
         uses: actions/upload-artifact@v4
         with:
           name: communityhub-backup-${{ env.STAMP }}
