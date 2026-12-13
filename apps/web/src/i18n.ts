@@ -125,7 +125,7 @@ const en = {
     },
   },
   dash: {
-    hello: 'Hello, {{name}}', overview: 'Where things stand in {{year}}.', pending: 'Payments to verify',
+    hello: 'Hello, {{name}}', allTimeTitle: 'Since the start (all years)', yearTitle: 'Year {{year}}', income: 'Money in', incomeHint: 'Dues {{dues}} · Gifts {{gifts}}', yearSurplus: 'Left over this year', yearDeficit: 'Spent more than came in', unpaidAll: 'Unpaid dues (all years)', unpaidYear: 'Unpaid dues in {{year}}', overview: 'Where things stand in {{year}}.', pending: 'Payments to verify',
     outstanding: 'Most dues outstanding', monthly: 'Money in and out by month', in: 'In', out: 'Out',
     recordPayment: 'Record dues', recordGift: 'Record a gift', addExpense: 'Add expense', addMember: 'Add member',
     postNotice: 'Post notice', paymentRate: 'Permanent members fully paid', noPending: 'Nothing to verify.',
@@ -351,7 +351,7 @@ const bn: Dict = {
     },
   },
   dash: {
-    hello: 'আসসালামু আলাইকুম, {{name}}', overview: '{{year}} সালের এখন পর্যন্ত অবস্থা।', pending: 'যাচাইয়ের অপেক্ষায় থাকা পেমেন্ট',
+    hello: 'আসসালামু আলাইকুম, {{name}}', allTimeTitle: 'শুরু থেকে এ পর্যন্ত (সব বছর)', yearTitle: '{{year}} সালের হিসাব', income: 'মোট আয়', incomeHint: 'চাঁদা {{dues}} · অনুদান {{gifts}}', yearSurplus: 'এ বছরের উদ্বৃত্ত', yearDeficit: 'এ বছর আয়ের চেয়ে খরচ বেশি', unpaidAll: 'বাকি চাঁদা (সব বছর)', unpaidYear: '{{year}} সালের বাকি চাঁদা', overview: '{{year}} সালের এখন পর্যন্ত অবস্থা।', pending: 'যাচাইয়ের অপেক্ষায় থাকা পেমেন্ট',
     outstanding: 'যাঁদের চাঁদা সবচেয়ে বেশি বাকি', monthly: 'মাসভিত্তিক আয় ও ব্যয়', in: 'আয়', out: 'ব্যয়',
     recordPayment: 'চাঁদা জমা নিন', recordGift: 'অনুদান জমা নিন', addExpense: 'খরচ লিখুন', addMember: 'সদস্য যোগ করুন',
     postNotice: 'নোটিশ দিন', paymentRate: 'সব চাঁদা পরিশোধ করেছেন', noPending: 'যাচাই করার মতো কিছু নেই।',

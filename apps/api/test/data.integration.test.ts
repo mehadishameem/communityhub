@@ -304,7 +304,7 @@ describe.skipIf(!uri)('community data APIs (real database)', () => {
     // Money in hand counts every year, not only this one.
     await as(treasurer).post('/donations', { donorName: 'পুরনো', amount: 10000, method: 'cash', date: '2024-06-01' })
     const sum = (await visitor.get('/reports/summary?year=2026')).body
-    expect(sum.allTime).toEqual({ collected: 0, donations: 310000, spent: 100000, balance: 210000 })
+    expect(sum.allTime).toEqual({ collected: 0, donations: 310000, spent: 100000, balance: 210000, outstanding: expect.any(Number) })
     expect(sum.balance).toBe(210000)
     // Receipts: real PDF/JPG/PNG only, anyone who can see finances can open them.
     const pdf = Buffer.from('%PDF-1.4\n% test receipt\n%%EOF\n')

@@ -93,7 +93,7 @@ export const fundBalances = (): Fund[] =>
 
 export const summary = (year = CURRENT_YEAR): Summary => {
   const approved = db.payments.filter((p) => p.status === 'approved' && p.paidAt.startsWith(String(year)))
-  const yearDonations = db.donations.filter((d) => d.date.startsWith(String(year)))
+  const yearDonations = db.donations.filter((d) => (!d.status || d.status === 'approved') && d.date.startsWith(String(year)))
   const yearExpenses = db.expenses.filter((e) => e.date.startsWith(String(year)))
   const yearDues = db.dues.filter((d) => d.year === year)
   const collected = approved.reduce((s, p) => s + p.amount, 0)
@@ -129,7 +129,7 @@ export const summary = (year = CURRENT_YEAR): Summary => {
       const c = db.payments.filter((p) => p.status === 'approved').reduce((x, p) => x + p.amount, 0)
       const d = db.donations.filter((x) => !x.status || x.status === 'approved').reduce((x, y) => x + y.amount, 0)
       const e = db.expenses.reduce((x, y) => x + y.amount, 0)
-      return { collected: c, donations: d, spent: e, balance: c + d - e }
+      return { collected: c, donations: d, spent: e, balance: c + d - e, outstanding: db.dues.filter((x) => x.status === 'due').reduce((x, y) => x + y.amount, 0) }
     })(),
     outstanding,
     members: activeMembers.length,

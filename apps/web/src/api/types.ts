@@ -210,7 +210,7 @@ export interface Summary {
   /** Money in hand: everything received minus everything spent, all years. */
   balance: number
   /** Since the community started (all years, imported records included). */
-  allTime?: { collected: number; donations: number; spent: number; balance: number }
+  allTime?: { collected: number; donations: number; spent: number; balance: number; outstanding?: number }
   outstanding: number
   members: number
   permanentMembers: number
