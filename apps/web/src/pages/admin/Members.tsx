@@ -190,7 +190,7 @@ export default function Members() {
             {list.map((m) => (
               <tr key={m.id} className="border-b border-line/60 last:border-0">
                 <td className="px-4 py-3">
-                  <p className="break-words font-medium">{m.name}</p>
+                  <p className="font-medium">{m.name}</p>
                   <p className="font-mono text-xs text-muted/70">{m.memberNo}</p>
                 </td>
                 <td className="hidden px-4 py-3 tabular-nums sm:table-cell"><a href={`tel:${m.phone}`}>{m.phone}</a></td>

@@ -32,7 +32,7 @@ export default function DashboardLayout() {
   // Requests waiting for this person (only the kinds their role handles), as red counts on the menu.
   const counts = useRequestCounts()
   const toast = useToast()
-  useNewRequestAlert(counts.total, () => toast.show(t('alerts.new')))
+  useNewRequestAlert(counts.total, counts.ready, () => toast.show(t('alerts.new')))
 
   // One login per browser: a login to another community sends you to this one's login page.
   if (!session || (session.community && session.community !== slug)) return <Navigate to={`/c/${slug}/login`} replace />

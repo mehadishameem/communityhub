@@ -78,21 +78,23 @@ export default function Team() {
 
       <Card className="divide-y divide-line/70 p-0">
         {team.map((p) => (
-          <div key={p.id} className="flex flex-wrap items-center gap-3 px-5 py-4">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-soft text-brand">
-              {p.role === 'owner' ? <Crown size={18} /> : <UserCog size={18} />}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="font-medium">{p.name}</p>
-              <p className="text-xs text-muted">
-                {p.phone} · {p.status === 'invited' ? t('team.invitedOn', { date: date(p.invitedAt!) }) : p.lastLoginAt ? t('team.lastSeen', { date: date(p.lastLoginAt) }) : ''}
-              </p>
+          // On phones: who they are on top, the controls on their own line below.
+          <div key={p.id} className="space-y-3 px-5 py-4 sm:flex sm:items-center sm:gap-3 sm:space-y-0">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
+                {p.role === 'owner' ? <Crown size={18} /> : <UserCog size={18} />}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="font-medium">{p.name}</p>
+                <p className="text-xs text-muted">
+                  {p.phone} · {p.status === 'invited' ? t('team.invitedOn', { date: date(p.invitedAt!) }) : p.lastLoginAt ? t('team.lastSeen', { date: date(p.lastLoginAt) }) : ''}
+                </p>
+              </div>
+              {p.status === 'invited' && <span className="shrink-0"><Badge tone="amber">{t('team.waiting')}</Badge></span>}
+              {p.role === 'owner' && <span className="shrink-0"><Badge tone="brand">{t('team.roles.owner')}</Badge></span>}
             </div>
-            {p.status === 'invited' && <Badge tone="amber">{t('team.waiting')}</Badge>}
-            {p.role === 'owner' ? (
-              <Badge tone="brand">{t('team.roles.owner')}</Badge>
-            ) : (
-              <div className="flex items-center gap-2">
+            {p.role !== 'owner' && (
+              <div className="flex shrink-0 items-center gap-2 pl-[3.25rem] sm:pl-0">
                 <div className="w-36">
                   <Select
                     aria-label={t('team.roleFor', { name: p.name })}
