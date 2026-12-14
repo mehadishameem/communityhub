@@ -21,7 +21,7 @@ const id = z.string().refine(Types.ObjectId.isValid, 'invalid id')
 
 const inviteBody = z.object({
   name: z.string().trim().min(1, 'Name is required').max(100),
-  phone: z.string().trim().max(20),
+  phone: z.string().trim().max(60),
   email: z.union([z.literal(''), z.email().max(200)]).optional(),
   role: z.enum(['admin', 'treasurer'], { message: 'Choose admin or treasurer' }),
 })

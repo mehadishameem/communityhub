@@ -77,6 +77,12 @@ describe.skipIf(!uri)('blood donor list (real database)', () => {
     expect(offer.body.phone).toBeUndefined()
     expect((await BloodDonor.findOne({ communityId: gunaighor, _id: offer.body.id }).lean())!).toMatchObject({ phone: '01733333333', note: '' })
 
+    // Bangla digits from a phone keyboard, even with invisible joiners between them, are read as the number.
+    const zw = '\u200c'
+    const bn = await visitor.post('/blood/donors', { name: 'বাংলা', phone: [...'০১৯২২২২২২২২'].join(zw), bloodGroup: 'O+' })
+    expect(bn.status).toBe(201)
+    expect((await BloodDonor.findOne({ communityId: gunaighor, _id: bn.body.id }).lean())!.phone).toBe('01922222222')
+
     // Same phone again: refused.
     expect((await visitor.post('/blood/donors', { name: 'আবার', phone: '01733333333', bloodGroup: 'A+' })).status).toBe(409)
 
@@ -84,7 +90,7 @@ describe.skipIf(!uri)('blood donor list (real database)', () => {
     expect((await visitor.get('/blood/donors')).body).toEqual([])
     expect((await as(member).get('/blood/donors')).body).toEqual([])
     expect((await as(treasurer).get('/blood/donors')).body).toEqual([])
-    expect((await as(owner).get('/blood/donors')).body).toHaveLength(1)
+    expect((await as(owner).get('/blood/donors')).body).toHaveLength(2)
 
     expect((await as(member).patch(`/blood/donors/${offer.body.id}`, { status: 'active' })).status).toBe(403)
     expect((await visitor.patch(`/blood/donors/${offer.body.id}`, { status: 'active' })).status).toBe(401)

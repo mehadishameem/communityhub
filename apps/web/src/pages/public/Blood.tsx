@@ -19,7 +19,7 @@ export default function Blood({ inDashboard = false }: { inDashboard?: boolean }
   const { data: c } = useCommunity()
   const { session } = useSession()
   const staff = can(session, 'members.manage')
-  const { data, isLoading } = useDonors()
+  const { data, isLoading } = useDonors({ live: staff })
   const req = useDonorRequest()
   const toast = useToast()
   const [group, setGroup] = useState<BloodGroup | ''>('')
@@ -146,6 +146,18 @@ export default function Blood({ inDashboard = false }: { inDashboard?: boolean }
   )
 }
 
+/** A short message in the page's language for a refused donor form. */
+function formError(err: unknown, t: (k: string) => string) {
+  if (!(err instanceof ApiError)) return t('common.error')
+  if (err.status === 409) return t('blood.errDuplicate')
+  if (err.status === 429) return t('blood.errTooMany')
+  if (err.fields?.phone) return t('blood.errPhone')
+  if (err.fields?.name) return t('blood.errName')
+  if (err.fields?.lastDonated) return t('blood.errDate')
+  if (err.status === 400) return t('blood.errCheck')
+  return err.message
+}
+
 const plus90 = () => {
   const d = new Date(Date.now() + 6 * 3600_000)
   d.setUTCDate(d.getUTCDate() + 90)
@@ -197,7 +209,7 @@ function OfferForm({ open, onClose, onDone }: { open: boolean; onClose: () => vo
       setForm(blank)
       onDone()
     } catch (err) {
-      setError(err instanceof ApiError ? (err.status === 400 && Object.values(err.fields ?? {})[0]) || err.message : t('common.error'))
+      setError(formError(err, t))
     }
   }
   return (
@@ -224,7 +236,7 @@ function EditForm({ donor, onClose, onDone }: { donor: Donor; onClose: () => voi
       await req.mutateAsync(donor.id ? { path: `/blood/donors/${donor.id}`, method: 'PATCH', body: form } : { path: '/blood/donors', body: form })
       onDone()
     } catch (err) {
-      setError(err instanceof ApiError ? (err.status === 400 && Object.values(err.fields ?? {})[0]) || err.message : t('common.error'))
+      setError(formError(err, t))
     }
   }
   return (
