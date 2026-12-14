@@ -1,3 +1,4 @@
+import { bloodBn, bloodEn } from './i18n-blood'
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 
@@ -207,7 +208,7 @@ const en = {
     story: 'Our story',
     moduleNames: {
       members: 'Members', dues: 'Monthly dues', donations: 'One-time gifts', expenses: 'Expenses', reports: 'Reports',
-      notices: 'Notice board', campaigns: 'Appeals', funds: 'Keep funds separate (zakat, relief)',
+      notices: 'Notice board', campaigns: 'Appeals', funds: 'Keep funds separate (zakat, relief)', blood: 'Blood donor list',
     },
   },
   portal: {
@@ -455,7 +456,7 @@ const bn: Dict = {
     story: 'আমাদের গল্প',
     moduleNames: {
       members: 'সদস্য তালিকা', dues: 'মাসিক চাঁদা', donations: 'এককালীন অনুদান', expenses: 'খরচ', reports: 'হিসাব বিবরণী',
-      notices: 'নোটিশ বোর্ড', campaigns: 'সহায়তা আহ্বান', funds: 'খাত আলাদা রাখা (যাকাত, ত্রাণ)',
+      notices: 'নোটিশ বোর্ড', campaigns: 'সহায়তা আহ্বান', funds: 'খাত আলাদা রাখা (যাকাত, ত্রাণ)', blood: 'রক্তদাতা তালিকা',
     },
   },
   portal: {
@@ -498,7 +499,7 @@ const bn: Dict = {
 const saved = typeof window !== 'undefined' ? window.localStorage.getItem('communityhub-lang') : null
 
 i18n.use(initReactI18next).init({
-  resources: { en: { translation: en }, bn: { translation: bn } },
+  resources: { en: { translation: { ...en, blood: bloodEn } }, bn: { translation: { ...bn, blood: bloodBn } } },
   lng: saved ?? 'bn',
   fallbackLng: 'en',
   interpolation: { escapeValue: false },

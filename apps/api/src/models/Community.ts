@@ -2,7 +2,7 @@ import { Schema, model, type InferSchemaType } from 'mongoose'
 
 const L = { bn: { type: String, default: '' }, en: { type: String, default: '' } }
 
-export const MODULE_KEYS = ['members', 'dues', 'donations', 'expenses', 'reports', 'notices', 'campaigns', 'funds'] as const
+export const MODULE_KEYS = ['members', 'dues', 'donations', 'expenses', 'reports', 'notices', 'campaigns', 'funds', 'blood'] as const
 
 /**
  * A community (tenant). Not tenant-scoped itself: it IS the tenant. Holds the public profile and

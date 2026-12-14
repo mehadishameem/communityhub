@@ -42,6 +42,7 @@ export const seedCommunity = (): Community => ({
     notices: true,
     campaigns: true,
     funds: true,
+    blood: true,
   },
   visibility: { contributions: 'public', finances: 'public' },
   contact: {

@@ -14,6 +14,7 @@ import { moneyRouter } from './modules/data/money.js'
 import { teamRouter } from './modules/data/team.js'
 import { importRouter } from './modules/data/import.js'
 import { exportRouter } from './modules/data/export.js'
+import { bloodRouter } from './modules/data/blood.js'
 import { platformRouter } from './modules/platform/routes.js'
 import { accountRouter } from './modules/auth/extra.js'
 import { configureMail } from './lib/mail.js'
@@ -78,6 +79,7 @@ export function createApp(config: Pick<Config, 'APP_URL' | 'LOG_LEVEL' | 'NODE_E
   v1.use(moneyRouter(config.JWT_SECRET))
   v1.use(importRouter(config.JWT_SECRET))
   v1.use(exportRouter(config.JWT_SECRET))
+  v1.use(bloodRouter(config.JWT_SECRET))
   v1.use(teamRouter({ jwtSecret: config.JWT_SECRET, production: config.NODE_ENV === 'production' }))
   v1.use(activityRouter(config.JWT_SECRET))
   v1.use(platformRouter({ jwtSecret: config.JWT_SECRET, production: config.NODE_ENV === 'production', autoApprove: config.AUTO_APPROVE_COMMUNITIES === '1', createLimit: options.createLimit }))

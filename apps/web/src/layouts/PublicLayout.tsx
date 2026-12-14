@@ -33,6 +33,7 @@ export default function PublicLayout() {
     { to: `${home}#work`, label: t('nav.work'), show: true },
     { to: `${home}/contributions`, label: t('nav.contributions'), show: community.modules.dues || community.modules.donations },
     { to: `${home}/finances`, label: t('nav.transparency'), show: community.modules.expenses },
+    { to: `${home}/blood`, label: t('blood.nav'), show: community.modules.blood },
   ].filter((x) => x.show)
 
   const dashLink = session ? (session.role === 'member' ? `${home}/me` : `${home}/admin`) : `${home}/login`

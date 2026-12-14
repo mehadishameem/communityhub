@@ -28,6 +28,7 @@ import Platform from './pages/admin/Platform'
 import Team from './pages/admin/Team'
 import Invite from './pages/public/Invite'
 import Forgot from './pages/public/Forgot'
+import Blood from './pages/public/Blood'
 
 const pages: RouteObject[] = [
   { path: '/', element: <Landing /> },
@@ -44,6 +45,7 @@ const pages: RouteObject[] = [
       { path: 'login', element: <Login /> },
       { path: 'forgot', element: <Forgot /> },
       { path: 'invite/:token', element: <Invite /> },
+      { path: 'blood', element: <ModuleGate module="blood"><Blood /></ModuleGate> },
     ],
   },
   {
@@ -73,6 +75,7 @@ const pages: RouteObject[] = [
       { path: 'account', element: <Account /> },
       { path: 'more', element: <More /> },
       { path: 'history', element: <History /> },
+      { path: 'blood', element: <ModuleGate module="blood"><Blood inDashboard /></ModuleGate> },
     ],
   },
 ]

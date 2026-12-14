@@ -7,6 +7,7 @@ export type ModuleKey =
   | 'notices'
   | 'campaigns'
   | 'funds'
+  | 'blood'
 
 export type RoleKey = 'owner' | 'admin' | 'treasurer' | 'member'
 
