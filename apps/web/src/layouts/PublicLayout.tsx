@@ -48,40 +48,40 @@ export default function PublicLayout() {
             <Logo community={community} size={34} />
             <span className="truncate font-display text-[17px] font-semibold leading-tight text-ink">{name}</span>
           </Link>
-          <nav className="ml-auto hidden items-center gap-0.5 lg:flex">
+          <nav className="ml-auto hidden items-center gap-0.5 xl:flex">
             {links.map((x) => (
               <NavLink
                 key={x.to}
                 to={x.to}
                 end
-                className={({ isActive }) => cn('rounded-full px-3.5 py-2 text-sm', isActive && !x.to.includes('#') ? 'font-medium text-brand' : 'text-muted hover:text-ink')}
+                className={({ isActive }) => cn('whitespace-nowrap rounded-full px-3.5 py-2 text-sm', isActive && !x.to.includes('#') ? 'font-medium text-brand' : 'text-muted hover:text-ink')}
               >
                 {x.label}
               </NavLink>
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-1 lg:ml-2">
+          <div className="ml-auto flex shrink-0 items-center gap-1 xl:ml-2">
             <LangToggle />
-            <Link to={dashLink} className="hidden rounded-full px-3.5 py-2 text-sm text-muted hover:text-ink sm:inline-flex">
+            <Link to={dashLink} className="hidden whitespace-nowrap rounded-full px-3.5 py-2 text-sm text-muted hover:text-ink sm:inline-flex">
               {session ? `${t('nav.dashboard')} · ${session.name}` : t('nav.login')}
             </Link>
             {community.modules.donations && (
-              <Link to={`${home}/donate`} className="hidden rounded-full bg-accent px-4 py-2 text-sm font-semibold text-white hover:brightness-95 sm:inline-flex">
+              <Link to={`${home}/donate`} className="hidden whitespace-nowrap rounded-full bg-accent px-4 py-2 text-sm font-semibold text-white hover:brightness-95 sm:inline-flex">
                 {t('nav.donate')}
               </Link>
             )}
-            <button className="rounded-full p-2 lg:hidden" aria-label="Menu" onClick={() => setOpen((o) => !o)}>
+            <button className="rounded-full p-2 xl:hidden" aria-label="Menu" onClick={() => setOpen((o) => !o)}>
               {open ? <X size={20} /> : <Menu size={20} />}
             </button>
           </div>
         </div>
         {open && (
-          <nav className="border-t border-line bg-paper px-4 py-3 lg:hidden" onClick={() => setOpen(false)}>
+          <nav className="border-t border-line bg-paper px-4 py-3 xl:hidden" onClick={() => setOpen(false)}>
             {links.map((x) => (
               <Link key={x.to} to={x.to} className="block rounded-lg px-3 py-3 text-[17px] text-ink hover:bg-paper-2">{x.label}</Link>
             ))}
             <Link to={dashLink} className="block rounded-lg px-3 py-3 text-[17px] text-ink hover:bg-paper-2">{session ? t('nav.dashboard') : t('nav.login')}</Link>
-            <Link to={`${home}/donate`} className="mt-2 block rounded-full bg-accent px-3 py-3 text-center font-semibold text-white">{t('nav.donate')}</Link>
+            {community.modules.donations && <Link to={`${home}/donate`} className="mt-2 block rounded-full bg-accent px-3 py-3 text-center font-semibold text-white">{t('nav.donate')}</Link>}
           </nav>
         )}
       </header>
@@ -105,10 +105,10 @@ export default function PublicLayout() {
               <Logo community={community} size={40} />
               <span className="font-display text-xl font-semibold text-white">{name}</span>
             </div>
-            <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/65">{l(community.tagline)}</p>
+            {l(community.tagline) && <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/65">{l(community.tagline)}</p>}
           </div>
           <div className="space-y-3 text-sm">
-            <p className="flex gap-2"><MapPin size={16} className="mt-0.5 shrink-0 text-accent" /> <span>{community.contact.address}{community.contact.mapUrl && <> · <a href={community.contact.mapUrl} target="_blank" rel="noopener noreferrer" className="-my-2 py-2 text-white underline-offset-2 hover:underline">{t('home.seeMap')}</a></>}</span></p>
+            {community.contact.address && <p className="flex gap-2"><MapPin size={16} className="mt-0.5 shrink-0 text-accent" /> <span>{community.contact.address}{community.contact.mapUrl && <> · <a href={community.contact.mapUrl} target="_blank" rel="noopener noreferrer" className="-my-2 py-2 text-white underline-offset-2 hover:underline">{t('home.seeMap')}</a></>}</span></p>}
             {community.contact.email && <p className="flex gap-2"><Mail size={16} className="mt-0.5 shrink-0 text-accent" /> <a href={`mailto:${community.contact.email}`} className="-my-2 py-2">{community.contact.email}</a></p>}
             {community.contact.phones.map((p) => (
               <p key={p.number} className="flex gap-2"><Phone size={16} className="mt-0.5 shrink-0 text-accent" /> <a href={`tel:${p.number}`} className="-my-2 py-2">{p.number}</a> <span className="text-white/50">· {p.name}</span></p>
@@ -116,13 +116,13 @@ export default function PublicLayout() {
           </div>
           <div className="grid grid-cols-2 gap-x-4 text-sm md:flex md:flex-col md:gap-2">
             {links.map((x) => <Link key={x.to} to={x.to} className="py-2 hover:text-white md:py-0">{x.label}</Link>)}
-            <Link to={`${home}/donate`} className="py-2 hover:text-white md:py-0">{t('nav.donate')}</Link>
+            {community.modules.donations && <Link to={`${home}/donate`} className="py-2 hover:text-white md:py-0">{t('nav.donate')}</Link>}
             <Link to={dashLink} className="py-2 hover:text-white md:py-0">{session ? t('nav.dashboard') : t('nav.login')}</Link>
           </div>
         </div>
         <div className="border-t border-white/10">
           <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-2 px-4 py-5 text-xs text-white/45">
-            <span>© {yearStr(2026)} {name}</span>
+            <span>© {yearStr(new Date().getFullYear())} {name}</span>
             <Link to="/" className="hover:text-white/80">Powered by CommunityHub</Link>
           </div>
         </div>
