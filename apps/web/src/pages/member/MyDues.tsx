@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMethodLabel } from '../../components/MethodSelect'
 import { useTranslation } from 'react-i18next'
 import { CheckCircle2, Download } from 'lucide-react'
-import { useDues, useMembers, usePayments } from '../../api/hooks'
+import { useDues, useMembers, usePayments, useSlug } from '../../api/hooks'
 import { CURRENT_YEAR } from '../../mocks/data'
 import { useSession } from '../../lib/session'
 import { useToast } from '../../lib/useToast'
@@ -23,6 +23,7 @@ export default function MyDues() {
   const [year, setYear] = useState<number | null>(null)
   const methodLabel = useMethodLabel()
   const toast = useToast()
+  const slug = useSlug()
 
   if (dues.isLoading || !member) return <Loading label={t('common.loading')} />
   if (member.type === 'supporter')
@@ -103,9 +104,9 @@ export default function MyDues() {
               </div>
               <Badge tone={p.status === 'approved' ? 'green' : p.status === 'submitted' ? 'amber' : p.status === 'reversed' ? 'slate' : 'red'}>{t(`common.${p.status}`)}</Badge>
               {p.status === 'approved' && (
-                <Button variant="ghost" size="sm" aria-label={t('portal.downloadReceipt')} onClick={() => window.print()}>
-                  <Download size={14} /> <span className="hidden sm:inline">{t('portal.downloadReceipt')}</span>
-                </Button>
+                <a href={`/c/${slug}/receipt/payment/${p.id}`} target="_blank" rel="noopener" className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-brand-soft px-3 text-sm font-medium text-brand ring-1 ring-brand/25 hover:bg-brand/10">
+                  <Download size={14} /> {t('portal.downloadReceipt')}
+                </a>
               )}
             </div>
           ))}

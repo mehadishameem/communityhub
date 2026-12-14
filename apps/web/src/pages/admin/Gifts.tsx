@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { MethodSelect, normMethod, useMethodLabel } from '../../components/MethodSelect'
 import { useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { Plus } from 'lucide-react'
+import { Plus, FileText } from 'lucide-react'
 import type { Donation, PayMethod, Pledge } from '../../api/types'
 import { PurposeSelect } from '../../components/PurposeSelect'
 import { useCampaigns, useCommunityMutation, useCommunityRequest, useDonations, useFunds, useMembers, usePledges, useSlug } from '../../api/hooks'
@@ -132,7 +132,7 @@ export default function Gifts() {
               <div className="-mr-2 mt-1 flex justify-end gap-1 sm:mt-0">
                 <Button size="sm" variant="ghost" onClick={() => setFixing({ gift: d, mode: 'edit' })}>{t('ledger.edit')}</Button>
                 <Button size="sm" variant="ghost" className="text-accent" onClick={() => setFixing({ gift: d, mode: 'reverse' })}>{t('ledger.reverse')}</Button>
-                <a href={`/c/${slug}/receipt/gift/${d.id}`} target="_blank" rel="noopener" className="inline-flex min-h-10 items-center rounded-full px-3 text-sm font-medium text-brand hover:bg-paper-2 sm:min-h-0">{t('p2.receipt.button')}</a>
+                <a href={`/c/${slug}/receipt/gift/${d.id}`} target="_blank" rel="noopener" className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-brand-soft px-3 text-sm font-medium text-brand ring-1 ring-brand/25 hover:bg-brand/10 sm:min-h-0"><FileText size={14} /> {t('p2.receipt.button')}</a>
               </div>
             )}
           </div>

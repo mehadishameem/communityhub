@@ -1,3 +1,4 @@
+import { FileText } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { MethodSelect, normMethod, useMethodLabel } from './MethodSelect'
 import { useTranslation } from 'react-i18next'
@@ -125,7 +126,7 @@ export function MemberLedger({ member, onClose, onPay, onToast }: { member: Memb
                       <div className="mt-2 flex gap-2">
                         <Button size="sm" variant="ghost" onClick={() => setPanel({ kind: 'edit', payment: p })}>{t('ledger.edit')}</Button>
                         <Button size="sm" variant="ghost" className="text-accent" onClick={() => setPanel({ kind: 'reverse', payment: p })}>{t('ledger.reverse')}</Button>
-                        <a href={`/c/${slug}/receipt/payment/${p.id}`} target="_blank" rel="noopener" className="ml-auto inline-flex min-h-10 items-center rounded-full px-3 text-sm font-medium text-brand hover:bg-paper-2 sm:min-h-0">{t('p2.receipt.button')}</a>
+                        <a href={`/c/${slug}/receipt/payment/${p.id}`} target="_blank" rel="noopener" className="ml-auto inline-flex min-h-10 items-center gap-1.5 rounded-full bg-brand-soft px-3 text-sm font-medium text-brand ring-1 ring-brand/25 hover:bg-brand/10 sm:min-h-0"><FileText size={14} /> {t('p2.receipt.button')}</a>
                       </div>
                     )}
                     {panel && (panel.kind === 'edit' || panel.kind === 'reverse') && panel.payment.id === p.id && (
