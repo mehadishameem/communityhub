@@ -190,4 +190,21 @@ describe.skipIf(!uri)('activity log (real database)', () => {
     const res = await request(app).get('/api/v1/communities/gunaighor/activity/integrity').set(as('owner'))
     expect(res.body).toEqual({ ok: true, checked: 1, lastSeq: 1 })
   })
+
+  it('lets only the creator clear the whole history, and starts a fresh chain', async () => {
+    await write('expense.create')
+    await write('expense.create')
+    const G = '/api/v1/communities/gunaighor/activity'
+    expect((await request(app).post(`${G}/clear`).set(as('treasurer')).send({ confirm: true })).status).toBe(403)
+    expect((await request(app).post(`${G}/clear`).set(as('owner')).send({})).status).toBe(400)
+    const res = await request(app).post(`${G}/clear`).set(as('owner')).send({ confirm: true })
+    expect(res.status).toBe(200)
+    expect(res.body.removed).toBeGreaterThanOrEqual(2)
+    const left = await Activity.find({ communityId: cid }).lean()
+    expect(left).toHaveLength(1)
+    expect(left[0]).toMatchObject({ action: 'data.activity_cleared', seq: 1 })
+    expect((await request(app).get(`${G}/integrity`).set(as('owner'))).body).toEqual({ ok: true, checked: 1, lastSeq: 1 })
+    await write('expense.create')
+    expect((await request(app).get(`${G}/integrity`).set(as('owner'))).body).toEqual({ ok: true, checked: 2, lastSeq: 2 })
+  })
 })

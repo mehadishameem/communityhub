@@ -34,6 +34,9 @@ const activate = (member: Member) => {
 /** A little latency so loading states are visible in the prototype. */
 const wait = () => delay(import.meta.env.MODE === 'test' ? 0 : 250)
 
+/** Demo only: the history was cleared in this browser session. */
+let activityCleared = false
+
 export const handlers = [
   http.get(`${base}/public`, async ({ params }) => {
     await wait()
@@ -500,9 +503,20 @@ export const handlers = [
 
   http.get(`${base}/activity/integrity`, async () => HttpResponse.json({ ok: true, checked: 4 })),
 
+  http.post(`${base}/activity/clear`, async ({ params }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    activityCleared = true
+    return HttpResponse.json({ ok: true, removed: 4 })
+  }),
+
   http.get(`${base}/activity`, async ({ params, request }) => {
     await wait()
     if (!guard(params.slug)) return notFound()
+    if (activityCleared) {
+      const items = [{ id: 'a0', at: new Date().toISOString(), action: 'data.activity_cleared', group: 'data', actor: { name: 'Shameem', role: 'owner' }, changes: [], meta: { removed: 4 } }]
+      return HttpResponse.json({ items, page: 1, limit: 30, total: 1 })
+    }
     const group = new URL(request.url).searchParams.get('group')
     const now = Date.now()
     const items = [

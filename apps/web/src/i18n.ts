@@ -155,7 +155,10 @@ const en = {
   methods: { cash: 'Cash', mobile: 'Mobile banking', bank: 'Bank' },
   exportData: { title: 'Download all data', help: 'Every member, monthly due, payment, gift, promise, expense, fund, notice and the change history, in one Excel file with a sheet for each. Also opens in Google Sheets. Only the owner can do this, and the download is recorded.', button: 'Download Excel file', preparing: 'Preparing…' },
   history: {
-    title: 'Change history', subtitle: 'Every change, with who made it and when. Nothing here can be edited or deleted.',
+    title: 'Change history', subtitle: 'Every change, with who made it and when. Nothing here can be edited; only the creator can clear it all.',
+    clear: 'Clear history', clearTitle: 'Clear the whole change history?', clearConfirm: 'Yes, clear all', saveCopy: 'Download a copy first (CSV)',
+    clearBody: 'Every entry is deleted for good, including logins. Your members, money and settings don’t change. One new entry will say that you cleared it. This can’t be undone.',
+    cleared: 'History cleared ({{count}} entries removed)',
     intact: 'The record is complete and unchanged ({{count}} entries checked).', broken: 'Warning: the record does not check out. Please tell the platform admin.',
     search: 'Search by name, amount, reason…', by: 'By {{name}}', system: 'the system', months: 'Months', more: 'Show more', show: 'Show',
     groups: { all: 'All', money: 'Money', members: 'Members', settings: 'Settings', content: 'Notices and home page', team: 'Team', logins: 'Logins' },
@@ -171,6 +174,7 @@ const en = {
       member: { created: 'Member added', updated: 'Member changed', approved: 'Membership approved', deactivated: 'Member made inactive', join_requested: 'Membership application', join_denied: 'Membership application denied', deleted: 'Member deleted' },
       notice: { created: 'Notice posted', updated: 'Notice edited', deleted: 'Notice deleted' },
       settings: { updated: 'Settings changed' }, content: { home_updated: 'Home page changed' },
+      data: { activity_cleared: 'Change history cleared', activity_exported: 'Change history downloaded' },
     },
   },
   ledger: {
@@ -410,7 +414,10 @@ const bn: Dict = {
   methods: { cash: 'নগদ', mobile: 'মোবাইল ব্যাংকিং', bank: 'ব্যাংক' },
   exportData: { title: 'সব তথ্য ডাউনলোড', help: 'সব সদস্য, মাসিক চাঁদা, জমা, অনুদান, প্রতিশ্রুতি, খরচ, খাত, নোটিশ ও পরিবর্তনের ইতিহাস: একটি Excel ফাইলে, প্রতিটির আলাদা শিট। Google Sheets-এও খোলা যায়। শুধু প্রতিষ্ঠাতা ডাউনলোড করতে পারেন, আর ডাউনলোডের রেকর্ড থাকে।', button: 'Excel ফাইল ডাউনলোড করুন', preparing: 'তৈরি হচ্ছে…' },
   history: {
-    title: 'পরিবর্তনের ইতিহাস', subtitle: 'প্রতিটি পরিবর্তন: কে করেছেন আর কখন। এখানের কোনো তথ্য বদলানো বা মোছা যায় না।',
+    title: 'পরিবর্তনের ইতিহাস', subtitle: 'প্রতিটি পরিবর্তন: কে করেছেন আর কখন। এখানের কোনো তথ্য বদলানো যায় না; শুধু প্রতিষ্ঠাতা পুরোটা মুছতে পারেন।',
+    clear: 'ইতিহাস মুছুন', clearTitle: 'পুরো পরিবর্তনের ইতিহাস মুছবেন?', clearConfirm: 'হ্যাঁ, সব মুছুন', saveCopy: 'আগে একটি কপি ডাউনলোড করুন (CSV)',
+    clearBody: 'লগইনসহ সব তথ্য স্থায়ীভাবে মুছে যাবে। সদস্য, টাকার হিসাব ও সেটিংস বদলাবে না। আপনি যে মুছেছেন, সেটি একটি নতুন এন্ট্রিতে থাকবে। এটি ফেরানো যাবে না।',
+    cleared: 'ইতিহাস মুছে ফেলা হয়েছে ({{count}}টি এন্ট্রি)',
     intact: 'রেকর্ড সম্পূর্ণ ও অপরিবর্তিত আছে ({{count}}টি এন্ট্রি যাচাই করা হয়েছে)।', broken: 'সতর্কতা: রেকর্ড মিলছে না। প্ল্যাটফর্ম অ্যাডমিনকে জানান।',
     search: 'নাম, টাকা বা কারণ দিয়ে খুঁজুন…', by: '{{name}} করেছেন', system: 'সিস্টেম', months: 'মাস', more: 'আরও দেখুন', show: 'দেখান',
     groups: { all: 'সব', money: 'টাকা-পয়সা', members: 'সদস্য', settings: 'সেটিংস', content: 'নোটিশ ও হোম পেজ', team: 'দায়িত্বপ্রাপ্তরা', logins: 'লগইন' },
@@ -426,6 +433,7 @@ const bn: Dict = {
       member: { created: 'সদস্য যোগ', updated: 'সদস্যের তথ্য বদল', approved: 'সদস্যপদ অনুমোদন', deactivated: 'সদস্য নিষ্ক্রিয়', join_requested: 'সদস্যপদের আবেদন', join_denied: 'সদস্যপদের আবেদন বাতিল', deleted: 'সদস্য মুছে ফেলা' },
       notice: { created: 'নোটিশ দেওয়া হয়েছে', updated: 'নোটিশ সম্পাদনা', deleted: 'নোটিশ মুছে ফেলা হয়েছে' },
       settings: { updated: 'সেটিংস বদল' }, content: { home_updated: 'হোম পেজ বদল' },
+      data: { activity_cleared: 'পরিবর্তনের ইতিহাস মুছে ফেলা হয়েছে', activity_exported: 'পরিবর্তনের ইতিহাস ডাউনলোড' },
     },
   },
   ledger: {

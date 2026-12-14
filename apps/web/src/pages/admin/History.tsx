@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { Search, ShieldCheck, ShieldAlert } from 'lucide-react'
-import { api } from '../../api/client'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Download, Search, ShieldCheck, ShieldAlert, Trash2 } from 'lucide-react'
+import { api, apiBlob, ApiError } from '../../api/client'
+import { useToast } from '../../lib/useToast'
 import { useFunds, useSlug } from '../../api/hooks'
 import { useSession } from '../../lib/session'
-import { Badge, Button, Card, Empty, Input, Loading, SectionTitle, Select } from '../../components/ui'
+import { Badge, Button, Card, Empty, Input, Loading, Modal, SectionTitle, Select, Toast } from '../../components/ui'
 import { money } from '../../lib/format'
 import { cn } from '../../lib/cn'
 import { useMethodLabel } from '../../components/MethodSelect'
@@ -60,6 +61,41 @@ export default function History() {
     enabled: !moneyOnly,
   })
 
+  // The creator can wipe the whole history (after downloading a copy, if they want one).
+  const qc = useQueryClient()
+  const toast = useToast()
+  const isOwner = session?.role === 'owner'
+  const [clearing, setClearing] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const clear = useMutation({
+    mutationFn: () => api<{ removed: number }>(`/communities/${slug}/activity/clear`, { method: 'POST', body: { confirm: true } }),
+    onSuccess: (r) => {
+      setClearing(false)
+      toast.show(t('history.cleared', { count: r.removed }))
+      void qc.invalidateQueries({ queryKey: [slug, 'activity'] })
+      void qc.invalidateQueries({ queryKey: [slug, 'activity-integrity'] })
+    },
+    onError: (err) => toast.show(err instanceof ApiError ? err.message : t('common.error')),
+  })
+  const saveCopy = async () => {
+    setSaving(true)
+    try {
+      const { blob, filename } = await apiBlob(`/communities/${slug}/activity/export.csv`)
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = filename ?? `${slug}-history.csv`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 10_000)
+    } catch (err) {
+      toast.show(err instanceof ApiError ? err.message : t('common.error'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const fundName = (id: unknown) => funds?.find((f) => f.id === id)?.name ?? String(id)
   const show = (field: string, v: unknown): string => {
     if (v === undefined || v === null || v === '') return '—'
@@ -77,7 +113,22 @@ export default function History() {
 
   return (
     <>
-      <SectionTitle title={t('history.title')} subtitle={t('history.subtitle')} />
+      <SectionTitle
+        title={t('history.title')}
+        subtitle={t('history.subtitle')}
+        action={isOwner ? <Button variant="secondary" onClick={() => setClearing(true)}><Trash2 size={16} /> {t('history.clear')}</Button> : undefined}
+      />
+      <Modal open={clearing} onClose={() => !clear.isPending && setClearing(false)} title={t('history.clearTitle')}>
+        <div className="space-y-4">
+          <p className="text-sm text-muted">{t('history.clearBody')}</p>
+          <Button variant="secondary" className="w-full" busy={saving} onClick={() => void saveCopy()}><Download size={16} /> {t('history.saveCopy')}</Button>
+          <div className="flex gap-2">
+            <Button variant="secondary" className="flex-1" disabled={clear.isPending} onClick={() => setClearing(false)}>{t('common.cancel')}</Button>
+            <Button variant="danger" className="flex-1" busy={clear.isPending} onClick={() => clear.mutate()}>{clear.isPending ? t('common.working') : t('history.clearConfirm')}</Button>
+          </div>
+        </div>
+      </Modal>
+      <Toast message={toast.message} />
       {integrity.data && (
         <p className={cn('mb-4 flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm', integrity.data.ok ? 'bg-brand-soft text-brand-ink' : 'bg-accent-soft text-accent')}>
           {integrity.data.ok ? <ShieldCheck size={16} /> : <ShieldAlert size={16} />}
