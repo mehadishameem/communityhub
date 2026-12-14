@@ -17,7 +17,7 @@ const id = z.string().refine(Types.ObjectId.isValid, 'invalid id')
 const phone = z
   .string()
   .trim()
-  .max(20)
+  .max(60)
   .transform((v, ctx) => {
     if (!v) return ''
     const p = normalisePhone(v)

@@ -18,7 +18,7 @@ const id = z.string().refine(Types.ObjectId.isValid, 'invalid id')
 const phone = z
   .string()
   .trim()
-  .max(20)
+  .max(60)
   .transform((v, ctx) => {
     const p = normalisePhone(v)
     if (!p) ctx.addIssue({ code: 'custom', message: 'Enter an 11-digit mobile number' })
