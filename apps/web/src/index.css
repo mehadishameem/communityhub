@@ -32,3 +32,17 @@ a, button, [role=button], select, label { -webkit-tap-highlight-color: transpare
 .stitch { background-image: linear-gradient(to right, currentColor 55%, transparent 0); background-size: 14px 2px; background-repeat: repeat-x; height: 2px; }
 .stitch-box { outline: 2px dashed color-mix(in oklab, var(--brand) 35%, transparent); outline-offset: -8px; }
 .grain { background-image: radial-gradient(color-mix(in oklab, var(--brand) 10%, transparent) 1px, transparent 1px); background-size: 18px 18px; }
+
+/* "Working…" on a button: a light band slides across it while the change is being saved.
+   Not a spinner (the site uses skeletons for loading); this says "your tap is being handled". */
+@keyframes busy-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+.busy { position: relative; overflow: hidden; }
+.busy::after {
+  content: ""; position: absolute; inset: 0; width: 40%;
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, currentColor 22%, transparent), transparent);
+  animation: busy-slide 1.1s ease-in-out infinite;
+}
+/* A row being removed or changed: faded and slowly pulsing until the server answers. */
+@keyframes row-pulse { 50% { opacity: 0.45; } }
+.row-busy { animation: row-pulse 1.2s ease-in-out infinite; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .busy::after, .row-busy { animation: none; } .row-busy { opacity: 0.6; } }

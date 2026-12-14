@@ -13,7 +13,7 @@ const en = {
   common: {
     wakingTitle: 'Starting up…', wakingBody: 'The server was asleep and is waking up. This can take up to a minute.',
     crashTitle: 'Something went wrong', crashBody: 'Please reload the page. If it keeps happening, tell the person who runs the website.', reload: 'Reload',
-    loading: 'Loading…', save: 'Save', saved: 'Saved', cancel: 'Cancel', add: 'Add', submit: 'Submit',
+    loading: 'Loading…', working: 'Saving…', save: 'Save', saved: 'Saved', cancel: 'Cancel', add: 'Add', submit: 'Submit',
     close: 'Close', search: 'Search', all: 'All', paid: 'Paid', due: 'Due', waived: 'Waived', submitted: 'Checking',
     approved: 'Verified', rejected: 'Rejected', reversed: 'Reversed', approve: 'Verify', reject: 'Reject', year: 'Year', month: 'Month',
     amount: 'Amount', date: 'Date', name: 'Name', phone: 'Phone', method: 'Paid by', status: 'Status',
@@ -261,7 +261,7 @@ const bn: Dict = {
   common: {
     wakingTitle: 'চালু হচ্ছে…', wakingBody: 'সার্ভারটি ঘুমিয়ে ছিল, এখন চালু হচ্ছে। এক মিনিট পর্যন্ত লাগতে পারে।',
     crashTitle: 'কিছু একটা সমস্যা হয়েছে', crashBody: 'পেজটি আবার লোড করুন। বারবার হলে ওয়েবসাইট পরিচালককে জানান।', reload: 'আবার লোড করুন',
-    loading: 'লোড হচ্ছে…', save: 'সংরক্ষণ করুন', saved: 'সংরক্ষিত হয়েছে', cancel: 'বাতিল', add: 'যোগ করুন', submit: 'পাঠান',
+    loading: 'লোড হচ্ছে…', working: 'সংরক্ষণ হচ্ছে…', save: 'সংরক্ষণ করুন', saved: 'সংরক্ষিত হয়েছে', cancel: 'বাতিল', add: 'যোগ করুন', submit: 'পাঠান',
     close: 'বন্ধ করুন', search: 'খুঁজুন', all: 'সব', paid: 'পরিশোধিত', due: 'বাকি', waived: 'মওকুফ', submitted: 'যাচাই চলছে',
     approved: 'যাচাইকৃত', rejected: 'বাতিল', reversed: 'ফেরত নেওয়া হয়েছে', approve: 'যাচাই করুন', reject: 'বাতিল করুন', year: 'বছর', month: 'মাস',
     amount: 'টাকার পরিমাণ', date: 'তারিখ', name: 'নাম', phone: 'মোবাইল নম্বর', method: 'পরিশোধের মাধ্যম', status: 'অবস্থা',

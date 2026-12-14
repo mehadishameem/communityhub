@@ -4,12 +4,16 @@ import { cn } from '../lib/cn'
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'accent'
 
-export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md' | 'lg' }>(
-  ({ variant = 'primary', size = 'md', className, ...props }, ref) => (
+/** busy: the change this button started is being saved. Shows a sliding band and blocks repeat taps. */
+export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md' | 'lg'; busy?: boolean }>(
+  ({ variant = 'primary', size = 'md', className, busy, disabled, ...props }, ref) => (
     <button
       ref={ref}
+      disabled={disabled || busy}
+      aria-busy={busy || undefined}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-full font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50 disabled:cursor-not-allowed',
+        'inline-flex items-center justify-center gap-2 rounded-full font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed',
+        busy ? 'busy cursor-progress' : 'disabled:opacity-50',
         // At least 40px tall on phones, so small buttons are easy to tap.
         size === 'sm' && 'min-h-10 px-3 py-1.5 text-sm sm:min-h-0',
         size === 'md' && 'px-4 py-2.5 text-sm',

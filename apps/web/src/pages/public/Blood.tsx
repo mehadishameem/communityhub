@@ -1,7 +1,8 @@
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Droplet, HeartHandshake, Pencil, Phone, Plus, Trash2, UserPlus } from 'lucide-react'
-import { useCommunity } from '../../api/hooks'
+import { useCommunity, useSlug } from '../../api/hooks'
 import { BLOOD_GROUPS, type BloodGroup, type Donor, useDonors, useDonorRequest } from '../../api/blood'
 import { ApiError } from '../../api/client'
 import { can, useSession } from '../../lib/session'
@@ -22,6 +23,11 @@ export default function Blood({ inDashboard = false }: { inDashboard?: boolean }
   const { data, isLoading } = useDonors({ live: staff })
   const req = useDonorRequest()
   const toast = useToast()
+  const qc = useQueryClient()
+  const slug = useSlug()
+  // Which changes are being saved right now (e.g. "delete:<id>"), so their buttons and rows show it.
+  const [busy, setBusy] = useState<Set<string>>(new Set())
+  const isBusy = (k: string) => busy.has(k)
   const [group, setGroup] = useState<BloodGroup | ''>('')
   const [now, setNow] = useState(false)
   const [offer, setOffer] = useState(false)
@@ -33,12 +39,31 @@ export default function Blood({ inDashboard = false }: { inDashboard?: boolean }
   const active = list.filter((d) => d.status === 'active')
   const counts = Object.fromEntries(BLOOD_GROUPS.map((g) => [g, (data ?? []).filter((d) => d.status === 'active' && d.bloodGroup === g && d.canGive).length]))
 
-  const act = async (path: string, method = 'POST', body?: unknown, ok?: string | ((r: unknown) => string)) => {
+  /**
+   * Sends one change. While it is saved, `key` marks its button and row as busy. `guess`, where it
+   * is safe, shows the result straight away and is undone if the server refuses.
+   */
+  const act = async (key: string, path: string, method = 'POST', body?: unknown, ok?: string | ((r: unknown) => string), guess?: (list: Donor[]) => Donor[]) => {
+    if (busy.has(key)) return
+    setBusy((b) => new Set(b).add(key))
+    const qk = [slug, 'donors']
+    const before = qc.getQueryData<Donor[]>(qk)
+    if (guess && before) {
+      await qc.cancelQueries({ queryKey: qk })
+      qc.setQueryData(qk, guess(before))
+    }
     try {
       const r = await req.mutateAsync({ path, method, body })
       if (ok) toast.show(typeof ok === 'function' ? ok(r) : ok)
     } catch (err) {
+      if (guess && before) qc.setQueryData(qk, before)
       toast.show(err instanceof ApiError ? err.message : t('common.error'))
+    } finally {
+      setBusy((b) => {
+        const n = new Set(b)
+        n.delete(key)
+        return n
+      })
     }
   }
 
@@ -49,7 +74,7 @@ export default function Blood({ inDashboard = false }: { inDashboard?: boolean }
         subtitle={t('blood.subtitle')}
         action={
           <div className="flex flex-wrap gap-2">
-            {staff && <Button variant="secondary" onClick={() => act('/blood/donors/from-members', 'POST', undefined, (r) => t('blood.fromMembersDone', { n: num((r as { added: number }).added) }))}><UserPlus size={16} /> {t('blood.fromMembers')}</Button>}
+            {staff && <Button variant="secondary" busy={isBusy('from-members')} onClick={() => act('from-members', '/blood/donors/from-members', 'POST', undefined, (r) => t('blood.fromMembersDone', { n: num((r as { added: number }).added) }))}><UserPlus size={16} /> {t('blood.fromMembers')}</Button>}
             <Button onClick={() => (staff ? setEditing({ id: '', name: '', phone: '', village: '', bloodGroup: 'O+', lastDonated: '', nextDate: '', available: true, canGive: true, status: 'active' }) : setOffer(true))}>
               <Plus size={16} /> {staff ? t('common.add') : t('blood.offer')}
             </Button>
@@ -87,15 +112,15 @@ export default function Blood({ inDashboard = false }: { inDashboard?: boolean }
           {staff && pending.length > 0 && (
             <div className="mb-5 space-y-2">
               {pending.map((d) => (
-                <Card key={d.id} className="flex flex-wrap items-center gap-3 ring-amber-300">
+                <Card key={d.id} className={cn('flex flex-wrap items-center gap-3 ring-amber-300', (isBusy(`delete:${d.id}`) || isBusy(`approve:${d.id}`)) && 'row-busy')}>
                   <GroupDot g={d.bloodGroup} />
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold">{d.name} <Badge tone="amber">{t('blood.pending')}</Badge></p>
                     <p className="text-sm text-muted">{d.village} · {d.phone}</p>
                   </div>
                   <div className="basis-full sm:hidden" />
-                  <Button size="sm" variant="ghost" className="ml-auto sm:ml-0" onClick={() => act(`/blood/donors/${d.id}`, 'DELETE')}>{t('blood.remove')}</Button>
-                  <Button size="sm" onClick={() => act(`/blood/donors/${d.id}`, 'PATCH', { status: 'active' }, t('common.saved'))}>{t('blood.approve')}</Button>
+                  <Button size="sm" variant="ghost" className="ml-auto sm:ml-0" busy={isBusy(`delete:${d.id}`)} onClick={() => act(`delete:${d.id}`, `/blood/donors/${d.id}`, 'DELETE')}>{t('blood.remove')}</Button>
+                  <Button size="sm" busy={isBusy(`approve:${d.id}`)} onClick={() => act(`approve:${d.id}`, `/blood/donors/${d.id}`, 'PATCH', { status: 'active' }, t('common.saved'))}>{t('blood.approve')}</Button>
                 </Card>
               ))}
             </div>
@@ -106,7 +131,7 @@ export default function Blood({ inDashboard = false }: { inDashboard?: boolean }
             <ul className="grid gap-3 sm:grid-cols-2">
               {active.map((d) => (
                 <li key={d.id}>
-                  <Card className="flex flex-wrap items-start gap-3 p-4">
+                  <Card className={cn('flex flex-wrap items-start gap-3 p-4', isBusy(`delete:${d.id}`) && 'row-busy')}>
                     <GroupDot g={d.bloodGroup} />
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold">{d.name}</p>
@@ -122,10 +147,10 @@ export default function Blood({ inDashboard = false }: { inDashboard?: boolean }
                     )}
                     {staff && (
                         <div className="-mb-1 flex basis-full flex-wrap items-center border-t border-line/70 pt-2">
-                          <Button size="sm" variant="ghost" onClick={() => act(`/blood/donors/${d.id}/donated`, 'POST', {}, t('blood.donatedDone', { name: d.name, date: date(plus90()) }))}><Droplet size={14} /> {t('blood.donated')}</Button>
+                          <Button size="sm" variant="ghost" busy={isBusy(`donated:${d.id}`)} onClick={() => act(`donated:${d.id}`, `/blood/donors/${d.id}/donated`, 'POST', {}, t('blood.donatedDone', { name: d.name, date: date(plus90()) }), (list) => list.map((x) => (x.id === d.id ? { ...x, lastDonated: today(), nextDate: plus90(), canGive: false } : x)))}><Droplet size={14} /> {t('blood.donated')}</Button>
                           <Button size="sm" variant="ghost" aria-label={t('blood.edit')} onClick={() => setEditing(d)}><Pencil size={14} /></Button>
                           {removing === d.id ? (
-                            <Button size="sm" variant="danger" onClick={() => { setRemoving(null); void act(`/blood/donors/${d.id}`, 'DELETE') }}>{t('blood.confirmRemove', { name: d.name })}</Button>
+                            <Button size="sm" variant="danger" onClick={() => { setRemoving(null); void act(`delete:${d.id}`, `/blood/donors/${d.id}`, 'DELETE', undefined, t('blood.removed')) }}>{t('blood.confirmRemove', { name: d.name })}</Button>
                           ) : (
                             <Button size="sm" variant="ghost" aria-label={t('blood.remove')} onClick={() => setRemoving(d.id)}><Trash2 size={14} /></Button>
                           )}
@@ -157,6 +182,8 @@ function formError(err: unknown, t: (k: string) => string) {
   if (err.status === 400) return t('blood.errCheck')
   return err.message
 }
+
+const today = () => new Date(Date.now() + 6 * 3600_000).toISOString().slice(0, 10)
 
 const plus90 = () => {
   const d = new Date(Date.now() + 6 * 3600_000)
@@ -218,7 +245,7 @@ function OfferForm({ open, onClose, onDone }: { open: boolean; onClose: () => vo
         <p className="text-sm text-muted">{t('blood.offerHelp')}</p>
         <DonorFields form={form} set={setForm} staff={false} />
         {error && <p role="alert" className="text-sm text-accent">{error}</p>}
-        <Button type="submit" className="w-full" disabled={req.isPending}>{t('common.submit')}</Button>
+        <Button type="submit" className="w-full" busy={req.isPending}>{req.isPending ? t('common.working') : t('common.submit')}</Button>
       </form>
     </Modal>
   )
@@ -244,7 +271,7 @@ function EditForm({ donor, onClose, onDone }: { donor: Donor; onClose: () => voi
       <form onSubmit={submit} className="space-y-4">
         <DonorFields form={form} set={setForm} staff />
         {error && <p role="alert" className="text-sm text-accent">{error}</p>}
-        <Button type="submit" className="w-full" disabled={req.isPending}>{t('common.save')}</Button>
+        <Button type="submit" className="w-full" busy={req.isPending}>{req.isPending ? t('common.working') : t('common.save')}</Button>
       </form>
     </Modal>
   )
