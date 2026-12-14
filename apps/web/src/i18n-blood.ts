@@ -1,6 +1,6 @@
 /** Texts for the blood donor list. */
 export const bloodEn = {
-  nav: 'Blood donors',
+  nav: 'Blood donors', removed: 'Removed from the list',
   errPhone: 'Enter an 11-digit mobile number, like 01712345678.', errName: 'Please write the name.', errDate: 'Please choose a correct date.',
   errDuplicate: 'This phone number is already on the donor list.', errTooMany: 'Too many requests from here. Please try again in an hour.', errCheck: 'Please check the form and try again.',
   title: 'Blood donors', subtitle: 'People from our area who give blood. Pick a blood group to find a match.',
@@ -17,7 +17,7 @@ export const bloodEn = {
 }
 
 export const bloodBn: typeof bloodEn = {
-  nav: 'রক্তদাতা',
+  nav: 'রক্তদাতা', removed: 'তালিকা থেকে বাদ দেওয়া হয়েছে',
   errPhone: '১১ সংখ্যার মোবাইল নম্বর লিখুন, যেমন ০১৭১২৩৪৫৬৭৮।', errName: 'নাম লিখুন।', errDate: 'সঠিক তারিখ বাছুন।',
   errDuplicate: 'এই মোবাইল নম্বরটি আগেই রক্তদাতা তালিকায় আছে।', errTooMany: 'এখান থেকে অনেকবার পাঠানো হয়েছে। এক ঘণ্টা পর আবার চেষ্টা করুন।', errCheck: 'ফর্মটি দেখে আবার চেষ্টা করুন।',
   title: 'রক্তদাতা তালিকা', subtitle: 'আমাদের এলাকার যাঁরা রক্ত দেন। রক্তের গ্রুপ বেছে নিয়ে মিলিয়ে দেখুন।',
