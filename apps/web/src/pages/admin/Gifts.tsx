@@ -7,7 +7,8 @@ import { Plus } from 'lucide-react'
 import type { Donation, PayMethod, Pledge } from '../../api/types'
 import { PurposeSelect } from '../../components/PurposeSelect'
 import { useCampaigns, useCommunityMutation, useCommunityRequest, useDonations, useFunds, useMembers, usePledges } from '../../api/hooks'
-import { ReverseForm } from '../../components/MemberLedger'
+import { DeleteForm, ReverseForm } from '../../components/MemberLedger'
+import { useSession } from '../../lib/session'
 import { PledgeList } from '../../components/PledgeList'
 import { ApiError } from '../../api/client'
 import { useToast } from '../../lib/useToast'
@@ -23,7 +24,8 @@ export default function Gifts() {
   // Confirmed gifts, plus reversed ones (struck through, with the reason). Ones still waiting are on the Verify page.
   const data = everything?.filter((d) => !d.status || d.status === 'approved' || d.status === 'reversed')
   const methodLabel = useMethodLabel()
-  const [fixing, setFixing] = useState<{ gift: Donation; mode: 'edit' | 'reverse' } | null>(null)
+  const [fixing, setFixing] = useState<{ gift: Donation; mode: 'edit' | 'reverse' | 'delete' } | null>(null)
+  const isOwner = useSession().session?.role === 'owner'
   const { data: members } = useMembers()
   const { data: campaigns } = useCampaigns()
   const add = useCommunityMutation<Partial<Donation>>('/donations')
@@ -128,10 +130,11 @@ export default function Gifts() {
               </div>
               <span className={`shrink-0 text-right font-semibold tabular-nums sm:w-24 ${d.status === 'reversed' ? 'text-muted line-through' : ''}`}>{money(d.amount)}</span>
             </div>
-            {d.status !== 'reversed' && (
-              <div className="-mr-2 mt-1 flex justify-end gap-1 sm:mt-0">
-                <Button size="sm" variant="ghost" onClick={() => setFixing({ gift: d, mode: 'edit' })}>{t('ledger.edit')}</Button>
-                <Button size="sm" variant="ghost" className="text-accent" onClick={() => setFixing({ gift: d, mode: 'reverse' })}>{t('ledger.reverse')}</Button>
+            {(d.status !== 'reversed' || isOwner) && (
+              <div className="-mr-2 mt-1 flex flex-wrap justify-end gap-1 sm:mt-0">
+                {d.status !== 'reversed' && <Button size="sm" variant="ghost" onClick={() => setFixing({ gift: d, mode: 'edit' })}>{t('ledger.edit')}</Button>}
+                {d.status !== 'reversed' && <Button size="sm" variant="ghost" className="text-accent" onClick={() => setFixing({ gift: d, mode: 'reverse' })}>{t('ledger.reverse')}</Button>}
+                {isOwner && <Button size="sm" variant="ghost" className="text-accent" onClick={() => setFixing({ gift: d, mode: 'delete' })}>{t('ledger.delete')}</Button>}
               </div>
             )}
           </div>
@@ -177,10 +180,12 @@ export default function Gifts() {
         </form>
       </Modal>
       {fixing && (
-        <Modal open onClose={() => setFixing(null)} title={fixing.mode === 'edit' ? t('gifts.edit') : t('gifts.reverseTitle')}>
+        <Modal open onClose={() => setFixing(null)} title={fixing.mode === 'edit' ? t('gifts.edit') : fixing.mode === 'delete' ? t('gifts.deleteTitle') : t('gifts.reverseTitle')}>
           <p className="mb-3 text-sm"><span className="font-medium">{fixing.gift.anonymous ? t('common.anonymous') : fixing.gift.donorName}</span> · {money(fixing.gift.amount)} · {date(fixing.gift.date)}</p>
           {fixing.mode === 'edit' ? (
             <GiftEdit gift={fixing.gift} onDone={(m) => { setFixing(null); toast.show(m) }} onCancel={() => setFixing(null)} />
+          ) : fixing.mode === 'delete' ? (
+            <DeleteForm path={`/donations/${fixing.gift.id}`} help={t('gifts.deleteHelp')} onDone={(m) => { setFixing(null); toast.show(m) }} onCancel={() => setFixing(null)} />
           ) : (
             <ReverseForm path={`/donations/${fixing.gift.id}/reverse`} help={t('gifts.reverseHelp')} onDone={(m) => { setFixing(null); toast.show(m) }} onCancel={() => setFixing(null)} />
           )}

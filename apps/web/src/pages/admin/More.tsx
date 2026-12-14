@@ -1,8 +1,8 @@
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { BarChart3, Droplet, History, ChevronRight, CircleUser, ShieldCheck, ExternalLink, Gift, Megaphone, Receipt, Settings, UserCog, Users } from 'lucide-react'
-import { useCommunity, useMembers, useSlug } from '../../api/hooks'
-import { useDonors } from '../../api/blood'
+import { useCommunity, useSlug } from '../../api/hooks'
+import { useRequestCounts } from '../../api/alerts'
 import { can, useSession } from '../../lib/session'
 import { Card, SectionTitle } from '../../components/ui'
 
@@ -12,11 +12,9 @@ export default function More() {
   const { session } = useSession()
   const { data: c } = useCommunity()
   const a = `/c/${slug}/admin`
-  const manage = can(session, 'members.manage')
-  const { data: members } = useMembers()
-  const { data: donors } = useDonors({ enabled: manage })
-  const pendingMembers = members?.filter((m) => m.status === 'pending').length ?? 0
-  const pendingDonors = donors?.filter((d) => d.status === 'pending').length ?? 0
+  const counts = useRequestCounts()
+  const pendingMembers = counts.members
+  const pendingDonors = counts.donors
   const items = [
     { to: `${a}/gifts`, label: t('nav.oneTime'), icon: Gift, ok: can(session, 'payments.record') && c?.modules.donations },
     { to: `${a}/members`, label: t('nav.members'), icon: Users, ok: can(session, 'members.manage') && c?.modules.members, badge: pendingMembers },

@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { ShieldCheck, UserRound, Wallet } from 'lucide-react'
 import type { RoleKey, Session } from '../../api/types'
 import { api, ApiError, DEMO } from '../../api/client'
 import { useSiteConfig, useSlug } from '../../api/hooks'
-import { GoogleButton } from '../../components/GoogleButton'
+import { GoogleButton, loadScript as loadGoogle } from '../../components/GoogleButton'
 import { useSession } from '../../lib/session'
 import { Button, Card, Field, Input } from '../../components/ui'
 import { cn } from '../../lib/cn'
@@ -40,7 +40,12 @@ export default function Login() {
   }
 
   const config = useSiteConfig()
-  const googleClientId = DEMO ? undefined : config.data?.googleClientId
+  // A client id baked into the build shows the Google button at once, without waiting for the server.
+  const googleClientId = DEMO ? undefined : (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) || config.data?.googleClientId
+  // Fetch Google's script while the server answers, instead of after.
+  useEffect(() => {
+    if (!DEMO) void loadGoogle().catch(() => {})
+  }, [])
   const google = async (credential?: string) => {
     setError(null)
     setBusy(true)

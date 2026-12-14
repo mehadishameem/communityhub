@@ -197,6 +197,20 @@ export const handlers = [
     return HttpResponse.json(payment)
   }),
 
+  http.delete(`${base}/payments/:id`, async ({ params }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    const payment = db.payments.find((p) => p.id === params.id)
+    if (!payment) return notFound()
+    if (payment.status === 'approved') {
+      db.dues = db.dues.filter((d) => !(payment.dueIds.includes(d.id) && d.advance))
+      db.dues.filter((d) => payment.dueIds.includes(d.id) && d.status === 'paid').forEach((d) => (d.status = 'due'))
+    }
+    db.payments = db.payments.filter((p) => p.id !== payment.id)
+    save()
+    return HttpResponse.json({ ok: true })
+  }),
+
   http.patch(`${base}/payments/:id`, async ({ params, request }) => {
     await wait()
     if (!guard(params.slug)) return notFound()
@@ -357,6 +371,16 @@ export const handlers = [
     if (camp && d.status === 'approved') camp.raised += d.amount
     save()
     return HttpResponse.json(d)
+  }),
+
+  http.delete(`${base}/donations/:id`, async ({ params }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    const i = db.donations.findIndex((d) => d.id === params.id)
+    if (i < 0) return notFound()
+    db.donations.splice(i, 1)
+    save()
+    return HttpResponse.json({ ok: true })
   }),
 
   http.patch(`${base}/donations/:id`, async ({ params, request }) => {
