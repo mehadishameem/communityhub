@@ -1,6 +1,7 @@
 /** Bangladeshi mobile numbers in one form: 01XXXXXXXXX (11 digits). */
 export function normalisePhone(input: string): string | null {
-  let d = input.replace(/\D/g, '')
+  // Bangla digits (০-৯), as typed on a Bangla phone keyboard, count the same as 0-9.
+  let d = input.replace(/[\u09E6-\u09EF]/g, (c) => String(c.charCodeAt(0) - 0x09e6)).replace(/\D/g, '')
   if (d.startsWith('880')) d = d.slice(2)
   else if (d.startsWith('88')) d = d.slice(2)
   return /^01[3-9]\d{8}$/.test(d) ? d : null

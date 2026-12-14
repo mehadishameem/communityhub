@@ -197,7 +197,7 @@ function OfferForm({ open, onClose, onDone }: { open: boolean; onClose: () => vo
       setForm(blank)
       onDone()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('common.error'))
+      setError(err instanceof ApiError ? (err.status === 400 && Object.values(err.fields ?? {})[0]) || err.message : t('common.error'))
     }
   }
   return (
@@ -224,7 +224,7 @@ function EditForm({ donor, onClose, onDone }: { donor: Donor; onClose: () => voi
       await req.mutateAsync(donor.id ? { path: `/blood/donors/${donor.id}`, method: 'PATCH', body: form } : { path: '/blood/donors', body: form })
       onDone()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('common.error'))
+      setError(err instanceof ApiError ? (err.status === 400 && Object.values(err.fields ?? {})[0]) || err.message : t('common.error'))
     }
   }
   return (

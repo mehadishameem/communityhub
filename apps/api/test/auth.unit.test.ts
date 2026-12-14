@@ -28,6 +28,7 @@ describe('phone numbers and emails', () => {
   it('normalises Bangladeshi mobile numbers', () => {
     expect(normalisePhone('01700-000001')).toBe('01700000001')
     expect(normalisePhone('+880 1700 000001')).toBe('01700000001')
+    expect(normalisePhone('০১৭০০-০০০০০১')).toBe('01700000001')
     expect(normalisePhone('8801700000001')).toBe('01700000001')
     expect(normalisePhone('01200000001')).toBeNull()
     expect(normalisePhone('0170000000')).toBeNull()
