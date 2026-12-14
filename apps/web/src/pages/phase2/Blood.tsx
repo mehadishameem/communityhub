@@ -93,7 +93,8 @@ export default function Blood({ inDashboard = false }: { inDashboard?: boolean }
                     <p className="font-semibold">{d.name} <Badge tone="amber">{t('p2.blood.pending')}</Badge></p>
                     <p className="text-sm text-muted">{d.village} · {d.phone}</p>
                   </div>
-                  <Button size="sm" variant="ghost" onClick={() => act(`/blood/donors/${d.id}`, 'DELETE')}>{t('p2.blood.remove')}</Button>
+                  <div className="basis-full sm:hidden" />
+                  <Button size="sm" variant="ghost" className="ml-auto sm:ml-0" onClick={() => act(`/blood/donors/${d.id}`, 'DELETE')}>{t('p2.blood.remove')}</Button>
                   <Button size="sm" onClick={() => act(`/blood/donors/${d.id}`, 'PATCH', { status: 'active' }, t('common.saved'))}>{t('p2.blood.approve')}</Button>
                 </Card>
               ))}
@@ -105,7 +106,7 @@ export default function Blood({ inDashboard = false }: { inDashboard?: boolean }
             <ul className="grid gap-3 sm:grid-cols-2">
               {active.map((d) => (
                 <li key={d.id}>
-                  <Card className="flex items-start gap-3 p-4">
+                  <Card className="flex flex-wrap items-start gap-3 p-4">
                     <GroupDot g={d.bloodGroup} />
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold">{d.name}</p>
@@ -115,8 +116,12 @@ export default function Blood({ inDashboard = false }: { inDashboard?: boolean }
                         <span className="ml-2 text-muted">{d.lastDonated ? t('p2.blood.last', { date: date(d.lastDonated) }) : t('p2.blood.never')}</span>
                       </p>
                       {staff && d.note && <p className="mt-1 text-xs text-muted">{d.note}</p>}
-                      {staff && (
-                        <div className="-ml-2 mt-2 flex flex-wrap">
+                    </div>
+                    {d.phone && (
+                      <a href={`tel:${d.phone}`} aria-label={`${t('p2.blood.call')} ${d.name}`} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand"><Phone size={18} /></a>
+                    )}
+                    {staff && (
+                        <div className="-mb-1 flex basis-full flex-wrap items-center border-t border-line/70 pt-2">
                           <Button size="sm" variant="ghost" onClick={() => act(`/blood/donors/${d.id}/donated`, 'POST', {}, t('p2.blood.donatedDone', { name: d.name, date: date(plus90()) }))}><Droplet size={14} /> {t('p2.blood.donated')}</Button>
                           <Button size="sm" variant="ghost" aria-label={t('p2.blood.edit')} onClick={() => setEditing(d)}><Pencil size={14} /></Button>
                           {removing === d.id ? (
@@ -126,10 +131,6 @@ export default function Blood({ inDashboard = false }: { inDashboard?: boolean }
                           )}
                         </div>
                       )}
-                    </div>
-                    {d.phone && (
-                      <a href={`tel:${d.phone}`} aria-label={`${t('p2.blood.call')} ${d.name}`} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand"><Phone size={18} /></a>
-                    )}
                   </Card>
                 </li>
               ))}
