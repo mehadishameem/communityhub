@@ -74,3 +74,22 @@ describe('clearing the change history', () => {
     expect(await screen.findByText('Change history cleared')).toBeInTheDocument()
   })
 })
+
+describe('deleting money records', () => {
+  it('lets the creator delete a recorded gift; others only fix or reverse', async () => {
+    renderAt('/c/gunaighor/admin/gifts', admin)
+    await screen.findAllByRole('button', { name: 'Fix details' })
+    expect(screen.queryAllByRole('button', { name: 'Delete' })).toHaveLength(0)
+  })
+
+  it('removes the gift after the creator confirms', async () => {
+    renderAt('/c/gunaighor/admin/gifts', owner)
+    const del = await screen.findAllByRole('button', { name: 'Delete' })
+    const before = del.length
+    await userEvent.click(del[0]!)
+    const dialog = await screen.findByRole('dialog')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Yes, delete for good' }))
+    expect(await screen.findByText('Deleted')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryAllByRole('button', { name: 'Delete' })).toHaveLength(before - 1))
+  })
+})

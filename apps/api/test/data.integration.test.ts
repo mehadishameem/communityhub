@@ -196,6 +196,26 @@ describe.skipIf(!uri)('community data APIs (real database)', () => {
     expect(summary).toMatchObject({ donations: 50000, pledgedOutstanding: 0 })
   })
 
+  it('lets only the creator delete a payment or a gift, putting the months and totals back', async () => {
+    const balance = async () => ((await visitor.get('/funds')).body as { id: string; balance: number }[]).find((f) => f.id === 'general')!.balance
+    const [due] = (await as(treasurer).get(`/dues?memberId=${rahim}`)).body as { id: string; status: string }[]
+    const pay = await as(treasurer).post('/payments', { memberId: String(rahim), dueIds: [due!.id], method: 'cash', paidAt: '2026-01-05' })
+    const gift = await as(treasurer).post('/donations', { donorName: 'দাতা', amount: 5000, method: 'cash' })
+    expect(await balance()).toBe(55000)
+
+    expect((await as(treasurer).del(`/payments/${pay.body.id}`)).status).toBe(403)
+    expect((await as(treasurer).del(`/donations/${gift.body.id}`)).status).toBe(403)
+    expect((await as(owner).del(`/payments/${pay.body.id}`)).status).toBe(200)
+    expect((await as(owner).del(`/donations/${gift.body.id}`)).status).toBe(200)
+
+    expect(await balance()).toBe(0)
+    const after = (await as(treasurer).get(`/dues?memberId=${rahim}`)).body as { id: string; status: string }[]
+    expect(after.find((d) => d.id === due!.id)!.status).toBe('due')
+    expect(await Payment.countDocuments({ communityId: gunaighor })).toBe(0)
+    expect(await Activity.countDocuments({ communityId: gunaighor, action: { $in: ['payment.deleted', 'donation.deleted'] } })).toBe(2)
+    expect((await as(owner).del(`/payments/${pay.body.id}`)).status).toBe(404)
+  })
+
   it('corrects mistakes: payments and gifts are edited or reversed with a reason, never deleted', async () => {
     const balance = async () => ((await visitor.get('/funds')).body as { id: string; balance: number }[]).find((f) => f.id === 'general')!.balance
     const [due] = (await as(treasurer).get(`/dues?memberId=${rahim}`)).body as { id: string }[]

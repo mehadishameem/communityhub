@@ -6,6 +6,7 @@ import { useCommunity, useCommunityRequest, useDues, useFunds, usePayments } fro
 import { ApiError } from '../api/client'
 import { Badge, Button, Field, Input, Loading, Modal, Select } from './ui'
 import { cn } from '../lib/cn'
+import { useSession } from '../lib/session'
 import { CURRENT_YEAR } from '../mocks/data'
 import { date, money, monthName, toPoisha, yearStr } from '../lib/format'
 
@@ -16,6 +17,7 @@ type Panel =
   | { kind: 'month'; due: Due }
   | { kind: 'edit'; payment: Payment }
   | { kind: 'reverse'; payment: Payment }
+  | { kind: 'delete'; payment: Payment }
   | { kind: 'advance' }
   | null
 
@@ -24,6 +26,7 @@ type Panel =
  * every payment, and the tools to fix mistakes (fix details, reverse, waive, change a month's amount).
  */
 export function MemberLedger({ member, onClose, onPay, onToast }: { member: Member; onClose: () => void; onPay: (unpaid: Due[]) => void; onToast: (m: string) => void }) {
+  const isOwner = useSession().session?.role === 'owner'
   const { t } = useTranslation()
   const dues = useDues({ memberId: member.id })
   const payments = usePayments({ memberId: member.id })
@@ -120,16 +123,19 @@ export function MemberLedger({ member, onClose, onPay, onToast }: { member: Memb
                       </div>
                       <Badge tone={p.status === 'approved' ? 'green' : p.status === 'submitted' ? 'amber' : p.status === 'reversed' ? 'slate' : 'red'}>{t(`common.${p.status}`)}</Badge>
                     </div>
-                    {p.status === 'approved' && (
-                      <div className="mt-2 flex gap-2">
-                        <Button size="sm" variant="ghost" onClick={() => setPanel({ kind: 'edit', payment: p })}>{t('ledger.edit')}</Button>
-                        <Button size="sm" variant="ghost" className="text-accent" onClick={() => setPanel({ kind: 'reverse', payment: p })}>{t('ledger.reverse')}</Button>
+                    {(p.status === 'approved' || isOwner) && (
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {p.status === 'approved' && <Button size="sm" variant="ghost" onClick={() => setPanel({ kind: 'edit', payment: p })}>{t('ledger.edit')}</Button>}
+                        {p.status === 'approved' && <Button size="sm" variant="ghost" className="text-accent" onClick={() => setPanel({ kind: 'reverse', payment: p })}>{t('ledger.reverse')}</Button>}
+                        {isOwner && <Button size="sm" variant="ghost" className="text-accent" onClick={() => setPanel({ kind: 'delete', payment: p })}>{t('ledger.delete')}</Button>}
                       </div>
                     )}
-                    {panel && (panel.kind === 'edit' || panel.kind === 'reverse') && panel.payment.id === p.id && (
+                    {panel && (panel.kind === 'edit' || panel.kind === 'reverse' || panel.kind === 'delete') && panel.payment.id === p.id && (
                       <div className="mt-2">
                         {panel.kind === 'edit' ? (
                           <PaymentEdit payment={p} onDone={(m) => { setPanel(null); onToast(m) }} onCancel={() => setPanel(null)} />
+                        ) : panel.kind === 'delete' ? (
+                          <DeleteForm path={`/payments/${p.id}`} help={t(p.status === 'approved' ? 'ledger.deletePaymentHelp' : 'ledger.deleteHelp')} onDone={(m) => { setPanel(null); onToast(m) }} onCancel={() => setPanel(null)} />
                         ) : (
                           <ReverseForm path={`/payments/${p.id}/reverse`} help={t('ledger.reverseHelp')} onDone={(m) => { setPanel(null); onToast(m) }} onCancel={() => setPanel(null)} />
                         )}
@@ -161,6 +167,39 @@ function Actions({ busy, onCancel, label, danger }: { busy: boolean; onCancel: (
       <Button type="button" size="sm" variant="ghost" onClick={onCancel}>{t('common.cancel')}</Button>
       <Button type="submit" size="sm" disabled={busy} className={danger ? 'bg-accent hover:bg-accent/90' : undefined}>{label}</Button>
     </div>
+  )
+}
+
+/** The creator only: remove a payment or gift record for good. The change history keeps a copy. */
+export function DeleteForm({ path, help, onDone, onCancel }: { path: string; help: string; onDone: (m: string) => void; onCancel: () => void }) {
+  const { t } = useTranslation()
+  const req = useCommunityRequest()
+  const [error, setError] = useState<string | null>(null)
+  return (
+    <Box>
+      <p className="text-xs text-muted">{help}</p>
+      {error && <p role="alert" className="text-sm text-accent">{error}</p>}
+      <div className="flex justify-end gap-2">
+        <Button type="button" size="sm" variant="ghost" disabled={req.isPending} onClick={onCancel}>{t('common.cancel')}</Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="danger"
+          busy={req.isPending}
+          onClick={async () => {
+            setError(null)
+            try {
+              await req.mutateAsync({ path, method: 'DELETE' })
+              onDone(t('ledger.deleted'))
+            } catch (err) {
+              setError(errorText(err, t('common.error')))
+            }
+          }}
+        >
+          {req.isPending ? t('common.working') : t('ledger.deleteConfirm')}
+        </Button>
+      </div>
+    </Box>
   )
 }
 

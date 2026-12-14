@@ -207,6 +207,34 @@ export function moneyRouter(jwtSecret: string) {
     res.json(updated.toJSON())
   })
 
+  // The creator can delete a payment record outright. A confirmed one first gives its months back
+  // (they are owed again), exactly as a reversal would. The deleted record stays in the change history.
+  r.delete(`${base}/payments/:id`, resolveCommunity, auth, permit('payments.approve'), async (req, res) => {
+    if (req.auth!.role !== 'owner') throw forbidden('Only the creator can delete a payment')
+    const paymentId = id.parse(req.params.id)
+    const communityId = req.community!._id
+    await withActivity(req, async (session) => {
+      const before = await Payment.findOne({ communityId, _id: oid(paymentId) }).session(session ?? null)
+      if (!before) throw notFound('Payment not found')
+      let reopened: string[] = []
+      if (before.status === 'approved') {
+        const dues = await Due.find({ communityId, _id: { $in: before.dueIds } }).session(session ?? null).lean()
+        reopened = dues.map((d) => ym(d.year, d.month))
+        const future = dues.filter((d) => d.advance && ym(d.year, d.month) > nowYm()).map((d) => d._id)
+        if (future.length) await Due.deleteMany({ communityId, _id: { $in: future }, status: 'paid' }, { session })
+        await Due.updateMany({ communityId, _id: { $in: before.dueIds }, status: 'paid' }, { $set: { status: 'due' } }, { session })
+      }
+      const gone = await Payment.deleteOne({ communityId, _id: before._id, status: before.status }, { session })
+      if (gone.deletedCount !== 1) throw conflict('Someone else changed this payment just now')
+      const member = await Member.findOne({ communityId, _id: before.memberId }).session(session ?? null).lean<MemberDoc>()
+      return {
+        result: null,
+        activity: { communityId, action: 'payment.deleted', actor: actorOf(req), entity: { type: 'payment', id: before._id, label: memberLabel(member) }, before: before.toObject(), ...(reopened.length ? { meta: { months: reopened } } : {}) },
+      }
+    })
+    res.json({ ok: true })
+  })
+
   const paymentEdit = z
     .object({ method: method.optional(), txnRef: text(60).optional(), paidAt: day.optional(), fund: text(40).optional(), reason: text(300).optional() })
     .strict()
@@ -463,6 +491,26 @@ export function moneyRouter(jwtSecret: string) {
       }
     })
     res.json(updated.toJSON())
+  })
+
+  // The creator can delete a gift record outright. Money from a confirmed gift towards a promise is
+  // taken off that promise again. The deleted record stays in the change history.
+  r.delete(`${base}/donations/:id`, resolveCommunity, auth, permit('payments.approve'), async (req, res) => {
+    if (req.auth!.role !== 'owner') throw forbidden('Only the creator can delete a gift')
+    const donationId = id.parse(req.params.id)
+    const communityId = req.community!._id
+    await withActivity(req, async (session) => {
+      const before = await Donation.findOne({ communityId, _id: oid(donationId) }).session(session ?? null)
+      if (!before) throw notFound('Gift not found')
+      if (before.status === 'approved' && before.pledgeId) await adjustPledge(communityId, before.pledgeId, -before.amount, session)
+      const gone = await Donation.deleteOne({ communityId, _id: before._id, status: before.status }, { session })
+      if (gone.deletedCount !== 1) throw conflict('Someone else changed this gift just now')
+      return {
+        result: null,
+        activity: { communityId, action: 'donation.deleted', actor: actorOf(req), entity: { type: 'donation', id: before._id, label: before.donorName }, before: before.toObject() },
+      }
+    })
+    res.json({ ok: true })
   })
 
   const donationEdit = z

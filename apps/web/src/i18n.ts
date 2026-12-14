@@ -10,6 +10,7 @@ const en = {
     oneTime: 'One-time gifts', expenses: 'Expenses', reports: 'Reports', history: 'Change history', notices: 'Notices', settings: 'Settings',
     team: 'Team and access', myDues: 'My dues', myCard: 'Member card', viewSite: 'View website', more: 'More',
   },
+  alerts: { new: 'New request waiting. See the red counts in the menu.' },
   valid: {
     required: 'This field is required', phone: 'Enter an 11-digit mobile number, like 01712345678', login: 'Enter an 11-digit mobile number or an email address',
     email: 'Enter a valid email, like name@example.com', number: 'Enter numbers only', format: 'This doesn\'t look right. Please check it',
@@ -164,9 +165,9 @@ const en = {
     groups: { all: 'All', money: 'Money', members: 'Members', settings: 'Settings', content: 'Notices and home page', team: 'Team', logins: 'Logins' },
     fields: { amount: 'Amount', status: 'Status', method: 'Paid by', txnRef: 'Transaction ID', paidAt: 'Date paid', date: 'Date', fund: 'Fund', title: 'Title', category: 'Category', description: 'Details', donorName: 'Donor', note: 'Note', reverseReason: 'Why reversed', name: 'Name', phone: 'Phone', type: 'Member type', monthlyDue: 'Monthly amount', duesFrom: 'Dues start', duesFund: 'Dues fund', pinned: 'Pinned', body: 'Message' },
     actions: {
-      payment: { recorded: 'Dues payment recorded', submitted: 'Member reported a payment', approved: 'Payment verified', rejected: 'Payment rejected', reversed: 'Payment reversed', updated: 'Payment details fixed' },
+      payment: { recorded: 'Dues payment recorded', submitted: 'Member reported a payment', approved: 'Payment verified', rejected: 'Payment rejected', reversed: 'Payment reversed', updated: 'Payment details fixed', deleted: 'Payment deleted' },
       due: { waived: 'Month waived', unwaived: 'Waived month made owed again', amount_changed: 'Month amount changed' },
-      donation: { recorded: 'Gift recorded', submitted: 'Gift reported on the website', approved: 'Gift verified', rejected: 'Gift rejected', reversed: 'Gift reversed', updated: 'Gift details fixed' },
+      donation: { recorded: 'Gift recorded', submitted: 'Gift reported on the website', approved: 'Gift verified', rejected: 'Gift rejected', reversed: 'Gift reversed', updated: 'Gift details fixed', deleted: 'Gift deleted' },
       pledge: { created: 'Promise recorded', paid: 'Money received for a promise', cancelled: 'Promise cancelled' },
       expense: { created: 'Expense added', updated: 'Expense changed', receipt_attached: 'Receipt attached', receipt_replaced: 'Receipt replaced' },
       fund: { created: 'Fund created', renamed: 'Fund renamed', deleted: 'Fund removed' },
@@ -178,6 +179,9 @@ const en = {
     },
   },
   ledger: {
+    delete: 'Delete', deleteConfirm: 'Yes, delete for good', deleted: 'Deleted',
+    deleteHelp: 'This record is removed for good. A copy stays in the change history. This can’t be undone.',
+    deletePaymentHelp: 'This payment is removed for good and its months are owed again; the money leaves the totals. A copy stays in the change history. To keep the record, use Reverse instead.',
     open: 'Open {{name}}', owesAll: 'Owes in all', allClear: 'Nothing owed', months: '{{count}} months', arrears: 'Earlier years still owed',
     arrearsShort: 'from earlier years', payments: 'Payments', advance: 'Pay in advance', advanceMonths: 'How many months ahead',
     advanceHelp: 'Adds the next months after the last one and marks them paid. Allowed only when nothing earlier is owed.',
@@ -190,6 +194,7 @@ const en = {
     since: 'Pays monthly since {{date}}', yearOf: 'Year',
   },
   gifts: {
+    deleteTitle: 'Delete this gift?', deleteHelp: 'This gift is removed for good and leaves the totals. If it paid towards a promise, that promise is owed again. A copy stays in the change history. This can’t be undone.',
     title: 'One-time gifts', subtitle: 'Gifts from members and well-wishers, outside the monthly dues.',
     record: 'Record a gift', fromMember: 'From a member', fromOther: 'From someone else', pickMember: 'Choose member',
     recorded: 'Gift recorded', note: 'Note', edit: 'Fix gift', reverseTitle: 'Reverse this gift',
@@ -269,6 +274,7 @@ const bn: Dict = {
     oneTime: 'এককালীন অনুদান', expenses: 'খরচ', reports: 'হিসাব বিবরণী', history: 'পরিবর্তনের ইতিহাস', notices: 'নোটিশ', settings: 'সেটিংস',
     team: 'দায়িত্বপ্রাপ্তরা', myDues: 'আমার চাঁদা', myCard: 'সদস্য কার্ড', viewSite: 'ওয়েবসাইট দেখুন', more: 'আরও',
   },
+  alerts: { new: 'নতুন অনুরোধ এসেছে। মেনুর লাল সংখ্যা দেখুন।' },
   valid: {
     required: 'এই ঘরটি পূরণ করুন', phone: '১১ সংখ্যার মোবাইল নম্বর দিন, যেমন ০১৭১২৩৪৫৬৭৮', login: '১১ সংখ্যার মোবাইল নম্বর বা ইমেইল দিন',
     email: 'সঠিক ইমেইল দিন, যেমন name@example.com', number: 'শুধু সংখ্যা লিখুন', format: 'তথ্যটি ঠিক মনে হচ্ছে না, আবার দেখুন',
@@ -423,9 +429,9 @@ const bn: Dict = {
     groups: { all: 'সব', money: 'টাকা-পয়সা', members: 'সদস্য', settings: 'সেটিংস', content: 'নোটিশ ও হোম পেজ', team: 'দায়িত্বপ্রাপ্তরা', logins: 'লগইন' },
     fields: { amount: 'টাকা', status: 'অবস্থা', method: 'পরিশোধের মাধ্যম', txnRef: 'ট্রানজেকশন আইডি', paidAt: 'জমার তারিখ', date: 'তারিখ', fund: 'খাত', title: 'শিরোনাম', category: 'ধরন', description: 'বিস্তারিত', donorName: 'দাতা', note: 'মন্তব্য', reverseReason: 'ফেরতের কারণ', name: 'নাম', phone: 'মোবাইল', type: 'সদস্যের ধরন', monthlyDue: 'মাসিক চাঁদা', duesFrom: 'চাঁদা শুরুর মাস', duesFund: 'চাঁদার খাত', pinned: 'উপরে রাখা', body: 'বার্তা' },
     actions: {
-      payment: { recorded: 'চাঁদা জমা নেওয়া হয়েছে', submitted: 'সদস্য জমা জানিয়েছেন', approved: 'জমা যাচাই করা হয়েছে', rejected: 'জমা বাতিল', reversed: 'জমা ফেরত নেওয়া হয়েছে', updated: 'জমার তথ্য সংশোধন' },
+      payment: { recorded: 'চাঁদা জমা নেওয়া হয়েছে', submitted: 'সদস্য জমা জানিয়েছেন', approved: 'জমা যাচাই করা হয়েছে', rejected: 'জমা বাতিল', reversed: 'জমা ফেরত নেওয়া হয়েছে', updated: 'জমার তথ্য সংশোধন', deleted: 'জমা মুছে ফেলা হয়েছে' },
       due: { waived: 'মাস মওকুফ', unwaived: 'মওকুফ মাস আবার বাকি', amount_changed: 'মাসের টাকা বদল' },
-      donation: { recorded: 'অনুদান জমা', submitted: 'ওয়েবসাইটে অনুদান জানানো হয়েছে', approved: 'অনুদান যাচাই', rejected: 'অনুদান বাতিল', reversed: 'অনুদান ফেরত নেওয়া হয়েছে', updated: 'অনুদানের তথ্য সংশোধন' },
+      donation: { recorded: 'অনুদান জমা', submitted: 'ওয়েবসাইটে অনুদান জানানো হয়েছে', approved: 'অনুদান যাচাই', rejected: 'অনুদান বাতিল', reversed: 'অনুদান ফেরত নেওয়া হয়েছে', updated: 'অনুদানের তথ্য সংশোধন', deleted: 'অনুদান মুছে ফেলা হয়েছে' },
       pledge: { created: 'প্রতিশ্রুতি লেখা হয়েছে', paid: 'প্রতিশ্রুতির টাকা জমা', cancelled: 'প্রতিশ্রুতি বাতিল' },
       expense: { created: 'খরচ লেখা হয়েছে', updated: 'খরচ সংশোধন', receipt_attached: 'রসিদ যোগ', receipt_replaced: 'রসিদ বদল' },
       fund: { created: 'খাত তৈরি', renamed: 'খাতের নাম বদল', deleted: 'খাত সরানো হয়েছে' },
@@ -437,6 +443,9 @@ const bn: Dict = {
     },
   },
   ledger: {
+    delete: 'মুছুন', deleteConfirm: 'হ্যাঁ, স্থায়ীভাবে মুছুন', deleted: 'মুছে ফেলা হয়েছে',
+    deleteHelp: 'এই হিসাবটি স্থায়ীভাবে মুছে যাবে। পরিবর্তনের ইতিহাসে একটি কপি থাকবে। এটি ফেরানো যাবে না।',
+    deletePaymentHelp: 'এই জমাটি স্থায়ীভাবে মুছে যাবে, মাসগুলো আবার বাকি হবে এবং টাকা মোট হিসাব থেকে বাদ যাবে। পরিবর্তনের ইতিহাসে একটি কপি থাকবে। হিসাব রেখে দিতে চাইলে বাতিল (রিভার্স) করুন।',
     open: '{{name}} এর হিসাব খুলুন', owesAll: 'মোট বাকি', allClear: 'কোনো বাকি নেই', months: '{{count}} মাস', arrears: 'আগের বছরের বাকি',
     arrearsShort: 'আগের বছরের', payments: 'জমার তালিকা', advance: 'অগ্রিম জমা', advanceMonths: 'কত মাসের অগ্রিম',
     advanceHelp: 'শেষ মাসের পরের মাসগুলো যোগ হয়ে পরিশোধিত দেখাবে। আগের কোনো বাকি না থাকলেই অগ্রিম নেওয়া যায়।',
@@ -449,6 +458,7 @@ const bn: Dict = {
     since: '{{date}} থেকে মাসিক চাঁদা দেন', yearOf: 'বছর',
   },
   gifts: {
+    deleteTitle: 'এই অনুদান মুছবেন?', deleteHelp: 'এই অনুদানটি স্থায়ীভাবে মুছে যাবে এবং মোট হিসাব থেকে বাদ যাবে। কোনো প্রতিশ্রুতির টাকা হলে সেই প্রতিশ্রুতি আবার বাকি হবে। পরিবর্তনের ইতিহাসে একটি কপি থাকবে। এটি ফেরানো যাবে না।',
     title: 'এককালীন অনুদান', subtitle: 'মাসিক চাঁদার বাইরে সদস্য ও শুভাকাঙ্ক্ষীদের অনুদান।',
     record: 'অনুদান জমা নিন', fromMember: 'সদস্যের কাছ থেকে', fromOther: 'অন্য কারও কাছ থেকে', pickMember: 'সদস্য বাছুন',
     recorded: 'অনুদান জমা হয়েছে', note: 'মন্তব্য', edit: 'অনুদান সংশোধন', reverseTitle: 'এই অনুদান ফেরত নিন',

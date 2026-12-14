@@ -4,11 +4,12 @@ import {
   History, BarChart3, Droplet, CheckCircle2, CircleUser, Clock, ShieldCheck, Gift, LayoutGrid, CreditCard, ExternalLink, Home, IdCard, LogOut, Megaphone, Receipt, Settings, UserCog, Users, Wallet,
 } from 'lucide-react'
 import type { ModuleKey, Permission } from '../api/types'
-import { useCommunity, useMembers, usePayments, useSlug } from '../api/hooks'
+import { useCommunity, useSlug } from '../api/hooks'
+import { useNewRequestAlert, useRequestCounts } from '../api/alerts'
+import { useToast } from '../lib/useToast'
 import { can, useSession } from '../lib/session'
 import { BrandTheme, DemoBanner, LangToggle, Logo, ServerWaking, useLocalName } from '../components/common'
-import { Loading } from '../components/ui'
-import { useDonors } from '../api/blood'
+import { Loading, Toast } from '../components/ui'
 import { cn } from '../lib/cn'
 
 interface Item {
@@ -28,13 +29,10 @@ export default function DashboardLayout() {
   const { session, signOut } = useSession()
   const { data: community, isLoading, isError, refetch } = useCommunity()
   const name = useLocalName(community)
-  const pending = usePayments({ status: 'submitted' })
-  const { data: allMembers } = useMembers()
-  const pendingMembers = allMembers?.filter((m) => m.status === 'pending').length
-  // New blood donor offers waiting for the committee: checked every 20 seconds, shown as a red count.
-  const staffBlood = !!session && session.role !== 'member' && can(session, 'members.manage')
-  const donors = useDonors({ live: staffBlood, enabled: staffBlood })
-  const pendingDonors = donors.data?.filter((d) => d.status === 'pending').length
+  // Requests waiting for this person (only the kinds their role handles), as red counts on the menu.
+  const counts = useRequestCounts()
+  const toast = useToast()
+  useNewRequestAlert(counts.total, () => toast.show(t('alerts.new')))
 
   // One login per browser: a login to another community sends you to this one's login page.
   if (!session || (session.community && session.community !== slug)) return <Navigate to={`/c/${slug}/login`} replace />
@@ -54,13 +52,13 @@ export default function DashboardLayout() {
     : [
         { to: a, label: t('nav.dashboard'), icon: Home, end: true },
         { to: `${a}/dues`, label: t('nav.dues'), icon: CreditCard, perm: 'payments.record', module: 'dues' },
-        { to: `${a}/approvals`, label: t('nav.approvals'), icon: CheckCircle2, perm: 'payments.approve', module: 'dues', badge: pending.data?.length },
+        { to: `${a}/approvals`, label: t('nav.approvals'), icon: CheckCircle2, perm: 'payments.approve', module: 'dues', badge: counts.approvals },
         { to: `${a}/gifts`, label: t('nav.oneTime'), icon: Gift, perm: 'payments.record', module: 'donations' },
-        { to: `${a}/members`, label: t('nav.members'), icon: Users, perm: 'members.manage', module: 'members', badge: pendingMembers },
+        { to: `${a}/members`, label: t('nav.members'), icon: Users, perm: 'members.manage', module: 'members', badge: counts.members },
         { to: `${a}/expenses`, label: t('nav.expenses'), icon: Receipt, perm: 'expenses.create', module: 'expenses' },
         { to: `${a}/reports`, label: t('nav.reports'), icon: BarChart3, perm: 'reports.view', module: 'reports' },
         { to: `${a}/notices`, label: t('nav.notices'), icon: Megaphone, perm: 'members.manage', module: 'notices' },
-        { to: `${a}/blood`, label: t('blood.nav'), icon: Droplet, perm: 'members.manage', module: 'blood', badge: pendingDonors },
+        { to: `${a}/blood`, label: t('blood.nav'), icon: Droplet, perm: 'members.manage', module: 'blood', badge: counts.donors },
         { to: `${a}/history`, label: t('nav.history'), icon: History, perm: 'reports.view' },
         { to: `${a}/team`, label: t('nav.team'), icon: UserCog, perm: 'settings.manage' },
         { to: `${a}/settings`, label: t('nav.settings'), icon: Settings, perm: 'settings.manage' },
@@ -153,6 +151,7 @@ export default function DashboardLayout() {
           </NavLink>
         ))}
       </nav>
+      <Toast message={toast.message} />
     </div>
   )
 }

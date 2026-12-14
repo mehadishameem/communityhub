@@ -123,24 +123,28 @@ export default function Members() {
           <h2 className="mb-3 font-display text-lg font-semibold">{t('dash.applications')} ({num(pending.length)})</h2>
           <ul className="divide-y divide-accent/15">
             {pending.map((m) => (
-              <li key={m.id} className="flex flex-wrap items-center gap-3 py-3">
+              <li key={m.id} className="space-y-2 py-3 sm:flex sm:items-center sm:gap-3 sm:space-y-0">
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold">{m.name}</p>
-                  <p className="text-sm text-muted">{m.village} · {t('members.applied', { date: date(m.joinedAt) })}</p>
+                  <p className="break-words font-semibold">{m.name}</p>
+                  <p className="break-words text-sm text-muted">{[m.village, t('members.applied', { date: date(m.joinedAt) })].filter(Boolean).join(' · ')}</p>
+                  {m.phone && <a href={`tel:${m.phone}`} className="mt-1 inline-flex items-center gap-1.5 text-sm text-ink sm:hidden"><Phone size={14} /> {m.phone}</a>}
                 </div>
-                <a href={`tel:${m.phone}`} className="inline-flex items-center gap-1.5 text-sm text-ink"><Phone size={14} /> {m.phone}</a>
-                <Button size="sm" disabled={accept.isPending} onClick={() => accept.mutate(m.id, { onSuccess: () => toast.show(t('members.added')) })}>
-                  <Check size={14} /> {t('members.approveApp')}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="danger"
-                  busy={deny.isPending && deny.variables === m.id}
-                  disabled={deny.isPending}
-                  onClick={() => deny.mutate(m.id, { onSuccess: () => toast.show(t('members.denied')), onError: (err) => toast.show(err instanceof ApiError ? err.message : t('common.error')) })}
-                >
-                  <X size={14} /> {t('members.deny')}
-                </Button>
+                {m.phone && <a href={`tel:${m.phone}`} className="hidden shrink-0 items-center gap-1.5 text-sm text-ink sm:inline-flex"><Phone size={14} /> {m.phone}</a>}
+                <div className="flex shrink-0 gap-2">
+                  <Button size="sm" className="flex-1 sm:flex-none" disabled={accept.isPending} onClick={() => accept.mutate(m.id, { onSuccess: () => toast.show(t('members.added')) })}>
+                    <Check size={14} /> {t('members.approveApp')}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    className="flex-1 sm:flex-none"
+                    busy={deny.isPending && deny.variables === m.id}
+                    disabled={deny.isPending}
+                    onClick={() => deny.mutate(m.id, { onSuccess: () => toast.show(t('members.denied')), onError: (err) => toast.show(err instanceof ApiError ? err.message : t('common.error')) })}
+                  >
+                    <X size={14} /> {t('members.deny')}
+                  </Button>
+                </div>
               </li>
             ))}
           </ul>
@@ -186,7 +190,7 @@ export default function Members() {
             {list.map((m) => (
               <tr key={m.id} className="border-b border-line/60 last:border-0">
                 <td className="px-4 py-3">
-                  <p className="font-medium">{m.name}</p>
+                  <p className="break-words font-medium">{m.name}</p>
                   <p className="font-mono text-xs text-muted/70">{m.memberNo}</p>
                 </td>
                 <td className="hidden px-4 py-3 tabular-nums sm:table-cell"><a href={`tel:${m.phone}`}>{m.phone}</a></td>

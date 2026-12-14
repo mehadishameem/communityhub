@@ -1,4 +1,5 @@
-import type { RouteObject } from 'react-router'
+import { useEffect, useLayoutEffect, useRef } from 'react'
+import { Outlet, useLocation, useNavigationType, type RouteObject } from 'react-router'
 import PublicLayout from './layouts/PublicLayout'
 import DashboardLayout from './layouts/DashboardLayout'
 import { CrashPage, ModuleGate } from './components/common'
@@ -80,5 +81,49 @@ const pages: RouteObject[] = [
   },
 ]
 
+/**
+ * A new page opens at the top; Back returns to where you were on that page. Changing only the
+ * ?part of the address (opening a pop-up, a tab) keeps your place. Phones used to keep the old
+ * page's scroll position on the new page, partly because the site scrolls smoothly: page changes
+ * jump instead.
+ */
+function Root() {
+  const loc = useLocation()
+  const type = useNavigationType()
+  const saved = useRef(new Map<string, number>())
+  const lastPath = useRef(loc.pathname)
+  const current = useRef(loc.key)
+
+  // Remember where each visited page was scrolled to. Scroll events arrive a moment late, so they
+  // are filed under whichever page is showing when they arrive.
+  useEffect(() => {
+    const onScroll = () => saved.current.set(current.current, window.scrollY)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  useLayoutEffect(() => {
+    current.current = loc.key
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
+    const samePage = lastPath.current === loc.pathname
+    lastPath.current = loc.pathname
+    if (type !== 'POP') {
+      if (!samePage) window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+      return
+    }
+    // Back/forward: the page may still be loading, so try again a few times until it is tall enough.
+    const y = saved.current.get(loc.key) ?? 0
+    let tries = 0
+    const go = () => {
+      window.scrollTo({ top: y, left: 0, behavior: 'instant' })
+      if (Math.abs(window.scrollY - y) > 2 && ++tries < 20) timer = setTimeout(go, 50)
+    }
+    let timer = setTimeout(go, 0)
+    return () => clearTimeout(timer)
+  }, [loc.key, loc.pathname, type])
+
+  return <Outlet />
+}
+
 /** Every page sits under one error boundary, so a crash shows a friendly message. */
-export const routes: RouteObject[] = [{ errorElement: <CrashPage />, children: pages }]
+export const routes: RouteObject[] = [{ element: <Root />, errorElement: <CrashPage />, children: pages }]
