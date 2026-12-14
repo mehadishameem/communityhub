@@ -1,7 +1,7 @@
 import { Link, NavLink, Navigate, Outlet } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import {
-  History, BarChart3, CheckCircle2, CircleUser, Clock, ShieldCheck, Gift, LayoutGrid, CreditCard, ExternalLink, Home, IdCard, LogOut, Megaphone, Receipt, Settings, UserCog, Users, Wallet,
+  History, BarChart3, Droplet, CheckCircle2, CircleUser, Clock, ShieldCheck, Gift, LayoutGrid, CreditCard, ExternalLink, Home, IdCard, LogOut, Megaphone, Receipt, Settings, UserCog, Users, Wallet,
 } from 'lucide-react'
 import type { ModuleKey, Permission } from '../api/types'
 import { useCommunity, useMembers, usePayments, useSlug } from '../api/hooks'
@@ -42,6 +42,7 @@ export default function DashboardLayout() {
     ? [
         { to: `/c/${slug}/me`, label: t('nav.myDues'), icon: Wallet, end: true, module: 'dues' },
         { to: `/c/${slug}/me/card`, label: t('nav.myCard'), icon: IdCard },
+        { to: `/c/${slug}/blood`, label: t('blood.nav'), icon: Droplet, module: 'blood' },
         { to: `/c/${slug}/finances`, label: t('nav.transparency'), icon: BarChart3, module: 'expenses' },
         { to: `/c/${slug}/me/account`, label: t('account.title'), icon: CircleUser },
       ]
@@ -54,6 +55,7 @@ export default function DashboardLayout() {
         { to: `${a}/expenses`, label: t('nav.expenses'), icon: Receipt, perm: 'expenses.create', module: 'expenses' },
         { to: `${a}/reports`, label: t('nav.reports'), icon: BarChart3, perm: 'reports.view', module: 'reports' },
         { to: `${a}/notices`, label: t('nav.notices'), icon: Megaphone, perm: 'members.manage', module: 'notices' },
+        { to: `${a}/blood`, label: t('blood.nav'), icon: Droplet, perm: 'members.manage', module: 'blood' },
         { to: `${a}/history`, label: t('nav.history'), icon: History, perm: 'reports.view' },
         { to: `${a}/team`, label: t('nav.team'), icon: UserCog, perm: 'settings.manage' },
         { to: `${a}/settings`, label: t('nav.settings'), icon: Settings, perm: 'settings.manage' },

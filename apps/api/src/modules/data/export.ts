@@ -6,6 +6,7 @@ import { xlsxWorkbook, type Sheet } from '../../lib/xlsx.js'
 import { Member, Due, type MemberDoc } from '../../models/Member.js'
 import { Payment, Donation, Pledge, Expense, Campaign, Notice, type PaymentDoc, type DonationDoc, type PledgeDoc, type ExpenseDoc } from '../../models/Money.js'
 import { Activity, type ActivityDoc } from '../../models/Activity.js'
+import { BloodDonor, type DonorDoc } from '../../models/Blood.js'
 import { recordActivity } from '../activity/record.js'
 import { fundBalances } from './ledger.js'
 
@@ -23,7 +24,7 @@ export function exportRouter(jwtSecret: string) {
     if (req.auth!.role !== 'owner') throw forbidden('Only the owner can download all data')
     const community = req.community!
     const communityId = community._id
-    const [members, dues, payments, gifts, pledges, expenses, funds, campaigns, notices, history] = await Promise.all([
+    const [members, dues, payments, gifts, pledges, expenses, funds, campaigns, notices, history, donors] = await Promise.all([
       Member.find({ communityId }).sort({ memberNo: 1, name: 1 }).lean<MemberDoc[]>(),
       Due.find({ communityId }).sort({ year: 1, month: 1 }).lean(),
       Payment.find({ communityId }).sort({ paidAt: 1, _id: 1 }).lean<PaymentDoc[]>(),
@@ -34,6 +35,7 @@ export function exportRouter(jwtSecret: string) {
       Campaign.find({ communityId }).lean(),
       Notice.find({ communityId }).sort({ date: -1 }).lean(),
       Activity.find({ communityId }).sort({ at: -1 }).limit(50_000).lean<ActivityDoc[]>(),
+      BloodDonor.find({ communityId }).sort({ bloodGroup: 1, name: 1 }).lean<DonorDoc[]>(),
     ])
     const memberById = new Map(members.map((m) => [String(m._id), m]))
     const who = (id: unknown) => memberById.get(String(id))
@@ -72,6 +74,8 @@ export function exportRouter(jwtSecret: string) {
       { name: 'Funds', header: ['Fund', 'Money in hand (taka)'], rows: funds.map((f) => [f.name, taka(f.balance)]) },
       { name: 'Appeals', header: ['Title', 'Details', 'Ends', 'Closed', 'Fund'], rows: campaigns.map((c) => [c.title, c.description, c.endsAt, c.closed ? 'yes' : 'no', fundName(c.fund)]) },
       { name: 'Notices', header: ['Date', 'Title', 'Message', 'Pinned'], rows: notices.map((n) => [n.date, n.title, n.body, n.pinned ? 'yes' : 'no']) },
+      { name: 'Blood donors', header: ['Name', 'Phone', 'Village', 'Blood group', 'Last gave blood', 'Available', 'Status', 'Note'],
+          rows: donors.map((d) => [d.name, d.phone, d.village, d.bloodGroup, d.lastDonated, d.available ? 'yes' : 'no', d.status, d.note]) },
       { name: 'Change history', header: ['Time (Asia/Dhaka)', 'Who', 'Role', 'Action', 'Item', 'Changes', 'Reason'],
           rows: history.map((a) => [
             time.format(a.at), a.actor?.name ?? '', a.actor?.role ?? '', a.action, [a.entity?.type, a.entity?.label].filter(Boolean).join(': '),

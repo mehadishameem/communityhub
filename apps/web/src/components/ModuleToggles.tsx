@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import type { ModuleKey } from '../api/types'
 import { cn } from '../lib/cn'
 
-export const MODULE_KEYS: ModuleKey[] = ['members', 'dues', 'donations', 'expenses', 'reports', 'notices', 'campaigns', 'funds']
+export const MODULE_KEYS: ModuleKey[] = ['members', 'dues', 'donations', 'expenses', 'reports', 'notices', 'campaigns', 'funds', 'blood']
 
 export function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (

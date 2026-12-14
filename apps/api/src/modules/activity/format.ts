@@ -77,7 +77,7 @@ const GROUPS: [RegExp, Group][] = [
   [/^auth\./, 'logins'],
   [/^team\./, 'team'],
   [/^(payment|donation|pledge|expense|due)s?\./, 'money'],
-  [/^member\./, 'members'],
+  [/^(member|blood)\./, 'members'],
   [/^(settings|fund|campaign|community)\./, 'settings'],
   [/^(notice|content)\./, 'content'],
   [/^data\./, 'data'],
