@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { MethodSelect, normMethod, useMethodLabel } from './MethodSelect'
 import { useTranslation } from 'react-i18next'
 import type { Due, Member, Payment, PayMethod } from '../api/types'
-import { useCommunity, useCommunityRequest, useDues, useFunds, usePayments } from '../api/hooks'
+import { useCommunity, useCommunityRequest, useDues, useFunds, usePayments, useSlug } from '../api/hooks'
 import { ApiError } from '../api/client'
 import { Badge, Button, Field, Input, Loading, Modal, Select } from './ui'
 import { cn } from '../lib/cn'
@@ -25,6 +25,7 @@ type Panel =
  */
 export function MemberLedger({ member, onClose, onPay, onToast }: { member: Member; onClose: () => void; onPay: (unpaid: Due[]) => void; onToast: (m: string) => void }) {
   const { t } = useTranslation()
+  const slug = useSlug()
   const dues = useDues({ memberId: member.id })
   const payments = usePayments({ memberId: member.id })
   const [panel, setPanel] = useState<Panel>(null)
@@ -124,6 +125,7 @@ export function MemberLedger({ member, onClose, onPay, onToast }: { member: Memb
                       <div className="mt-2 flex gap-2">
                         <Button size="sm" variant="ghost" onClick={() => setPanel({ kind: 'edit', payment: p })}>{t('ledger.edit')}</Button>
                         <Button size="sm" variant="ghost" className="text-accent" onClick={() => setPanel({ kind: 'reverse', payment: p })}>{t('ledger.reverse')}</Button>
+                        <a href={`/c/${slug}/receipt/payment/${p.id}`} target="_blank" rel="noopener" className="ml-auto inline-flex min-h-10 items-center rounded-full px-3 text-sm font-medium text-brand hover:bg-paper-2 sm:min-h-0">{t('p2.receipt.button')}</a>
                       </div>
                     )}
                     {panel && (panel.kind === 'edit' || panel.kind === 'reverse') && panel.payment.id === p.id && (

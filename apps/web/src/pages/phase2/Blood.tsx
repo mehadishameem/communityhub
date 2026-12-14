@@ -1,0 +1,238 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Droplet, HeartHandshake, Pencil, Phone, Plus, Trash2, UserPlus } from 'lucide-react'
+import { useCommunity } from '../../api/hooks'
+import { BLOOD_GROUPS, type BloodGroup, type Donor, useDonors, useP2Request } from '../../api/phase2'
+import { ApiError } from '../../api/client'
+import { can, useSession } from '../../lib/session'
+import { useToast } from '../../lib/useToast'
+import { date, num } from '../../lib/format'
+import { cn } from '../../lib/cn'
+import { Badge, Button, Card, Empty, Field, Input, Loading, Modal, SectionTitle, Select, Textarea, Toast } from '../../components/ui'
+
+/**
+ * The blood donor list. Everyone sees names, groups and who can give now; phones only for
+ * logged-in members; the committee also approves new names, records donations and edits.
+ */
+export default function Blood({ inDashboard = false }: { inDashboard?: boolean }) {
+  const { t } = useTranslation()
+  const { data: c } = useCommunity()
+  const { session } = useSession()
+  const staff = can(session, 'members.manage')
+  const { data, isLoading } = useDonors()
+  const req = useP2Request()
+  const toast = useToast()
+  const [group, setGroup] = useState<BloodGroup | ''>('')
+  const [now, setNow] = useState(false)
+  const [offer, setOffer] = useState(false)
+  const [editing, setEditing] = useState<Donor | null>(null)
+  const [removing, setRemoving] = useState<string | null>(null)
+
+  const list = (data ?? []).filter((d) => (!group || d.bloodGroup === group) && (!now || d.canGive))
+  const pending = list.filter((d) => d.status === 'pending')
+  const active = list.filter((d) => d.status === 'active')
+  const counts = Object.fromEntries(BLOOD_GROUPS.map((g) => [g, (data ?? []).filter((d) => d.status === 'active' && d.bloodGroup === g && d.canGive).length]))
+
+  const act = async (path: string, method = 'POST', body?: unknown, ok?: string | ((r: unknown) => string)) => {
+    try {
+      const r = await req.mutateAsync({ path, method, body })
+      if (ok) toast.show(typeof ok === 'function' ? ok(r) : ok)
+    } catch (err) {
+      toast.show(err instanceof ApiError ? err.message : t('common.error'))
+    }
+  }
+
+  return (
+    <div className={inDashboard ? '' : 'mx-auto max-w-5xl px-4 py-10'}>
+      <SectionTitle
+        title={t('p2.blood.title')}
+        subtitle={t('p2.blood.subtitle')}
+        action={
+          <div className="flex flex-wrap gap-2">
+            {staff && <Button variant="secondary" onClick={() => act('/blood/donors/from-members', 'POST', undefined, (r) => t('p2.blood.fromMembersDone', { n: num((r as { added: number }).added) }))}><UserPlus size={16} /> {t('p2.blood.fromMembers')}</Button>}
+            <Button onClick={() => (staff ? setEditing({ id: '', name: '', phone: '', village: '', bloodGroup: 'O+', lastDonated: '', nextDate: '', available: true, canGive: true, status: 'active' }) : setOffer(true))}>
+              <Plus size={16} /> {staff ? t('common.add') : t('p2.blood.offer')}
+            </Button>
+          </div>
+        }
+      />
+
+      {/* Group picker: each shows how many can give now. */}
+      <div className="mb-4 grid grid-cols-3 gap-2 sm:grid-cols-9">
+        <button onClick={() => setGroup('')} className={cn('rounded-xl px-2 py-2.5 text-sm font-medium ring-1', !group ? 'bg-ink text-white ring-ink' : 'bg-white ring-line')}>{t('p2.blood.all')}</button>
+        {BLOOD_GROUPS.map((g) => (
+          <button key={g} onClick={() => setGroup(g === group ? '' : g)} className={cn('rounded-xl px-2 py-2 text-center ring-1', group === g ? 'bg-accent text-white ring-accent' : 'bg-white ring-line')}>
+            <span className="block text-base font-semibold">{g}</span>
+            <span className={cn('block text-[11px]', group === g ? 'text-white/85' : 'text-muted')}>{num(counts[g] ?? 0)} ✓</span>
+          </button>
+        ))}
+      </div>
+      <label className="mb-5 flex items-center gap-2 text-sm">
+        <input type="checkbox" className="h-4 w-4 accent-brand" checked={now} onChange={(e) => setNow(e.target.checked)} /> {t('p2.blood.canGiveOnly')}
+        <span className="ml-auto text-xs text-muted">{t('p2.blood.rule')}</span>
+      </label>
+
+      {!session && c && (
+        <Card className="mb-5 flex flex-wrap items-center gap-3 bg-accent-soft/60">
+          <HeartHandshake className="text-accent" />
+          <p className="min-w-0 flex-1 text-sm">{t('p2.blood.callCommittee')}<span className="block text-xs text-muted">{t('p2.blood.phoneHidden')}</span></p>
+          {c.contact.phones[0] && <a href={`tel:${c.contact.phones[0].number}`} className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-sm font-medium text-white"><Phone size={16} /> {t('p2.blood.call')}</a>}
+        </Card>
+      )}
+
+      {isLoading ? (
+        <Loading variant="list" />
+      ) : (
+        <>
+          {staff && pending.length > 0 && (
+            <div className="mb-5 space-y-2">
+              {pending.map((d) => (
+                <Card key={d.id} className="flex flex-wrap items-center gap-3 ring-amber-300">
+                  <GroupDot g={d.bloodGroup} />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold">{d.name} <Badge tone="amber">{t('p2.blood.pending')}</Badge></p>
+                    <p className="text-sm text-muted">{d.village} · {d.phone}</p>
+                  </div>
+                  <Button size="sm" variant="ghost" onClick={() => act(`/blood/donors/${d.id}`, 'DELETE')}>{t('p2.blood.remove')}</Button>
+                  <Button size="sm" onClick={() => act(`/blood/donors/${d.id}`, 'PATCH', { status: 'active' }, t('common.saved'))}>{t('p2.blood.approve')}</Button>
+                </Card>
+              ))}
+            </div>
+          )}
+          {active.length === 0 ? (
+            <Empty>{t('p2.blood.empty')}</Empty>
+          ) : (
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {active.map((d) => (
+                <li key={d.id}>
+                  <Card className="flex items-start gap-3 p-4">
+                    <GroupDot g={d.bloodGroup} />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold">{d.name}</p>
+                      <p className="text-sm text-muted">{d.village}</p>
+                      <p className="mt-1.5 text-xs">
+                        {!d.available ? <Badge>{t('p2.blood.notNow')}</Badge> : d.canGive ? <Badge tone="green">{t('p2.blood.canGive')}</Badge> : <Badge tone="amber">{t('p2.blood.wait', { date: date(d.nextDate) })}</Badge>}
+                        <span className="ml-2 text-muted">{d.lastDonated ? t('p2.blood.last', { date: date(d.lastDonated) }) : t('p2.blood.never')}</span>
+                      </p>
+                      {staff && d.note && <p className="mt-1 text-xs text-muted">{d.note}</p>}
+                      {staff && (
+                        <div className="-ml-2 mt-2 flex flex-wrap">
+                          <Button size="sm" variant="ghost" onClick={() => act(`/blood/donors/${d.id}/donated`, 'POST', {}, t('p2.blood.donatedDone', { name: d.name, date: date(plus90()) }))}><Droplet size={14} /> {t('p2.blood.donated')}</Button>
+                          <Button size="sm" variant="ghost" aria-label={t('p2.blood.edit')} onClick={() => setEditing(d)}><Pencil size={14} /></Button>
+                          {removing === d.id ? (
+                            <Button size="sm" variant="danger" onClick={() => { setRemoving(null); void act(`/blood/donors/${d.id}`, 'DELETE') }}>{t('p2.blood.confirmRemove', { name: d.name })}</Button>
+                          ) : (
+                            <Button size="sm" variant="ghost" aria-label={t('p2.blood.remove')} onClick={() => setRemoving(d.id)}><Trash2 size={14} /></Button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                    {d.phone && (
+                      <a href={`tel:${d.phone}`} aria-label={`${t('p2.blood.call')} ${d.name}`} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand"><Phone size={18} /></a>
+                    )}
+                  </Card>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+
+      <OfferForm open={offer} onClose={() => setOffer(false)} onDone={() => { setOffer(false); toast.show(t('p2.blood.thanks')) }} />
+      {editing && <EditForm donor={editing} onClose={() => setEditing(null)} onDone={() => { setEditing(null); toast.show(t('common.saved')) }} />}
+      <Toast message={toast.message} />
+    </div>
+  )
+}
+
+const plus90 = () => {
+  const d = new Date(Date.now() + 6 * 3600_000)
+  d.setUTCDate(d.getUTCDate() + 90)
+  return d.toISOString().slice(0, 10)
+}
+
+function GroupDot({ g }: { g: string }) {
+  return <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent-soft font-display text-lg font-semibold text-accent">{g}</span>
+}
+
+type Form = { name: string; phone: string; village: string; bloodGroup: BloodGroup; lastDonated: string; available: boolean; note: string }
+
+function DonorFields({ form, set, staff }: { form: Form; set: (f: Form) => void; staff: boolean }) {
+  const { t } = useTranslation()
+  return (
+    <>
+      <Field label={t('common.name')}><Input required value={form.name} onChange={(e) => set({ ...form, name: e.target.value })} /></Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label={t('common.phone')}><Input required inputMode="tel" placeholder="01XXXXXXXXX" value={form.phone} onChange={(e) => set({ ...form, phone: e.target.value })} /></Field>
+        <Field label={t('members.blood')}>
+          <Select value={form.bloodGroup} onChange={(e) => set({ ...form, bloodGroup: e.target.value as BloodGroup })}>
+            {BLOOD_GROUPS.map((g) => <option key={g}>{g}</option>)}
+          </Select>
+        </Field>
+      </div>
+      <Field label={t('donate.village')}><Input value={form.village} onChange={(e) => set({ ...form, village: e.target.value })} /></Field>
+      <Field label={t('p2.blood.lastDonated')}><Input type="date" value={form.lastDonated} onChange={(e) => set({ ...form, lastDonated: e.target.value })} /></Field>
+      {staff && (
+        <>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-brand" checked={form.available} onChange={(e) => set({ ...form, available: e.target.checked })} /> {t('p2.blood.available')}</label>
+          <Field label={t('p2.blood.note')}><Textarea value={form.note} onChange={(e) => set({ ...form, note: e.target.value })} /></Field>
+        </>
+      )}
+    </>
+  )
+}
+
+function OfferForm({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: () => void }) {
+  const { t } = useTranslation()
+  const req = useP2Request()
+  const blank: Form = { name: '', phone: '', village: '', bloodGroup: 'O+', lastDonated: '', available: true, note: '' }
+  const [form, setForm] = useState(blank)
+  const [error, setError] = useState<string | null>(null)
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError(null)
+    try {
+      await req.mutateAsync({ path: '/blood/donors', body: form })
+      setForm(blank)
+      onDone()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t('common.error'))
+    }
+  }
+  return (
+    <Modal open={open} onClose={onClose} title={t('p2.blood.offerTitle')}>
+      <form onSubmit={submit} className="space-y-4">
+        <p className="text-sm text-muted">{t('p2.blood.offerHelp')}</p>
+        <DonorFields form={form} set={setForm} staff={false} />
+        {error && <p role="alert" className="text-sm text-accent">{error}</p>}
+        <Button type="submit" className="w-full" disabled={req.isPending}>{t('common.submit')}</Button>
+      </form>
+    </Modal>
+  )
+}
+
+function EditForm({ donor, onClose, onDone }: { donor: Donor; onClose: () => void; onDone: () => void }) {
+  const { t } = useTranslation()
+  const req = useP2Request()
+  const [form, setForm] = useState<Form>({ name: donor.name, phone: donor.phone ?? '', village: donor.village, bloodGroup: donor.bloodGroup, lastDonated: donor.lastDonated, available: donor.available, note: donor.note ?? '' })
+  const [error, setError] = useState<string | null>(null)
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError(null)
+    try {
+      await req.mutateAsync(donor.id ? { path: `/blood/donors/${donor.id}`, method: 'PATCH', body: form } : { path: '/blood/donors', body: form })
+      onDone()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t('common.error'))
+    }
+  }
+  return (
+    <Modal open onClose={onClose} title={t('p2.blood.edit')}>
+      <form onSubmit={submit} className="space-y-4">
+        <DonorFields form={form} set={setForm} staff />
+        {error && <p role="alert" className="text-sm text-accent">{error}</p>}
+        <Button type="submit" className="w-full" disabled={req.isPending}>{t('common.save')}</Button>
+      </form>
+    </Modal>
+  )
+}

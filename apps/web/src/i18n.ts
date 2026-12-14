@@ -1,3 +1,4 @@
+import { p2Bn, p2En } from './i18n-p2'
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 
@@ -498,7 +499,7 @@ const bn: Dict = {
 const saved = typeof window !== 'undefined' ? window.localStorage.getItem('communityhub-lang') : null
 
 i18n.use(initReactI18next).init({
-  resources: { en: { translation: en }, bn: { translation: bn } },
+  resources: { en: { translation: { ...en, p2: p2En } }, bn: { translation: { ...bn, p2: p2Bn } } },
   lng: saved ?? 'bn',
   fallbackLng: 'en',
   interpolation: { escapeValue: false },

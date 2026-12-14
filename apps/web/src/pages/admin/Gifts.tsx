@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Plus } from 'lucide-react'
 import type { Donation, PayMethod, Pledge } from '../../api/types'
 import { PurposeSelect } from '../../components/PurposeSelect'
-import { useCampaigns, useCommunityMutation, useCommunityRequest, useDonations, useFunds, useMembers, usePledges } from '../../api/hooks'
+import { useCampaigns, useCommunityMutation, useCommunityRequest, useDonations, useFunds, useMembers, usePledges, useSlug } from '../../api/hooks'
 import { ReverseForm } from '../../components/MemberLedger'
 import { PledgeList } from '../../components/PledgeList'
 import { ApiError } from '../../api/client'
@@ -17,6 +17,7 @@ import { date, money, toPoisha } from '../../lib/format'
 
 export default function Gifts() {
   const { t } = useTranslation()
+  const slug = useSlug()
   const [params, setParams] = useSearchParams()
   const { data: everything, isLoading } = useDonations({ all: true })
   // Confirmed gifts, plus reversed ones (struck through, with the reason). Ones still waiting are on the Verify page.
@@ -131,6 +132,7 @@ export default function Gifts() {
               <div className="-mr-2 mt-1 flex justify-end gap-1 sm:mt-0">
                 <Button size="sm" variant="ghost" onClick={() => setFixing({ gift: d, mode: 'edit' })}>{t('ledger.edit')}</Button>
                 <Button size="sm" variant="ghost" className="text-accent" onClick={() => setFixing({ gift: d, mode: 'reverse' })}>{t('ledger.reverse')}</Button>
+                <a href={`/c/${slug}/receipt/gift/${d.id}`} target="_blank" rel="noopener" className="inline-flex min-h-10 items-center rounded-full px-3 text-sm font-medium text-brand hover:bg-paper-2 sm:min-h-0">{t('p2.receipt.button')}</a>
               </div>
             )}
           </div>

@@ -28,6 +28,10 @@ import Platform from './pages/admin/Platform'
 import Team from './pages/admin/Team'
 import Invite from './pages/public/Invite'
 import Forgot from './pages/public/Forgot'
+import Blood from './pages/phase2/Blood'
+import Events from './pages/phase2/Events'
+import Receipt from './pages/phase2/Receipt'
+import { HelpAdmin, HelpApply } from './pages/phase2/Help'
 
 const pages: RouteObject[] = [
   { path: '/', element: <Landing /> },
@@ -44,8 +48,12 @@ const pages: RouteObject[] = [
       { path: 'login', element: <Login /> },
       { path: 'forgot', element: <Forgot /> },
       { path: 'invite/:token', element: <Invite /> },
+      { path: 'blood', element: <Blood /> },
+      { path: 'help', element: <HelpApply /> },
+      { path: 'events', element: <Events /> },
     ],
   },
+  { path: '/c/:slug/receipt/:kind/:id', element: <Receipt /> },
   {
     path: '/c/:slug/me',
     element: <DashboardLayout />,
@@ -73,6 +81,9 @@ const pages: RouteObject[] = [
       { path: 'account', element: <Account /> },
       { path: 'more', element: <More /> },
       { path: 'history', element: <History /> },
+      { path: 'blood', element: <Blood inDashboard /> },
+      { path: 'help', element: <HelpAdmin /> },
+      { path: 'events', element: <Events inDashboard /> },
     ],
   },
 ]

@@ -1,6 +1,7 @@
 import { http, HttpResponse, delay } from 'msw'
 import type { Campaign, TeamMember, Community, Expense, Member, Notice, Payment, Donation, Pledge } from '../api/types'
 import { db, fundBalances, newId, resetDb, save, summary } from './db'
+import { phase2Handlers, resetPhase2 } from './phase2'
 
 const base = '/api/v1/communities/:slug'
 
@@ -791,6 +792,8 @@ export const handlers = [
 
   http.post('/api/v1/demo/reset', async () => {
     resetDb()
+    resetPhase2()
     return HttpResponse.json({ ok: true })
   }),
+  ...phase2Handlers,
 ]
