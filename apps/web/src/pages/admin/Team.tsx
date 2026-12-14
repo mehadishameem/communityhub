@@ -85,13 +85,15 @@ export default function Team() {
                 {p.role === 'owner' ? <Crown size={18} /> : <UserCog size={18} />}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="font-medium">{p.name}</p>
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
+                  <span>{p.name}</span>
+                  {p.status === 'invited' && <Badge tone="amber">{t('team.waiting')}</Badge>}
+                  {p.role === 'owner' && <Badge tone="brand">{t('team.roles.owner')}</Badge>}
+                </p>
                 <p className="text-xs text-muted">
                   {p.phone} · {p.status === 'invited' ? t('team.invitedOn', { date: date(p.invitedAt!) }) : p.lastLoginAt ? t('team.lastSeen', { date: date(p.lastLoginAt) }) : ''}
                 </p>
               </div>
-              {p.status === 'invited' && <span className="shrink-0"><Badge tone="amber">{t('team.waiting')}</Badge></span>}
-              {p.role === 'owner' && <span className="shrink-0"><Badge tone="brand">{t('team.roles.owner')}</Badge></span>}
             </div>
             {p.role !== 'owner' && (
               <div className="flex shrink-0 items-center gap-2 pl-[3.25rem] sm:pl-0">

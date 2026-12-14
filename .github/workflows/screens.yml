@@ -1,0 +1,54 @@
+name: Screens
+
+# Opens every page of the demo site in Chrome's, Safari's and Firefox's engines, on a small phone,
+# a large phone, a tablet and a laptop, as each role, in Bangla and English. Fails if any text is
+# squeezed or runs off the screen. Screenshots of problem pages are attached to the run.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  screens:
+    name: Screens (${{ matrix.engine }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit, firefox]
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci
+      - name: Build the demo site (sample data, no server needed)
+        run: npx vite build
+        env:
+          VITE_DEMO: '1'
+      - name: Install the browser
+        run: |
+          npm i --no-save playwright@1.63.0
+          npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Check every page
+        run: |
+          npx vite preview --port 4173 --strictPort &
+          for i in $(seq 1 30); do curl -sf http://localhost:4173/ >/dev/null && break; sleep 1; done
+          node e2e/screen-check.mjs
+        env:
+          BASE: http://localhost:4173
+          ENGINE: ${{ matrix.engine }}
+          OUT: e2e-shots
+      - name: Keep screenshots of problem pages
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens-${{ matrix.engine }}
+          path: apps/web/e2e-shots
+          if-no-files-found: ignore

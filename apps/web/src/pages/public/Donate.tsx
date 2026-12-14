@@ -34,7 +34,7 @@ function MethodCard({ m }: { m: PaymentMethod }) {
     setTimeout(() => setCopied(false), 1500)
   }
   return (
-    <Card className="flex items-center gap-4 p-4">
+    <Card className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
       {logo ? (
         <span className="flex h-12 w-14 shrink-0 items-center justify-center rounded-xl bg-white p-1.5 ring-1 ring-line"><img src={logo} alt="" className="max-h-full max-w-full object-contain" /></span>
       ) : (
