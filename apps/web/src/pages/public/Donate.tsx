@@ -1,3 +1,4 @@
+import { todayBD } from '../../lib/validate'
 import { useState } from 'react'
 import { MethodSelect } from '../../components/MethodSelect'
 import { useSearchParams } from 'react-router'
@@ -172,7 +173,7 @@ export default function Donate() {
                     <Input required inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
                   </Field>
                   <Field label={t('pledges.dueDate')}>
-                    <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+                    <Input type="date" min={todayBD()} value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
                   </Field>
                 </div>
               ) : (

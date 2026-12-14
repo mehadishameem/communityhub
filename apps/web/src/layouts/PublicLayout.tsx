@@ -39,7 +39,7 @@ export default function PublicLayout() {
   const dashLink = session ? (session.role === 'member' ? `${home}/me` : `${home}/admin`) : `${home}/login`
 
   return (
-    <div className="min-h-screen">
+    <div className="flex min-h-screen min-h-dvh flex-col">
       <BrandTheme community={community} />
       <DemoBanner />
       <header className="sticky top-0 z-40 border-b border-line bg-paper/90 backdrop-blur">
@@ -85,7 +85,7 @@ export default function PublicLayout() {
           </nav>
         )}
       </header>
-      <main>
+      <main className="flex-1">
         {waiting ? (
           <div className="mx-auto max-w-md px-4 py-16">
             <Card className="space-y-3 p-6 text-center sm:p-8">
@@ -98,7 +98,7 @@ export default function PublicLayout() {
           <Outlet />
         )}
       </main>
-      <footer className="bg-ink text-white/80">
+      <footer className="mt-auto bg-ink text-white/80">
         <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-[1.4fr_1fr_1fr]">
           <div>
             <div className="flex items-center gap-3">

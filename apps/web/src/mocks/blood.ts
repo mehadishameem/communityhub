@@ -1,3 +1,4 @@
+import { asciiDigits } from '../lib/validate'
 import { http, HttpResponse, delay } from 'msw'
 import type { Donor } from '../api/blood'
 import { db } from './db'
@@ -91,7 +92,9 @@ export const bloodHandlers = [
     await wait()
     const b = (await request.json()) as Partial<Raw>
     if (!b.name?.trim()) return bad('Name is required')
-    if (!/^01\d{9}$/.test(b.phone ?? '')) return bad('Enter an 11-digit mobile number')
+    // Like the real server: Bangla digits count as 0-9.
+    b.phone = asciiDigits(b.phone ?? '').replace(/\D/g, '')
+    if (!/^01\d{9}$/.test(b.phone)) return bad('Enter an 11-digit mobile number')
     if (!b.bloodGroup) return bad('Choose a blood group')
     if (s.donors.some((d) => d.phone === b.phone)) return HttpResponse.json({ error: { code: 'conflict', message: 'This phone number is already on the donor list' } }, { status: 409 })
     const d: Raw = { id: nid('bd'), name: b.name.trim(), phone: b.phone!, village: b.village ?? '', bloodGroup: b.bloodGroup, lastDonated: b.lastDonated ?? '', available: b.available ?? true, note: b.note ?? '', status: staff() ? 'active' : 'pending' }

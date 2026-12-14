@@ -1,3 +1,4 @@
+import { todayBD } from '../../lib/validate'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -127,16 +128,16 @@ export default function Expenses() {
       </Card>
 
       <Modal open={open} onClose={close} title={editing ? t('expensesPage.edit') : t('expensesPage.add')}>
-        <form onSubmit={submit} className="space-y-4" noValidate>
-          <Field label={t('common.title')} error={errors.title && t('common.error')}>
-            <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+        <form onSubmit={submit} className="space-y-4">
+          <Field label={t('common.title')} error={errors.title && t('valid.format')}>
+            <Input required maxLength={200} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label={t('common.amount') + ' (৳)'} error={errors.amount && t('common.error')}>
-              <Input type="number" inputMode="numeric" min={1} value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
+            <Field label={t('common.amount') + ' (৳)'} error={errors.amount && t('valid.format')}>
+              <Input required type="number" inputMode="numeric" min={1} value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
             </Field>
             <Field label={t('common.date')}>
-              <Input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
+              <Input type="date" required max={todayBD()} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
             </Field>
             <Field label={t('common.category')}>
               <Select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>

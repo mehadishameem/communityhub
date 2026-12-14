@@ -1,6 +1,8 @@
-import { forwardRef, useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { createContext, forwardRef, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '../lib/cn'
+import { kindOf, problemOf, customProblem, type CheckKind } from '../lib/validate'
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'accent'
 
@@ -78,18 +80,83 @@ export const Stat = ({ label, value, hint, tone }: { label: string; value: React
   </Card>
 )
 
-export const Field = ({ label, error, hint, children }: { label: string; error?: string; hint?: string; children: ReactNode }) => (
-  <label className="block">
-    <span className="mb-1.5 block text-sm font-medium text-ink">{label}</span>
-    {children}
-    {hint && !error && <span className="mt-1 block text-xs text-muted">{hint}</span>}
-    {error && <span className="mt-1 block text-xs text-accent">{error}</span>}
-  </label>
-)
+/** Lets an input inside a Field show its own "this is wrong" message under the field. */
+const FieldReport = createContext<((m: string | null) => void) | null>(null)
+
+export function Field({ label, error, hint, children }: { label: string; error?: string; hint?: string; children: ReactNode }) {
+  const [own, setOwn] = useState<string | null>(null)
+  const shown = error || own
+  return (
+    <div>
+      <label className="block">
+        <span className="mb-1.5 block text-sm font-medium text-ink">{label}</span>
+        <FieldReport.Provider value={setOwn}>{children}</FieldReport.Provider>
+      </label>
+      {hint && !shown && <span className="mt-1 block text-xs text-muted">{hint}</span>}
+      {shown && <span role="alert" className="mt-1 block text-xs text-accent">{shown}</span>}
+    </div>
+  )
+}
 
 const inputCls = 'w-full rounded-lg border-0 bg-white px-3 py-2.5 text-[15px] ring-1 ring-line placeholder:text-muted/60 focus:ring-2 focus:ring-brand focus:outline-none'
-export const Input = (props: InputHTMLAttributes<HTMLInputElement>) => <input {...props} className={cn(inputCls, props.className)} />
-export const Textarea = (props: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea rows={3} {...props} className={cn(inputCls, props.className)} />
+const badCls = 'ring-2 ring-accent focus:ring-accent'
+
+/**
+ * Checks a field as the person types: required, phone (01XXXXXXXXX, Bangla digits fine), email,
+ * numbers within min/max, dates within range. A wrong value blocks the form and says what is wrong
+ * under the field, in the page's language. Nothing shows until the field is left or the form is sent.
+ */
+function useCheck<E extends HTMLInputElement | HTMLTextAreaElement>(kind: CheckKind, props: { value?: unknown; onBlur?: React.FocusEventHandler<E>; onChange?: React.ChangeEventHandler<E>; onInvalid?: React.FormEventHandler<E> }) {
+  const { t } = useTranslation()
+  const ref = useRef<E>(null)
+  const report = useContext(FieldReport)
+  const [touched, setTouched] = useState(false)
+  const [msg, setMsg] = useState<string | null>(null)
+  const recheck = (show: boolean) => {
+    const el = ref.current
+    if (!el) return
+    el.setCustomValidity(customProblem(el, kind, t))
+    const m = problemOf(el, kind, t)
+    if (show) setMsg(m)
+  }
+  // Keeps the browser's own check in step with the value, so a wrong value can't be sent.
+  useEffect(() => recheck(touched))
+  useEffect(() => {
+    report?.(msg)
+  }, [msg, report])
+  useEffect(() => () => report?.(null), [report])
+  return {
+    ref,
+    msg,
+    handlers: {
+      onBlur: (e: React.FocusEvent<E>) => { setTouched(true); recheck(true); props.onBlur?.(e) },
+      onChange: (e: React.ChangeEvent<E>) => { props.onChange?.(e) },
+      onInvalid: (e: React.FormEvent<E>) => {
+        e.preventDefault()
+        setTouched(true)
+        recheck(true)
+        const first = e.currentTarget.form?.querySelector<HTMLElement>('input:invalid, textarea:invalid, select:invalid')
+        if (first === e.currentTarget) first.focus()
+        props.onInvalid?.(e)
+      },
+    },
+    inField: !!report,
+  }
+}
+
+/** check: which rule to use, when the input's type doesn't say it (for example a phone box that also takes landlines: "text"). */
+export const Input = ({ check, ...props }: InputHTMLAttributes<HTMLInputElement> & { check?: CheckKind }) => {
+  const c = useCheck<HTMLInputElement>(check ?? kindOf(props), props)
+  const el = <input {...props} {...c.handlers} ref={c.ref} aria-invalid={c.msg ? true : undefined} className={cn(inputCls, props.className, c.msg && badCls)} />
+  if (c.inField || !c.msg) return el
+  return <>{el}<span role="alert" className="mt-1 block text-xs text-accent">{c.msg}</span></>
+}
+export const Textarea = (props: TextareaHTMLAttributes<HTMLTextAreaElement>) => {
+  const c = useCheck<HTMLTextAreaElement>('text', props)
+  const el = <textarea rows={3} {...props} {...c.handlers} ref={c.ref} aria-invalid={c.msg ? true : undefined} className={cn(inputCls, props.className, c.msg && badCls)} />
+  if (c.inField || !c.msg) return el
+  return <>{el}<span role="alert" className="mt-1 block text-xs text-accent">{c.msg}</span></>
+}
 /** A width given by the caller (w-28, w-32...) replaces the default full width. */
 const sized = (className?: string) => (className && /(^|\s)w-\S+/.test(className) ? inputCls.replace('w-full ', '') : inputCls)
 export const Select = (props: SelectHTMLAttributes<HTMLSelectElement>) => <select {...props} className={cn(sized(props.className), 'pr-8', props.className)} />

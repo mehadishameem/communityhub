@@ -101,6 +101,16 @@ export const handlers = [
     return HttpResponse.json(member)
   }),
 
+  http.delete(`${base}/members/:id`, async ({ params }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    const i = db.members.findIndex((m) => m.id === params.id)
+    if (i < 0) return notFound()
+    db.members.splice(i, 1)
+    save()
+    return HttpResponse.json({ ok: true })
+  }),
+
   http.get(`${base}/dues`, async ({ params, request }) => {
     await wait()
     if (!guard(params.slug)) return notFound()
