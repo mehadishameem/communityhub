@@ -83,5 +83,23 @@ jobs:
               const head = Buffer.from(await r.arrayBuffer()).subarray(0, 5).toString()
               console.log("7. Receipt for " + e.title + ": " + r.status + " " + r.headers.get("content-type") + (head === "%PDF-" ? " (PDF OK)" : ""))
             }
+            const bd = await fetch(site + "/api/v1/communities/" + slug + "/blood/donors")
+            const donors = await bd.json().catch(() => null)
+            if (bd.status !== 200 || !Array.isArray(donors)) fail("Blood donor list answered " + bd.status)
+            if (donors.some((d) => d.phone || d.note || d.status !== "active")) fail("Visitors must not see donor phones, notes or pending offers")
+            if (!/no-store/.test(bd.headers.get("cache-control") ?? "")) fail("Blood donor list must not be cached")
+            const groups = {}
+            for (const d of donors) groups[d.bloodGroup] = (groups[d.bloodGroup] ?? 0) + 1
+            console.log("8. Blood donors: " + donors.length + " on the list (" + (Object.entries(groups).map(([g, n]) => g + " " + n).join(", ") || "none yet") + "), " + donors.filter((d) => d.canGive).length + " can give now, no phones shown to visitors")
+            const fake = "000000000000000000000000"
+            for (const [method, path] of [["POST", "/from-members"], ["POST", "/" + fake + "/donated"], ["PATCH", "/" + fake], ["DELETE", "/" + fake]]) {
+              const r = await fetch(site + "/api/v1/communities/" + slug + "/blood/donors" + path, { method, headers: { "Content-Type": "application/json" }, body: method === "DELETE" ? undefined : "{}" })
+              if (r.status !== 401) fail("Blood " + method + " " + path + " without login should be 401, got " + r.status)
+            }
+            const bad = await fetch(site + "/api/v1/communities/" + slug + "/blood/donors", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "" }) })
+            if (bad.status !== 400) fail("An empty donor offer should be refused with 400, got " + bad.status)
+            const page2 = await fetch(site + "/c/" + slug + "/blood")
+            if (page2.status !== 200) fail("Blood donor page: " + page2.status)
+            console.log("9. Blood donor changes refused without login (401), empty offers refused (400), page loads")
             console.log("All checks passed.")
           '
