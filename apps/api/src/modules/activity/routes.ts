@@ -5,9 +5,9 @@ import { resolveCommunity } from '../../middleware/tenant.js'
 import { actorOf, permit, requireAuth } from '../../middleware/auth.js'
 import { can } from '../../lib/permissions.js'
 import { forbidden, notFound } from '../../lib/errors.js'
-import { Activity, type ActivityDoc } from '../../models/Activity.js'
+import { Activity, ActivityChain, type ActivityDoc } from '../../models/Activity.js'
 import { csvCell, type Group } from './format.js'
-import { recordActivity, verifyChain } from './record.js'
+import { recordActivity, verifyChain, withActivity } from './record.js'
 
 const GROUPS = ['logins', 'team', 'money', 'members', 'settings', 'content', 'data', 'other'] as const
 
@@ -120,6 +120,25 @@ export function activityRouter(jwtSecret: string) {
   })
 
   // ---- Is the log intact? (owner and admins) ----
+  // ---- Clearing the whole history: the creator only ----
+  // Records can't be changed or deleted one by one. The creator can wipe them all at once; the
+  // chain then starts again with one record saying who cleared it, when, and how many were removed.
+  r.post(`${base}/clear`, ...auth, async (req, res) => {
+    if (req.auth!.role !== 'owner') throw forbidden('Only the creator can clear the change history')
+    z.object({ confirm: z.literal(true) }).parse(req.body)
+    const communityId = req.community!._id
+    const removed = await withActivity(req, async (session) => {
+      // Straight to the collection: the model itself refuses deletes on purpose.
+      const { deletedCount } = await Activity.collection.deleteMany({ communityId }, { session })
+      await ActivityChain.collection.deleteOne({ _id: communityId }, { session })
+      return {
+        result: deletedCount,
+        activity: { communityId, action: 'data.activity_cleared', actor: actorOf(req), meta: { removed: deletedCount } },
+      }
+    })
+    res.json({ ok: true, removed })
+  })
+
   r.get(`${base}/integrity`, ...auth, permit('activity.view'), async (req, res) => {
     res.json(await verifyChain(req.community!._id))
   })

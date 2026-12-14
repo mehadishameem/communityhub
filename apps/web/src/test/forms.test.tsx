@@ -57,3 +57,20 @@ describe('deleting members', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: `Delete: ${name}` })).not.toBeInTheDocument())
   })
 })
+
+describe('clearing the change history', () => {
+  it('is only offered to the creator, who can clear it after confirming', async () => {
+    renderAt('/c/gunaighor/admin/history', admin)
+    await screen.findByText(/Payment verified|Dues payment|reversed/i).catch(() => null)
+    expect(screen.queryByRole('button', { name: /Clear history/ })).not.toBeInTheDocument()
+  })
+
+  it('lets the creator clear it', async () => {
+    renderAt('/c/gunaighor/admin/history', { name: 'Shameem', role: 'owner' })
+    await userEvent.click(await screen.findByRole('button', { name: /Clear history/ }))
+    const dialog = await screen.findByRole('dialog')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Yes, clear all' }))
+    expect(await screen.findByText(/History cleared/)).toBeInTheDocument()
+    expect(await screen.findByText('Change history cleared')).toBeInTheDocument()
+  })
+})
