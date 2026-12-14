@@ -125,8 +125,8 @@ export default function Members() {
             {pending.map((m) => (
               <li key={m.id} className="space-y-2 py-3 sm:flex sm:items-center sm:gap-3 sm:space-y-0">
                 <div className="min-w-0 flex-1">
-                  <p className="break-words font-semibold">{m.name}</p>
-                  <p className="break-words text-sm text-muted">{[m.village, t('members.applied', { date: date(m.joinedAt) })].filter(Boolean).join(' · ')}</p>
+                  <p className="wrap-any font-semibold">{m.name}</p>
+                  <p className="wrap-any text-sm text-muted">{[m.village, t('members.applied', { date: date(m.joinedAt) })].filter(Boolean).join(' · ')}</p>
                   {m.phone && <a href={`tel:${m.phone}`} className="mt-1 inline-flex items-center gap-1.5 text-sm text-ink sm:hidden"><Phone size={14} /> {m.phone}</a>}
                 </div>
                 {m.phone && <a href={`tel:${m.phone}`} className="hidden shrink-0 items-center gap-1.5 text-sm text-ink sm:inline-flex"><Phone size={14} /> {m.phone}</a>}

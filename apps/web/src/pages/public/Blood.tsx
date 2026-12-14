@@ -115,8 +115,8 @@ export default function Blood({ inDashboard = false }: { inDashboard?: boolean }
                 <Card key={d.id} className={cn('flex flex-wrap items-center gap-3 ring-amber-300', (isBusy(`delete:${d.id}`) || isBusy(`approve:${d.id}`)) && 'row-busy')}>
                   <GroupDot g={d.bloodGroup} />
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold">{d.name} <Badge tone="amber">{t('blood.pending')}</Badge></p>
-                    <p className="text-sm text-muted">{d.village} · {d.phone}</p>
+                    <p className="wrap-any font-semibold">{d.name} <Badge tone="amber">{t('blood.pending')}</Badge></p>
+                    <p className="wrap-any text-sm text-muted">{d.village} · {d.phone}</p>
                   </div>
                   <div className="basis-full sm:hidden" />
                   <Button size="sm" variant="ghost" className="ml-auto sm:ml-0" busy={isBusy(`delete:${d.id}`)} onClick={() => act(`delete:${d.id}`, `/blood/donors/${d.id}`, 'DELETE')}>{t('blood.remove')}</Button>
@@ -134,8 +134,8 @@ export default function Blood({ inDashboard = false }: { inDashboard?: boolean }
                   <Card className={cn('flex flex-wrap items-start gap-3 p-4', isBusy(`delete:${d.id}`) && 'row-busy')}>
                     <GroupDot g={d.bloodGroup} />
                     <div className="min-w-0 flex-1">
-                      <p className="font-semibold">{d.name}</p>
-                      <p className="text-sm text-muted">{d.village}</p>
+                      <p className="wrap-any font-semibold">{d.name}</p>
+                      <p className="wrap-any text-sm text-muted">{d.village}</p>
                       <p className="mt-1.5 text-xs">
                         {!d.available ? <Badge>{t('blood.notNow')}</Badge> : d.canGive ? <Badge tone="green">{t('blood.canGive')}</Badge> : <Badge tone="amber">{t('blood.wait', { date: date(d.nextDate) })}</Badge>}
                         <span className="ml-2 text-muted">{d.lastDonated ? t('blood.last', { date: date(d.lastDonated) }) : t('blood.never')}</span>

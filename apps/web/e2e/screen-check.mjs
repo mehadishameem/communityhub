@@ -68,7 +68,14 @@ function findProblems() {
     // Off the right edge of the screen, and not inside something that scrolls sideways.
     if (box.right > W + 2 && !clipped(el) && cs.position !== 'fixed') problems.push(`off screen (${Math.round(box.right)} > ${W}): "${text.slice(0, 40)}"`)
   }
-  if (document.documentElement.scrollWidth > W + 2) problems.push(`page scrolls sideways (${document.documentElement.scrollWidth} > ${W})`)
+  if (document.documentElement.scrollWidth > W + 2) {
+    // Name the outermost elements that stick out, so the cause is easy to find.
+    const wide = [...document.querySelectorAll('body *')]
+      .filter((el) => el.getBoundingClientRect().right > W + 2 && !clipped(el) && !(el.parentElement && el.parentElement.getBoundingClientRect().right > W + 2))
+      .slice(0, 3)
+      .map((el) => `<${el.tagName.toLowerCase()} class="${(el.getAttribute('class') || '').slice(0, 80)}">`)
+    problems.push(`page scrolls sideways (${document.documentElement.scrollWidth} > ${W}) because of ${wide.join(', ') || 'an unknown element'}`)
+  }
   return [...new Set(problems)].slice(0, 10)
 }
 
