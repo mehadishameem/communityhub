@@ -95,7 +95,15 @@ export async function api<T>(path: string, init?: { method?: string; body?: unkn
     if (await refreshToken()) res = await send(path, init)
     else onLoggedOut?.()
   }
-  const data = await res.json().catch(() => ({}))
+  const text = await res.text().catch(() => '')
+  let data: unknown = {}
+  try {
+    data = text ? JSON.parse(text) : {}
+  } catch {
+    // Not JSON: usually a "waking up" or error page from the host while the server starts.
+    // Treat it as a failure (retried) instead of handing the page an empty object.
+    throw new ApiError(res.ok ? 503 : res.status, 'The server is starting. Please try again in a moment.')
+  }
   if (!res.ok) {
     const err = (data as { error?: { message?: string; fields?: Record<string, string> } }).error
     throw new ApiError(res.status, err?.message ?? 'Something went wrong', err?.fields)

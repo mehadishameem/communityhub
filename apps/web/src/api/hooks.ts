@@ -1,6 +1,6 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'react-router'
-import { api } from './client'
+import { api, ApiError } from './client'
 import type {
   TeamMember,
   Campaign, Community, DirectoryEntry, PlatformCommunity, Donation, Due, Expense, Fund, Member, Notice, Payment, Pledge, Summary,
@@ -12,7 +12,15 @@ const c = (slug: string, path: string) => `/communities/${slug}${path}`
 
 export const useCommunity = () => {
   const slug = useSlug()
-  return useQuery({ queryKey: [slug, 'community'], queryFn: () => api<Community>(c(slug, '/public')) })
+  return useQuery({
+    queryKey: [slug, 'community'],
+    queryFn: async () => {
+      const data = await api<Community>(c(slug, '/public'))
+      // Never keep a half answer: every page reads the name, colours and modules from this.
+      if (!data?.name || !data.modules) throw new ApiError(503, 'The server is starting. Please try again in a moment.')
+      return data
+    },
+  })
 }
 
 export const useMembers = () => {

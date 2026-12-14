@@ -1,7 +1,7 @@
 import type { RouteObject } from 'react-router'
 import PublicLayout from './layouts/PublicLayout'
 import DashboardLayout from './layouts/DashboardLayout'
-import { ModuleGate } from './components/common'
+import { CrashPage, ModuleGate } from './components/common'
 import Landing from './pages/platform/Landing'
 import Setup from './pages/platform/Setup'
 import Home from './pages/public/Home'
@@ -29,7 +29,7 @@ import Team from './pages/admin/Team'
 import Invite from './pages/public/Invite'
 import Forgot from './pages/public/Forgot'
 
-export const routes: RouteObject[] = [
+const pages: RouteObject[] = [
   { path: '/', element: <Landing /> },
   { path: '/start', element: <Setup /> },
   {
@@ -76,3 +76,6 @@ export const routes: RouteObject[] = [
     ],
   },
 ]
+
+/** Every page sits under one error boundary, so a crash shows a friendly message. */
+export const routes: RouteObject[] = [{ errorElement: <CrashPage />, children: pages }]

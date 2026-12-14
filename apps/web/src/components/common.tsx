@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useRouteError } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { Languages, RotateCcw } from 'lucide-react'
 import type { Community, L, ModuleKey } from '../api/types'
@@ -25,7 +26,8 @@ export const Logo = ({ community, size = 36 }: { community: Community; size?: nu
 export const useLocalName = (community?: Community) => {
   const { i18n } = useTranslation()
   if (!community) return ''
-  return i18n.language === 'bn' ? community.name.bn || community.name.en : community.name.en
+  const n = community.name
+  return (i18n.language === 'bn' ? n?.bn || n?.en : n?.en || n?.bn) || community.slug || ''
 }
 
 /** Picks the current language from a two-language text. */
@@ -56,7 +58,7 @@ export function BrandTheme({ community }: { community?: Community }) {
     const root = document.documentElement
     root.style.setProperty('--brand', community.brand)
     root.style.setProperty('--accent', community.accent)
-    document.title = community.name.en
+    document.title = community.name?.en || community.name?.bn || 'CommunityHub'
     let icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
     if (!icon) {
       icon = document.createElement('link')
@@ -94,6 +96,43 @@ function DemoBannerInner() {
       <button onClick={reset} className="inline-flex items-center gap-1 underline-offset-2 hover:underline">
         <RotateCcw size={12} /> {t('common.resetDemo')}
       </button>
+    </div>
+  )
+}
+
+/** Shown while the free server wakes up (or any other temporary failure), with a retry button. */
+export function ServerWaking({ onRetry }: { onRetry: () => void }) {
+  const { t } = useTranslation()
+  return (
+    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 px-6 text-center">
+      <h1 className="text-xl font-semibold">{t('common.wakingTitle')}</h1>
+      <p className="max-w-sm text-sm text-muted">{t('common.wakingBody')}</p>
+      <button onClick={onRetry} className="mt-2 rounded-full bg-brand px-5 py-2.5 text-sm font-medium text-white">{t('common.retry')}</button>
+    </div>
+  )
+}
+
+/**
+ * Any crash inside a page: a friendly message instead of the raw error. Reloading also clears the
+ * saved copy of the data, in case a bad answer was saved.
+ */
+export function CrashPage() {
+  const { t } = useTranslation()
+  const error = useRouteError()
+  console.error(error)
+  const reload = () => {
+    try {
+      localStorage.removeItem('communityhub-cache-v1')
+    } catch {
+      /* private mode */
+    }
+    window.location.reload()
+  }
+  return (
+    <div className="flex min-h-[80vh] flex-col items-center justify-center gap-3 px-6 text-center">
+      <h1 className="text-xl font-semibold">{t('common.crashTitle')}</h1>
+      <p className="max-w-sm text-sm text-muted">{t('common.crashBody')}</p>
+      <button onClick={reload} className="mt-2 rounded-full bg-brand px-5 py-2.5 text-sm font-medium text-white">{t('common.reload')}</button>
     </div>
   )
 }

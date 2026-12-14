@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { Clock, Mail, MapPin, Menu, Phone, X } from 'lucide-react'
 import { useCommunity, useSlug } from '../api/hooks'
 import { useSession } from '../lib/session'
-import { BrandTheme, DemoBanner, LangToggle, Logo, useL, useLocalName } from '../components/common'
+import { BrandTheme, DemoBanner, LangToggle, Logo, ServerWaking, useL, useLocalName } from '../components/common'
+import { ApiError } from '../api/client'
 import { Card, Loading } from '../components/ui'
 import { cn } from '../lib/cn'
 import { yearStr } from '../lib/format'
@@ -13,7 +14,7 @@ export default function PublicLayout() {
   const { t } = useTranslation()
   const slug = useSlug()
   const l = useL()
-  const { data: community, isLoading, isError } = useCommunity()
+  const { data: community, isLoading, isError, error, refetch } = useCommunity()
   const { session: anySession } = useSession()
   // One login per browser: a login to another community doesn't count here.
   const session = anySession && (!anySession.community || anySession.community === slug) ? anySession : null
@@ -21,7 +22,7 @@ export default function PublicLayout() {
   const [open, setOpen] = useState(false)
   const { pathname } = useLocation()
 
-  if (isError && !community) return <CommunityNotFound />
+  if (isError && !community) return error instanceof ApiError && error.status === 404 ? <CommunityNotFound /> : <ServerWaking onRetry={() => void refetch()} />
   if (isLoading || !community) return <Loading variant="page" label={t('common.loading')} />
   // A new community waiting for approval: visitors only see a notice (and the login page).
   const waiting = community.status === 'pending' && !session && !/\/(login|forgot|invite)(\/|$)/.test(pathname)

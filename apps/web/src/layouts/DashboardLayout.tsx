@@ -6,7 +6,7 @@ import {
 import type { ModuleKey, Permission } from '../api/types'
 import { useCommunity, useMembers, usePayments, useSlug } from '../api/hooks'
 import { can, useSession } from '../lib/session'
-import { BrandTheme, DemoBanner, LangToggle, Logo, useLocalName } from '../components/common'
+import { BrandTheme, DemoBanner, LangToggle, Logo, ServerWaking, useLocalName } from '../components/common'
 import { Loading } from '../components/ui'
 import { cn } from '../lib/cn'
 
@@ -25,7 +25,7 @@ export default function DashboardLayout() {
   const { t } = useTranslation()
   const slug = useSlug()
   const { session, signOut } = useSession()
-  const { data: community, isLoading } = useCommunity()
+  const { data: community, isLoading, isError, refetch } = useCommunity()
   const name = useLocalName(community)
   const pending = usePayments({ status: 'submitted' })
   const { data: allMembers } = useMembers()
@@ -33,6 +33,7 @@ export default function DashboardLayout() {
 
   // One login per browser: a login to another community sends you to this one's login page.
   if (!session || (session.community && session.community !== slug)) return <Navigate to={`/c/${slug}/login`} replace />
+  if (isError && !community) return <ServerWaking onRetry={() => void refetch()} />
   if (isLoading || !community) return <Loading variant="page" label={t('common.loading')} />
 
   const isMember = session.role === 'member'

@@ -24,7 +24,7 @@ async function start() {
 
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <PersistQueryClientProvider client={queryClient} persistOptions={{ persister, maxAge: 24 * 3600_000, buster: DEMO ? 'demo' : 'live-1' }}>
+      <PersistQueryClientProvider client={queryClient} persistOptions={{ persister, maxAge: 24 * 3600_000, buster: DEMO ? 'demo' : 'live-2' }}>
         <SessionProvider>
           <RouterProvider router={router} />
         </SessionProvider>
