@@ -201,7 +201,7 @@ function DonorFields({ form, set, staff }: { form: Form; set: (f: Form) => void;
   const { t } = useTranslation()
   return (
     <>
-      <Field label={t('common.name')}><Input required value={form.name} onChange={(e) => set({ ...form, name: e.target.value })} /></Field>
+      <Field label={t('common.name')}><Input required maxLength={100} value={form.name} onChange={(e) => set({ ...form, name: e.target.value })} /></Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label={t('common.phone')}><Input required inputMode="tel" placeholder="01XXXXXXXXX" value={form.phone} onChange={(e) => set({ ...form, phone: e.target.value })} /></Field>
         <Field label={t('members.blood')}>
@@ -210,8 +210,8 @@ function DonorFields({ form, set, staff }: { form: Form; set: (f: Form) => void;
           </Select>
         </Field>
       </div>
-      <Field label={t('donate.village')}><Input value={form.village} onChange={(e) => set({ ...form, village: e.target.value })} /></Field>
-      <Field label={t('blood.lastDonated')}><Input type="date" value={form.lastDonated} onChange={(e) => set({ ...form, lastDonated: e.target.value })} /></Field>
+      <Field label={t('donate.village')}><Input maxLength={100} value={form.village} onChange={(e) => set({ ...form, village: e.target.value })} /></Field>
+      <Field label={t('blood.lastDonated')}><Input type="date" max={today()} value={form.lastDonated} onChange={(e) => set({ ...form, lastDonated: e.target.value })} /></Field>
       {staff && (
         <>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-brand" checked={form.available} onChange={(e) => set({ ...form, available: e.target.checked })} /> {t('blood.available')}</label>

@@ -3,12 +3,16 @@ import { z } from 'zod'
 import { Types, type ClientSession } from 'mongoose'
 import { resolveCommunity } from '../../middleware/tenant.js'
 import { actorOf, permit } from '../../middleware/auth.js'
-import { badRequest, notFound } from '../../lib/errors.js'
+import { badRequest, forbidden, notFound } from '../../lib/errors.js'
 import { normalisePhone } from '../../lib/identity.js'
 import { todayBD } from '../../lib/dates.js'
 import { toClient } from '../../lib/clientJson.js'
 import { Member, Due, type MemberDoc } from '../../models/Member.js'
 import type { CommunityDoc } from '../../models/Community.js'
+import { Payment, Donation, Pledge } from '../../models/Money.js'
+import { BloodDonor } from '../../models/Blood.js'
+import { Membership } from '../../models/Membership.js'
+import { Session } from '../../models/Session.js'
 import { withActivity } from '../activity/record.js'
 import { allowed, isStaff, optionalAuth, ownMemberId, publicFormLimit, visibleTo } from './access.js'
 import { ensureCurrentDues, pruneUnpaidDues } from './ledger.js'
@@ -154,6 +158,42 @@ export function membersRouter(jwtSecret: string) {
     if (body.duesSince) await pruneUnpaidDues(community._id, { memberId: updated._id, before: body.duesSince })
     if (updated.status === 'active') await ensureCurrentDues(community, true)
     res.json(updated.toJSON())
+  })
+
+  // Only the community's creator (owner) can delete a member for good. Their monthly dues and dues
+  // payments go with them, so totals change. Gifts and pledges they made stay, under the name written
+  // on them. A member login of theirs is closed. Other roles can still make a member inactive.
+  // Anyone who can approve applications can also deny one (a pending application has no money attached).
+  r.delete(`${base}/members/:id`, resolveCommunity, auth, permit('members.manage'), async (req, res) => {
+    const memberId = id.parse(req.params.id)
+    const communityId = req.community!._id
+    const before = await Member.findOne({ communityId, _id: memberId }).lean<MemberDoc>()
+    if (!before) throw notFound('Member not found')
+    const denying = before.status === 'pending'
+    if (!denying && req.auth!.role !== 'owner') throw forbidden('Only the creator can delete a member')
+    const counts = await withActivity(req, async (session) => {
+      const dues = await Due.deleteMany({ communityId, memberId: before._id }, { session })
+      const payments = await Payment.deleteMany({ communityId, memberId: before._id }, { session })
+      await Donation.updateMany({ communityId, memberId: before._id }, { $unset: { memberId: 1 } }, { session })
+      await Pledge.updateMany({ communityId, memberId: before._id }, { $unset: { memberId: 1 } }, { session })
+      await BloodDonor.updateMany({ communityId, memberId: before._id }, { $unset: { memberId: 1 } }, { session })
+      const logins = await Membership.find({ communityId, memberId: before._id }).session(session ?? null).lean()
+      for (const m of logins) {
+        if (m.role === 'member') {
+          await Membership.updateOne({ communityId, _id: m._id }, { $set: { status: 'removed', removedAt: new Date() }, $unset: { memberId: 1, inviteHash: 1, inviteExpiresAt: 1, invitePurpose: 1 } }, { session })
+          await Session.updateMany({ userId: m.userId, communityId, revokedAt: null }, { $set: { revokedAt: new Date(), revokeReason: 'removed' } }, { session })
+        } else {
+          await Membership.updateOne({ communityId, _id: m._id }, { $unset: { memberId: 1 } }, { session })
+        }
+      }
+      await Member.deleteOne({ communityId, _id: before._id }, { session })
+      const removed = { dues: dues.deletedCount, payments: payments.deletedCount }
+      return {
+        result: removed,
+        activity: { communityId, action: denying ? 'member.join_denied' : 'member.deleted', actor: actorOf(req), entity: { type: 'member', id: before._id, label: label(before) }, before, meta: removed },
+      }
+    })
+    res.json({ ok: true, ...counts })
   })
 
   const duesQuery = z.object({

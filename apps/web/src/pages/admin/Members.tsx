@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Check, Pencil, Phone, Search, UserPlus } from 'lucide-react'
+import { Check, Pencil, Phone, Search, Trash2, UserPlus, X } from 'lucide-react'
+import { useSession } from '../../lib/session'
 import type { Member } from '../../api/types'
 import { useCommunityMutation, useMembers, useSlug } from '../../api/hooks'
 import { api, ApiError } from '../../api/client'
@@ -42,6 +43,30 @@ export default function Members() {
   })
   const [error, setError] = useState<string | null>(null)
   const toast = useToast()
+  // Only the community's creator can delete a member for good; everyone else can make them inactive.
+  const { session } = useSession()
+  const isOwner = session?.role === 'owner'
+  const [removing, setRemoving] = useState<Member | null>(null)
+  const remove = useMutation({
+    mutationFn: (id: string) => api<unknown>(`/communities/${slug}/members/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: [slug] })
+    },
+  })
+  // Turning down a membership application. Anyone who can approve one can deny one.
+  const deny = useMutation({
+    mutationFn: (id: string) => api<unknown>(`/communities/${slug}/members/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: [slug] })
+    },
+  })
+  const confirmRemove = () => {
+    if (!removing) return
+    remove.mutate(removing.id, {
+      onSuccess: () => { setRemoving(null); toast.show(t('members.deleted')) },
+      onError: (err) => { setRemoving(null); toast.show(err instanceof ApiError ? err.message : t('common.error')) },
+    })
+  }
   const open = params.get('new') === '1' || !!editing
   const close = () => {
     setEditing(null)
@@ -107,6 +132,15 @@ export default function Members() {
                 <Button size="sm" disabled={accept.isPending} onClick={() => accept.mutate(m.id, { onSuccess: () => toast.show(t('members.added')) })}>
                   <Check size={14} /> {t('members.approveApp')}
                 </Button>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  busy={deny.isPending && deny.variables === m.id}
+                  disabled={deny.isPending}
+                  onClick={() => deny.mutate(m.id, { onSuccess: () => toast.show(t('members.denied')), onError: (err) => toast.show(err instanceof ApiError ? err.message : t('common.error')) })}
+                >
+                  <X size={14} /> {t('members.deny')}
+                </Button>
               </li>
             ))}
           </ul>
@@ -160,10 +194,15 @@ export default function Members() {
                 <td className="px-4 py-3 font-semibold text-accent">{m.bloodGroup}</td>
                 <td className="px-4 py-3"><Badge tone={m.type === 'permanent' ? 'brand' : 'amber'}>{t(`members.${m.type}`)}</Badge></td>
                 <td className="hidden px-4 py-3 md:table-cell"><Badge tone={m.status === 'active' ? 'green' : 'slate'}>{t(`members.${m.status}`)}</Badge></td>
-                <td className="px-2 py-3 text-right">
+                <td className="whitespace-nowrap px-2 py-3 text-right">
                   <button type="button" onClick={() => startEdit(m)} aria-label={`${t('members.edit')}: ${m.name}`} className="rounded-lg p-2 text-muted hover:bg-paper-2 hover:text-ink">
                     <Pencil size={16} />
                   </button>
+                  {isOwner && (
+                    <button type="button" onClick={() => setRemoving(m)} aria-label={`${t('members.delete')}: ${m.name}`} className="rounded-lg p-2 text-muted hover:bg-accent-soft hover:text-accent">
+                      <Trash2 size={16} />
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}
@@ -174,7 +213,7 @@ export default function Members() {
       <Modal open={open} onClose={close} title={t(editing ? 'members.edit' : 'members.add')}>
         <form onSubmit={submit} className="space-y-4">
           <Field label={t('common.name')} error={error ?? undefined}>
-            <Input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            <Input required maxLength={100} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           </Field>
           <Field label={t('members.type')} hint={t(editing ? 'members.typeChangeHelp' : 'members.typeHelp')}>
             <div className="grid grid-cols-2 gap-2">
@@ -191,7 +230,7 @@ export default function Members() {
               <Input inputMode="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
             </Field>
             <Field label={t('members.village')}>
-              <Input value={form.village} onChange={(e) => setForm({ ...form, village: e.target.value })} />
+              <Input maxLength={100} value={form.village} onChange={(e) => setForm({ ...form, village: e.target.value })} />
             </Field>
             <Field label={t('members.blood')}>
               <Select value={form.bloodGroup} onChange={(e) => setForm({ ...form, bloodGroup: e.target.value })}>
@@ -210,6 +249,15 @@ export default function Members() {
           </div>
           <Button type="submit" size="lg" className="w-full" disabled={add.isPending || update.isPending}>{t(editing ? 'common.save' : 'members.add')}</Button>
         </form>
+      </Modal>
+      <Modal open={!!removing} onClose={() => !remove.isPending && setRemoving(null)} title={t('members.deleteTitle')}>
+        <div className="space-y-4">
+          <p className="text-sm text-muted">{t('members.deleteBody', { name: removing?.name ?? '' })}</p>
+          <div className="flex gap-2">
+            <Button variant="secondary" className="flex-1" disabled={remove.isPending} onClick={() => setRemoving(null)}>{t('common.cancel')}</Button>
+            <Button variant="danger" className="flex-1" busy={remove.isPending} onClick={confirmRemove}>{remove.isPending ? t('common.working') : t('members.deleteConfirm')}</Button>
+          </div>
+        </div>
       </Modal>
       <Toast message={toast.message} />
     </>

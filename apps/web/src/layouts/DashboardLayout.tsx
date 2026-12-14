@@ -8,6 +8,7 @@ import { useCommunity, useMembers, usePayments, useSlug } from '../api/hooks'
 import { can, useSession } from '../lib/session'
 import { BrandTheme, DemoBanner, LangToggle, Logo, ServerWaking, useLocalName } from '../components/common'
 import { Loading } from '../components/ui'
+import { useDonors } from '../api/blood'
 import { cn } from '../lib/cn'
 
 interface Item {
@@ -30,6 +31,10 @@ export default function DashboardLayout() {
   const pending = usePayments({ status: 'submitted' })
   const { data: allMembers } = useMembers()
   const pendingMembers = allMembers?.filter((m) => m.status === 'pending').length
+  // New blood donor offers waiting for the committee: checked every 20 seconds, shown as a red count.
+  const staffBlood = !!session && session.role !== 'member' && can(session, 'members.manage')
+  const donors = useDonors({ live: staffBlood, enabled: staffBlood })
+  const pendingDonors = donors.data?.filter((d) => d.status === 'pending').length
 
   // One login per browser: a login to another community sends you to this one's login page.
   if (!session || (session.community && session.community !== slug)) return <Navigate to={`/c/${slug}/login`} replace />
@@ -55,7 +60,7 @@ export default function DashboardLayout() {
         { to: `${a}/expenses`, label: t('nav.expenses'), icon: Receipt, perm: 'expenses.create', module: 'expenses' },
         { to: `${a}/reports`, label: t('nav.reports'), icon: BarChart3, perm: 'reports.view', module: 'reports' },
         { to: `${a}/notices`, label: t('nav.notices'), icon: Megaphone, perm: 'members.manage', module: 'notices' },
-        { to: `${a}/blood`, label: t('blood.nav'), icon: Droplet, perm: 'members.manage', module: 'blood' },
+        { to: `${a}/blood`, label: t('blood.nav'), icon: Droplet, perm: 'members.manage', module: 'blood', badge: pendingDonors },
         { to: `${a}/history`, label: t('nav.history'), icon: History, perm: 'reports.view' },
         { to: `${a}/team`, label: t('nav.team'), icon: UserCog, perm: 'settings.manage' },
         { to: `${a}/settings`, label: t('nav.settings'), icon: Settings, perm: 'settings.manage' },
@@ -64,7 +69,9 @@ export default function DashboardLayout() {
       ]
   const visible = items.filter((i) => (!i.perm || can(session, i.perm)) && (!i.module || community.modules[i.module]))
   const mobile: Item[] =
-    visible.length > 5 ? [...visible.slice(0, 4), { to: `${a}/more`, label: t('nav.more'), icon: LayoutGrid }] : visible
+    visible.length > 5
+      ? [...visible.slice(0, 4), { to: `${a}/more`, label: t('nav.more'), icon: LayoutGrid, badge: visible.slice(4).reduce((n, i) => n + (i.badge ?? 0), 0) }]
+      : visible
 
   const navCls = ({ isActive }: { isActive: boolean }) =>
     cn(

@@ -75,7 +75,7 @@ export function ContactEditor({ value, onChange }: { value: Community['contact']
           {value.phones.map((p, i) => (
             <div key={i} className="grid grid-cols-[1fr_1fr_auto] gap-2">
               <Input aria-label={t('editors.phoneWho')} placeholder={t('editors.phoneWho')} value={p.name} onChange={(e) => onChange({ ...value, phones: value.phones.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} />
-              <Input aria-label={t('common.phone')} inputMode="tel" placeholder="01XXX-XXXXXX" value={p.number} onChange={(e) => onChange({ ...value, phones: value.phones.map((x, j) => (j === i ? { ...x, number: e.target.value } : x)) })} />
+              <Input aria-label={t('common.phone')} inputMode="tel" check="text" maxLength={20} placeholder="01XXX-XXXXXX" value={p.number} onChange={(e) => onChange({ ...value, phones: value.phones.map((x, j) => (j === i ? { ...x, number: e.target.value } : x)) })} />
               <Button type="button" variant="ghost" aria-label={t('editors.removeItem')} onClick={() => onChange({ ...value, phones: value.phones.filter((_, j) => j !== i) })}><Trash2 size={16} /></Button>
             </div>
           ))}
@@ -110,7 +110,7 @@ export function HomeContentEditor({ value, onChange }: { value: HomeContent; onC
         <div className="space-y-4">
           <LText label={t('settings.headline')} value={value.headline} onChange={(v) => set('headline', v)} rows={2} />
           <LText label={t('settings.intro')} value={value.intro} onChange={(v) => set('intro', v)} rows={3} />
-          <div className="w-40"><Field label={t('editors.founded')}><Input type="number" value={value.foundedYear} onChange={(e) => set('foundedYear', Number(e.target.value))} /></Field></div>
+          <div className="w-40"><Field label={t('editors.founded')}><Input type="number" min={1800} max={new Date().getFullYear()} value={value.foundedYear || ''} onChange={(e) => set('foundedYear', Number(e.target.value))} /></Field></div>
         </div>
       </Section>
 
@@ -174,7 +174,7 @@ export function HomeContentEditor({ value, onChange }: { value: HomeContent; onC
             <>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label={t('common.name')}><Input value={x.name} onChange={(e) => upd({ name: e.target.value })} /></Field>
-                <Field label={`${t('common.phone')} (${t('common.optional')})`}><Input inputMode="tel" value={x.phone ?? ''} onChange={(e) => upd({ phone: e.target.value })} /></Field>
+                <Field label={`${t('common.phone')} (${t('common.optional')})`}><Input inputMode="tel" check="text" maxLength={20} value={x.phone ?? ''} onChange={(e) => upd({ phone: e.target.value })} /></Field>
               </div>
               <LText label={t('editors.position')} value={x.role} onChange={(v) => upd({ role: v })} />
             </>

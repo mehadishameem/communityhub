@@ -26,13 +26,14 @@ export interface Donor {
  * The donor list. Always asks the server again when the page opens; for the committee it also
  * checks every 20 seconds while the page is open, so new offers appear without a reload.
  */
-export const useDonors = (opts: { live?: boolean } = {}) => {
+export const useDonors = (opts: { live?: boolean; enabled?: boolean } = {}) => {
   const slug = useSlug()
   return useQuery({
     queryKey: [slug, 'donors'],
     queryFn: () => api<Donor[]>(`/communities/${slug}/blood/donors`),
     staleTime: 0,
     refetchInterval: opts.live ? 20_000 : false,
+    enabled: opts.enabled ?? true,
   })
 }
 

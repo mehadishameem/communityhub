@@ -1,3 +1,4 @@
+import { todayBD } from '../../lib/validate'
 import { useState } from 'react'
 import { MethodSelect, normMethod, useMethodLabel } from '../../components/MethodSelect'
 import { useSearchParams } from 'react-router'
@@ -163,9 +164,9 @@ export default function Gifts() {
           <div className="grid grid-cols-2 gap-3">
             <Field label={`${t('common.amount')} (৳)`}><Input required type="number" min={1} inputMode="numeric" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></Field>
             {form.kind === 'pledge' ? (
-              <Field label={`${t('pledges.dueDate')} (${t('common.optional')})`}><Input type="date" value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} /></Field>
+              <Field label={`${t('pledges.dueDate')} (${t('common.optional')})`}><Input type="date" min={todayBD()} value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} /></Field>
             ) : (
-              <Field label={t('common.date')}><Input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></Field>
+              <Field label={t('common.date')}><Input type="date" required max={todayBD()} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></Field>
             )}
             {form.kind === 'gift' && <MethodSelect value={form.method} onChange={(m) => setForm({ ...form, method: m })} />}
             {form.kind === 'gift' && <Field label={`${t('donate.txn')} (${t('common.optional')})`}><Input value={form.txnRef} onChange={(e) => setForm({ ...form, txnRef: e.target.value })} /></Field>}
@@ -237,7 +238,7 @@ function GiftEdit({ gift, onDone, onCancel }: { gift: Donation; onDone: (m: stri
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.anonymous} onChange={(e) => setForm({ ...form, anonymous: e.target.checked })} /> {t('common.anonymous')}</label>
       <div className="grid grid-cols-2 gap-3">
         <Field label={`${t('common.amount')} (৳)`}><Input required type="number" min={1} inputMode="numeric" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></Field>
-        <Field label={t('common.date')}><Input type="date" required value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></Field>
+        <Field label={t('common.date')}><Input type="date" required max={todayBD()} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></Field>
         <MethodSelect value={form.method} onChange={(m) => setForm({ ...form, method: m })} />
         <Field label={t('donate.txn')}><Input value={form.txnRef} onChange={(e) => setForm({ ...form, txnRef: e.target.value })} /></Field>
         {!gift.campaignId && (
