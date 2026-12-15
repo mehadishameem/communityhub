@@ -176,6 +176,15 @@ describe.skipIf(!uri)('community data APIs (real database)', () => {
     // A treasurer's own entry counts straight away; "anonymous" hides the name.
     const anon = await as(treasurer).post('/donations', { donorName: 'X', amount: 5000, method: 'cash', anonymous: true })
     expect(anon.body).toMatchObject({ status: 'approved', donorName: 'নাম প্রকাশে অনিচ্ছুক' })
+
+    // A member's anonymous gift stays anonymous on the public list: no member link, no private note.
+    const mineAnon = await as(memberToken).post('/donations', { memberId: String(rahim), amount: 2000, method: 'bkash', txnRef: 'BK77', anonymous: true, note: 'for my late father' })
+    await as(treasurer).post(`/donations/${mineAnon.body.id}/approve`)
+    const listed = (await visitor.get('/donations')).body.find((g: { id: string }) => g.id === mineAnon.body.id)
+    expect(listed).toMatchObject({ anonymous: true, donorName: 'নাম প্রকাশে অনিচ্ছুক', amount: 2000 })
+    expect(listed.memberId).toBeUndefined()
+    expect(listed.note).toBeUndefined()
+    expect((await as(treasurer).get('/donations')).body.find((g: { id: string }) => g.id === mineAnon.body.id)).toMatchObject({ memberId: String(rahim), note: 'for my late father' })
   })
 
   it('tracks promises until paid, in parts, and counts only money received', async () => {
@@ -244,6 +253,11 @@ describe.skipIf(!uri)('community data APIs (real database)', () => {
     // A month can be waived (with a reason) and brought back; a paid month cannot.
     expect((await as(treasurer).post(`/dues/${due!.id}/edit`, { action: 'waive' })).status).toBe(400)
     expect((await as(treasurer).post(`/dues/${due!.id}/edit`, { action: 'waive', reason: 'was sick' })).body).toMatchObject({ status: 'waived', note: 'was sick' })
+    // The reason is private: visitors see the month as waived, but not why.
+    const seen = (await visitor.get('/dues')).body.find((d: { id: string }) => d.id === due!.id)
+    expect(seen).toMatchObject({ status: 'waived' })
+    expect(seen.note).toBeUndefined()
+    expect((await as(treasurer).get('/dues')).body.find((d: { id: string }) => d.id === due!.id).note).toBe('was sick')
     expect((await as(treasurer).post(`/dues/${due!.id}/edit`, { action: 'unwaive' })).body.status).toBe('due')
     expect((await as(treasurer).post(`/dues/${due!.id}/edit`, { action: 'amount', amount: 30000, reason: 'half rate' })).body.amount).toBe(30000)
 
