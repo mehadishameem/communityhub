@@ -58,6 +58,26 @@ describe('deleting members', () => {
   })
 })
 
+describe('undoing a change from the history', () => {
+  it('is not offered to admins', async () => {
+    renderAt('/c/gunaighor/admin/history', admin)
+    await screen.findAllByText(/Shameem|মোতালিব/)
+    expect(screen.queryByRole('button', { name: /Undo/ })).not.toBeInTheDocument()
+  })
+
+  it('lets the creator undo a change after confirming, and then marks it undone', async () => {
+    renderAt('/c/gunaighor/admin/history', owner)
+    const buttons = await screen.findAllByRole('button', { name: /Undo/ })
+    expect(buttons.length).toBeGreaterThan(0)
+    await userEvent.click(buttons[0]!)
+    const dialog = await screen.findByRole('dialog')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Yes, undo it' }))
+    expect(await screen.findByText('Change undone')).toBeInTheDocument()
+    expect(await screen.findByText('Undone')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getAllByRole('button', { name: /Undo/ })).toHaveLength(buttons.length - 1))
+  })
+})
+
 describe('clearing the change history', () => {
   it('is only offered to the creator, who can clear it after confirming', async () => {
     renderAt('/c/gunaighor/admin/history', admin)

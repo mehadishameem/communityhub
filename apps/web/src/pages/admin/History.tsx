@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Download, Search, ShieldCheck, ShieldAlert, Trash2 } from 'lucide-react'
+import { Download, RotateCcw, Search, ShieldCheck, ShieldAlert, Trash2 } from 'lucide-react'
 import { api, apiBlob, ApiError } from '../../api/client'
 import { useToast } from '../../lib/useToast'
 import { useFunds, useSlug } from '../../api/hooks'
@@ -21,6 +21,8 @@ interface ActivityItem {
   changes: { field: string; before: unknown; after: unknown }[]
   reason?: string
   meta?: Record<string, unknown>
+  /** Creator only: an Undo button ('available'), or already undone ('done'). */
+  undo?: 'available' | 'done'
 }
 
 /** Fields worth showing in the list, in this order. Everything else stays in the full record. */
@@ -77,6 +79,24 @@ export default function History() {
     },
     onError: (err) => toast.show(err instanceof ApiError ? err.message : t('common.error')),
   })
+  // The creator can undo one change: it is put back as a new change of its own.
+  const [undoing, setUndoing] = useState<ActivityItem | null>(null)
+  const undo = useMutation({
+    mutationFn: (id: string) => api(`/communities/${slug}/activity/${id}/undo`, { method: 'POST' }),
+    onSuccess: () => {
+      setUndoing(null)
+      toast.show(t('history.undoDoneToast'))
+      // Anything could have changed back: members, money, settings.
+      void qc.invalidateQueries({ queryKey: [slug] })
+    },
+    onError: (err) => {
+      setUndoing(null)
+      toast.show(err instanceof ApiError ? err.message : t('common.error'))
+    },
+  })
+  const label = (action: string): string =>
+    action.endsWith('.undone') ? t('history.undoneLabel', { what: label(action.slice(0, -'.undone'.length)) }) : t(`history.actions.${action}`, { defaultValue: action })
+
   const saveCopy = async () => {
     setSaving(true)
     try {
@@ -128,6 +148,21 @@ export default function History() {
           </div>
         </div>
       </Modal>
+      <Modal open={!!undoing} onClose={() => !undo.isPending && setUndoing(null)} title={t('history.undoTitle')}>
+        <div className="space-y-4">
+          {undoing && (
+            <p className="wrap-any font-medium">
+              {label(undoing.action)}
+              {undoing.entity?.label && <span className="font-normal text-muted"> · {undoing.entity.label}</span>}
+            </p>
+          )}
+          <p className="text-sm text-muted">{t('history.undoBody')}</p>
+          <div className="flex gap-2">
+            <Button variant="secondary" className="flex-1" disabled={undo.isPending} onClick={() => setUndoing(null)}>{t('common.cancel')}</Button>
+            <Button className="flex-1" busy={undo.isPending} onClick={() => undoing && undo.mutate(undoing.id)}>{undo.isPending ? t('common.working') : t('history.undoConfirm')}</Button>
+          </div>
+        </div>
+      </Modal>
       <Toast message={toast.message} />
       {integrity.data && (
         <p className={cn('mb-4 flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm', integrity.data.ok ? 'bg-brand-soft text-brand-ink' : 'bg-accent-soft text-accent')}>
@@ -163,8 +198,8 @@ export default function History() {
             return (
               <div key={a.id} className="px-4 py-3 sm:px-5">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                  <p className="font-medium">
-                    {t(`history.actions.${a.action}`, { defaultValue: a.action })}
+                  <p className="wrap-any font-medium">
+                    {label(a.action)}
                     {a.entity?.label && <span className="font-normal text-muted"> · {a.entity.label}</span>}
                   </p>
                   <time className="text-xs tabular-nums text-muted" dateTime={a.at}>{when(a.at, i18n.language)}</time>
@@ -187,6 +222,10 @@ export default function History() {
                   </ul>
                 )}
                 {a.reason && <p className="mt-1.5 text-xs text-accent">{t('ledger.reason')}: {a.reason}</p>}
+                {isOwner && a.undo === 'available' && (
+                  <Button variant="secondary" size="sm" className="mt-2" onClick={() => setUndoing(a)}><RotateCcw size={14} /> {t('history.undo')}</Button>
+                )}
+                {isOwner && a.undo === 'done' && <p className="mt-2"><Badge tone="slate">{t('history.undone')}</Badge></p>}
               </div>
             )
           })}
