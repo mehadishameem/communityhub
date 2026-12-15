@@ -18,8 +18,16 @@
 :root { --brand: #0b5d3b; --accent: #e0582b; }
 html[lang="bn"] body { font-family: "Hind Siliguri", "Inter", ui-sans-serif, system-ui, sans-serif; }
 html[lang="bn"] .font-display { font-family: "Noto Serif Bengali", "Fraunces", ui-serif, serif; letter-spacing: 0; }
-body { @apply bg-paper text-ink antialiased; overflow-wrap: break-word; }
+body { @apply bg-paper text-ink antialiased; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+/* In a row that wraps, a part that grows (flex-1) never gets squeezed below 10rem: the buttons
+   beside it move to the next line instead. Without this, phones (Safari most of all) could shrink
+   such a part to a few letters wide so the words ran down the screen. */
+.flex-wrap > .flex-1 { flex-basis: 10rem; }
+/* Names typed without spaces can still break, so they never push the page sideways. */
+.wrap-any { overflow-wrap: anywhere; }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
 
 /* Phones: 16px text in fields stops iPhones zooming in when a field is tapped;
    no grey flash on tap; taps respond at once. */

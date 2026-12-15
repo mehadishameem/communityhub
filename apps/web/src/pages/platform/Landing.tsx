@@ -32,9 +32,9 @@ function Directory() {
   if (!data?.length) return <p className="text-sm text-muted">{t('platform.directoryEmpty')}</p>
   const pick = (v?: { en: string; bn: string }) => (v ? (i18n.language === 'bn' ? v.bn || v.en : v.en || v.bn) : '')
   return (
-    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {data.map((c) => (
-        <li key={c.slug}>
+        <li key={c.slug} className="min-w-0">
           <Link to={`/c/${c.slug}`} className="flex items-center gap-3 rounded-xl bg-white p-4 ring-1 ring-line hover:ring-brand">
             {c.logoUrl ? (
               <img src={c.logoUrl} alt="" className="h-11 w-11 shrink-0 rounded-lg object-contain" />

@@ -53,22 +53,25 @@ export function useRequestCounts() {
     members: people ? (members.data?.filter((m) => m.status === 'pending').length ?? 0) : 0,
     donors: people ? (donors.data?.filter((d) => d.status === 'pending').length ?? 0) : 0,
   }
-  return { ...counts, approvals: counts.payments + counts.gifts, total: counts.payments + counts.gifts + counts.members + counts.donors }
+  // True once every count this person gets has loaded, so the first load never looks like new requests.
+  const ready = [payments, gifts, members, donors].every((q) => !q.isEnabled || q.data !== undefined || q.isError)
+  return { ...counts, ready, approvals: counts.payments + counts.gifts, total: counts.payments + counts.gifts + counts.members + counts.donors }
 }
 
 /**
  * Calls onNew when the number of waiting requests goes up while the page is open (not on first load),
  * and shows the number in the browser tab title.
  */
-export function useNewRequestAlert(total: number, onNew: () => void) {
+export function useNewRequestAlert(total: number, ready: boolean, onNew: () => void) {
   const last = useRef<number | null>(null)
   const cb = useRef(onNew)
   cb.current = onNew
   useEffect(() => {
+    if (!ready) return
     if (last.current !== null && total > last.current) cb.current()
     last.current = total
     const base = document.title.replace(/^\(\d+\) /, '')
     document.title = total ? `(${total}) ${base}` : base
-  }, [total])
+  }, [total, ready])
   useEffect(() => () => { document.title = document.title.replace(/^\(\d+\) /, '') }, [])
 }

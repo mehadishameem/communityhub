@@ -72,20 +72,20 @@ export function PledgeList({ manage = false, onToast }: { manage?: boolean; onTo
             const campaign = campaigns?.find((c) => c.id === p.campaignId)
             return (
               <div key={p.id} className="px-5 py-4">
-                <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
+                <div className="flex items-start gap-3">
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold">{p.donorName}</p>
-                    <p className="text-xs text-muted">
-                      {campaign ? campaign.title : t('donate.general')}
-                      {p.dueDate && (
-                        <span className={overdue ? 'ml-2 inline-flex items-center gap-1 font-medium text-accent' : 'ml-2 inline-flex items-center gap-1'}>
-                          <CalendarClock size={12} /> {overdue ? t('pledges.overdue') : t('pledges.dueBy', { date: date(p.dueDate) })}
-                        </span>
-                      )}
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold">
+                      <span>{p.donorName}</span>
+                      <Badge tone={tone[p.status]}>{t(`pledges.status.${p.status}`)}</Badge>
                     </p>
+                    <p className="mt-0.5 text-xs text-muted">{campaign ? campaign.title : t('donate.general')}</p>
+                    {p.dueDate && (
+                      <p className={overdue ? 'mt-0.5 flex items-center gap-1 text-xs font-medium text-accent' : 'mt-0.5 flex items-center gap-1 text-xs text-muted'}>
+                        <CalendarClock size={12} className="shrink-0" /> {overdue ? t('pledges.overdue') : t('pledges.dueBy', { date: date(p.dueDate) })}
+                      </p>
+                    )}
                   </div>
-                  <Badge tone={tone[p.status]}>{t(`pledges.status.${p.status}`)}</Badge>
-                  <div className="w-36 text-right">
+                  <div className="shrink-0 text-right">
                     <p className="font-semibold tabular-nums">{money(p.amount)}</p>
                     {p.status !== 'paid' && p.status !== 'cancelled' && (
                       <p className="text-xs tabular-nums text-accent">{t('pledges.remaining')}: {money(p.amount - p.paid)}</p>
