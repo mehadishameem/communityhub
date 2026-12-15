@@ -212,7 +212,14 @@ export function membersRouter(jwtSecret: string) {
     if (q.memberId) filter.memberId = new Types.ObjectId(q.memberId)
     if (q.status) filter.status = q.status
     const dues = await Due.find(filter).sort({ year: 1, month: 1 }).lean()
-    res.json(dues.map((d) => toClient(d as never)))
+    // Waive and edit reasons are private: only staff and the member the month belongs to see them.
+    const staff = isStaff(req)
+    const mine = ownMemberId(req)
+    res.json(dues.map((d) => {
+      const out = toClient(d as never) as Record<string, unknown>
+      if (!staff && String(d.memberId) !== mine) delete out.note
+      return out
+    }))
   })
 
   return r

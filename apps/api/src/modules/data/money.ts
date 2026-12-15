@@ -64,13 +64,19 @@ async function openCampaign(communityId: Types.ObjectId, campaignId: string | un
 const memberLabel = (m: { name: string; memberNo?: string } | null | undefined) => (m ? (m.memberNo ? `${m.name} (${m.memberNo})` : m.name) : undefined)
 
 /** What visitors see of a gift or promise: no phone numbers or transaction IDs. */
+/**
+ * What visitors and ordinary members see of a gift or promise: no phone, transaction ID, private
+ * note or who handled it. An anonymous gift also drops its member link, which would otherwise
+ * give the name away through the public member list.
+ */
 const publicGift = (d: Record<string, unknown>) => {
-  const { phone, txnRef, recordedBy, decidedBy, ...rest } = toClient(d) as Record<string, unknown>
+  const { phone, txnRef, recordedBy, decidedBy, note, memberId, ...rest } = toClient(d) as Record<string, unknown>
   void phone
   void txnRef
   void recordedBy
   void decidedBy
-  return rest
+  void note
+  return rest.anonymous ? rest : { ...rest, ...(memberId ? { memberId } : {}) }
 }
 
 export function moneyRouter(jwtSecret: string) {
