@@ -50,7 +50,7 @@ let refreshing: Promise<boolean> | null = null
 export function refreshToken(): Promise<boolean> {
   refreshing ??= (async () => {
     try {
-      const res = await fetch(new URL('/api/v1/auth/refresh', ORIGIN), { method: 'POST', credentials: 'same-origin', headers: { 'X-CommunityHub': '1' } })
+      const res = await track(fetch(new URL('/api/v1/auth/refresh', ORIGIN), { method: 'POST', credentials: 'same-origin', headers: { 'X-CommunityHub': '1' } }))
       if (!res.ok) return false
       const data = (await res.json()) as { accessToken: string; name: string; role: string; memberId?: string }
       accessToken = data.accessToken
@@ -65,6 +65,35 @@ export function refreshToken(): Promise<boolean> {
   return refreshing
 }
 
+/**
+ * Counts API calls that are still waiting for an answer, so the app can tell visitors the free
+ * server is waking up when a call takes more than a few seconds (see SlowServerNotice).
+ */
+let pending = 0
+let pendingSince = 0
+const pendingListeners = new Set<() => void>()
+const notifyPending = () => pendingListeners.forEach((fn) => fn())
+export const subscribePending = (fn: () => void) => {
+  pendingListeners.add(fn)
+  return () => void pendingListeners.delete(fn)
+}
+/** When the oldest call still running started (0 when nothing is running). */
+export const getPendingSince = () => pendingSince
+async function track<T>(work: Promise<T>): Promise<T> {
+  if (pending++ === 0) {
+    pendingSince = Date.now()
+    notifyPending()
+  }
+  try {
+    return await work
+  } finally {
+    if (--pending === 0) {
+      pendingSince = 0
+      notifyPending()
+    }
+  }
+}
+
 async function send(path: string, init?: { method?: string; body?: unknown }) {
   const headers: Record<string, string> = {}
   const file = init?.body instanceof Blob ? init.body : undefined
@@ -74,12 +103,14 @@ async function send(path: string, init?: { method?: string; body?: unknown }) {
   const url = new URL(`/api/v1${path}`, ORIGIN)
   // Logged-in reads skip the shared edge cache (visitors' copies), so admins always see their changes.
   if (accessToken && (init?.method ?? 'GET') === 'GET') url.searchParams.set('_u', '1')
-  return fetch(url, {
+  const request = fetch(url, {
     method: init?.method ?? 'GET',
     headers,
     credentials: 'same-origin',
     body: file ?? (init?.body !== undefined ? JSON.stringify(init.body) : undefined),
   })
+  // Only reads count: a big receipt upload is slow for its own reasons, not because the server sleeps.
+  return file || init?.body !== undefined ? request : track(request)
 }
 
 /** The address of a file the API serves (receipts). */
