@@ -9,6 +9,7 @@ import './i18n'
 import { routes } from './router'
 import { SessionProvider } from './lib/session'
 import { DEMO } from './api/client'
+import { SlowServerNotice } from './components/common'
 
 async function start() {
   // Demo mode (VITE_DEMO=1): the sample data runs in the browser instead of the real API.
@@ -26,6 +27,7 @@ async function start() {
     <StrictMode>
       <PersistQueryClientProvider client={queryClient} persistOptions={{ persister, maxAge: 24 * 3600_000, buster: DEMO ? 'demo' : 'live-2' }}>
         <SessionProvider>
+          <SlowServerNotice />
           <RouterProvider router={router} />
         </SessionProvider>
       </PersistQueryClientProvider>

@@ -18,6 +18,7 @@ const en = {
     maxLength: 'Use at most {{n}} characters', dateMin: 'This date is too early', dateMax: 'This date can\'t be in the future',
   },
   common: {
+    slowTitle: 'The website is waking up', slowBody: 'This website runs on a free server that sleeps when no one is using it. The first load can take 30 to 40 seconds. Thanks for waiting.', slowWaited: 'Waiting {{n}} seconds…',
     wakingTitle: 'Starting up…', wakingBody: 'The server was asleep and is waking up. This can take up to a minute.',
     crashTitle: 'Something went wrong', crashBody: 'Please reload the page. If it keeps happening, tell the person who runs the website.', reload: 'Reload',
     loading: 'Loading…', working: 'Saving…', save: 'Save', saved: 'Saved', cancel: 'Cancel', add: 'Add', submit: 'Submit',
@@ -285,6 +286,7 @@ const bn: Dict = {
     maxLength: 'সর্বোচ্চ {{n}} অক্ষর লিখুন', dateMin: 'তারিখটি অনেক আগের', dateMax: 'ভবিষ্যতের তারিখ দেওয়া যাবে না',
   },
   common: {
+    slowTitle: 'ওয়েবসাইটটি চালু হচ্ছে', slowBody: 'এই ওয়েবসাইটটি একটি ফ্রি সার্ভারে চলে, কেউ ব্যবহার না করলে সার্ভারটি স্লিপ মোডে চলে যায়। প্রথমবার খুলতে ৩০ থেকে ৪০ সেকেন্ড লাগতে পারে। একটু অপেক্ষা করুন।', slowWaited: '{{n}} সেকেন্ড অপেক্ষা করছি…',
     wakingTitle: 'চালু হচ্ছে…', wakingBody: 'সার্ভারটি ঘুমিয়ে ছিল, এখন চালু হচ্ছে। এক মিনিট পর্যন্ত লাগতে পারে।',
     crashTitle: 'কিছু একটা সমস্যা হয়েছে', crashBody: 'পেজটি আবার লোড করুন। বারবার হলে ওয়েবসাইট পরিচালককে জানান।', reload: 'আবার লোড করুন',
     loading: 'লোড হচ্ছে…', working: 'সংরক্ষণ হচ্ছে…', save: 'সংরক্ষণ করুন', saved: 'সংরক্ষিত হয়েছে', cancel: 'বাতিল', add: 'যোগ করুন', submit: 'পাঠান',
