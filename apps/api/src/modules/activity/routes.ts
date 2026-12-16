@@ -8,6 +8,7 @@ import { forbidden, notFound } from '../../lib/errors.js'
 import { Activity, ActivityChain, type ActivityDoc } from '../../models/Activity.js'
 import { csvCell, type Group } from './format.js'
 import { recordActivity, verifyChain, withActivity } from './record.js'
+import { canUndo, undoActivity, undoneIds } from './undo.js'
 
 const GROUPS = ['logins', 'team', 'money', 'members', 'settings', 'content', 'data', 'other'] as const
 
@@ -69,6 +70,14 @@ const summary = (a: ActivityDoc) => ({
   seq: a.seq,
 })
 
+/** For the creator: which records have an Undo button ('available') or were undone already ('done'). */
+async function withUndo(req: Request, items: ActivityDoc[]) {
+  const rows = items.map(summary)
+  if (req.auth!.role !== 'owner') return rows
+  const done = await undoneIds(req.community!._id, items.filter(canUndo).map((a) => a._id))
+  return rows.map((row, i) => (canUndo(items[i]!) ? { ...row, undo: done.has(row.id) ? 'done' : 'available' } : row))
+}
+
 export function activityRouter(jwtSecret: string) {
   const r = Router()
   const base = '/communities/:slug/activity'
@@ -82,7 +91,15 @@ export function activityRouter(jwtSecret: string) {
       Activity.find(filter).sort({ at: -1, _id: -1 }).skip((q.page - 1) * q.limit).limit(q.limit).lean<ActivityDoc[]>(),
       Activity.countDocuments(filter),
     ])
-    res.json({ items: items.map(summary), page: q.page, limit: q.limit, total })
+    res.json({ items: await withUndo(req, items), page: q.page, limit: q.limit, total })
+  })
+
+  // ---- Undo one change: the creator only ----
+  r.post(`${base}/:id/undo`, ...auth, async (req, res, next) => {
+    if (req.auth!.role !== 'owner') throw forbidden('Only the creator can undo a change')
+    if (!Types.ObjectId.isValid(String(req.params.id))) return next(notFound())
+    await undoActivity(req, String(req.params.id))
+    res.json({ ok: true })
   })
 
   // ---- Download as CSV (the download itself is recorded) ----
@@ -148,7 +165,7 @@ export function activityRouter(jwtSecret: string) {
     if (!Types.ObjectId.isValid(String(req.params.id))) return next(notFound())
     const filter = { communityId: req.community!._id, group: { $in: visibleGroups(req) }, 'entity.type': String(req.params.type), 'entity.id': new Types.ObjectId(String(req.params.id)) }
     const items = await Activity.find(filter).sort({ at: -1 }).limit(500).lean<ActivityDoc[]>()
-    res.json({ items: items.map(summary) })
+    res.json({ items: await withUndo(req, items) })
   })
 
   // ---- One record in full, with before and after ----
@@ -156,7 +173,8 @@ export function activityRouter(jwtSecret: string) {
     if (!Types.ObjectId.isValid(String(req.params.id))) return next(notFound())
     const a = await Activity.findOne({ communityId: req.community!._id, _id: req.params.id, group: { $in: visibleGroups(req) } }).lean<ActivityDoc>()
     if (!a) return next(notFound('Record not found'))
-    res.json({ ...summary(a), before: a.before, after: a.after, requestId: a.context?.requestId, hash: a.hash, prevHash: a.prevHash })
+    const [row] = await withUndo(req, [a])
+    res.json({ ...row, before: a.before, after: a.after, requestId: a.context?.requestId, hash: a.hash, prevHash: a.prevHash })
   })
 
   return r

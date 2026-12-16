@@ -38,7 +38,7 @@ const ym = (y: number, m: number) => `${y}-${String(m).padStart(2, '0')}`
 const nowYm = () => { const t = thisMonthBD(); return ym(t.year, t.month) }
 
 /** Moves a promise's paid amount when a gift against it is changed or reversed. */
-async function adjustPledge(communityId: Types.ObjectId, pledgeId: Types.ObjectId, delta: number, session: ClientSession | undefined) {
+export async function adjustPledge(communityId: Types.ObjectId, pledgeId: Types.ObjectId, delta: number, session: ClientSession | undefined) {
   const p = await Pledge.findOne({ communityId, _id: pledgeId }).session(session ?? null)
   if (!p) return
   const paid = p.paid + delta
@@ -47,6 +47,18 @@ async function adjustPledge(communityId: Types.ObjectId, pledgeId: Types.ObjectI
   const status = p.status === 'cancelled' ? 'cancelled' : paid >= p.amount ? 'paid' : paid > 0 ? 'partial' : 'pending'
   const done = await Pledge.updateOne({ communityId, _id: p._id, paid: p.paid }, { $set: { paid, status } }, { session })
   if (!done.modifiedCount && delta !== 0) throw conflict('This promise changed just now. Please try again.')
+}
+
+/**
+ * A confirmed payment's months are owed again. Months added only because of an advance payment
+ * (still in the future) are removed. Returns the months as YYYY-MM.
+ */
+export async function reopenDues(communityId: Types.ObjectId, dueIds: Types.ObjectId[], session: ClientSession | undefined) {
+  const dues = await Due.find({ communityId, _id: { $in: dueIds } }).session(session ?? null).lean()
+  const future = dues.filter((d) => d.advance && ym(d.year, d.month) > nowYm()).map((d) => d._id)
+  if (future.length) await Due.deleteMany({ communityId, _id: { $in: future }, status: 'paid' }, { session })
+  await Due.updateMany({ communityId, _id: { $in: dueIds }, status: 'paid' }, { $set: { status: 'due' } }, { session })
+  return dues.map((d) => ym(d.year, d.month))
 }
 
 /** Someone reporting their own mobile payment must give the transaction ID, so a treasurer can check it. */
@@ -184,12 +196,7 @@ export function moneyRouter(jwtSecret: string) {
       }
       let reopened: string[] = []
       if (action === 'reverse') {
-        // The months it paid are owed again. Months added only because of this advance payment are removed.
-        const dues = await Due.find({ communityId, _id: { $in: before.dueIds } }).session(session ?? null).lean()
-        reopened = dues.map((d) => ym(d.year, d.month))
-        const future = dues.filter((d) => d.advance && ym(d.year, d.month) > nowYm()).map((d) => d._id)
-        if (future.length) await Due.deleteMany({ communityId, _id: { $in: future }, status: 'paid' }, { session })
-        await Due.updateMany({ communityId, _id: { $in: before.dueIds }, status: 'paid' }, { $set: { status: 'due' } }, { session })
+        reopened = await reopenDues(communityId, before.dueIds, session)
       }
       const next = action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : 'reversed'
       const set: Record<string, unknown> = action === 'reverse' ? { status: next, reverseReason: reason, reversedBy: actorName(req) } : { status: next, decidedBy: actorName(req) }
@@ -224,11 +231,7 @@ export function moneyRouter(jwtSecret: string) {
       if (!before) throw notFound('Payment not found')
       let reopened: string[] = []
       if (before.status === 'approved') {
-        const dues = await Due.find({ communityId, _id: { $in: before.dueIds } }).session(session ?? null).lean()
-        reopened = dues.map((d) => ym(d.year, d.month))
-        const future = dues.filter((d) => d.advance && ym(d.year, d.month) > nowYm()).map((d) => d._id)
-        if (future.length) await Due.deleteMany({ communityId, _id: { $in: future }, status: 'paid' }, { session })
-        await Due.updateMany({ communityId, _id: { $in: before.dueIds }, status: 'paid' }, { $set: { status: 'due' } }, { session })
+        reopened = await reopenDues(communityId, before.dueIds, session)
       }
       const gone = await Payment.deleteOne({ communityId, _id: before._id, status: before.status }, { session })
       if (gone.deletedCount !== 1) throw conflict('Someone else changed this payment just now')

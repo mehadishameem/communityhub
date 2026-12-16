@@ -36,6 +36,7 @@ const wait = () => delay(import.meta.env.MODE === 'test' ? 0 : 250)
 
 /** Demo only: the history was cleared in this browser session. */
 let activityCleared = false
+const undoneActivity = new Set<string>()
 
 export const handlers = [
   http.get(`${base}/public`, async ({ params }) => {
@@ -534,6 +535,14 @@ export const handlers = [
     return HttpResponse.json({ ok: true, removed: 4 })
   }),
 
+  http.post(`${base}/activity/:id/undo`, async ({ params }) => {
+    await wait()
+    if (!guard(params.slug)) return notFound()
+    if (undoneActivity.has(String(params.id))) return bad('This change was already undone.')
+    undoneActivity.add(String(params.id))
+    return HttpResponse.json({ ok: true })
+  }),
+
   http.get(`${base}/activity`, async ({ params, request }) => {
     await wait()
     if (!guard(params.slug)) return notFound()
@@ -548,7 +557,9 @@ export const handlers = [
       { id: 'a2', at: new Date(now - 7200_000).toISOString(), action: 'payment.updated', group: 'money', actor: { name: 'আব্দুল মোতালিব', role: 'treasurer' }, entity: { type: 'payment', label: 'জাহাঙ্গীর আলম (GCF-006)' }, changes: [{ field: 'paidAt', before: '2026-12-01', after: '2026-12-02' }, { field: 'method', before: 'cash', after: 'mobile' }] },
       { id: 'a3', at: new Date(now - 86_400_000).toISOString(), action: 'expense.created', group: 'money', actor: { name: 'Shameem', role: 'owner' }, entity: { type: 'expense', label: '৬০ পরিবারের জন্য শীতের কম্বল' }, changes: [{ field: 'amount', after: 2600000 }, { field: 'date', after: '2026-12-02' }] },
       { id: 'a4', at: new Date(now - 2 * 86_400_000).toISOString(), action: 'notice.updated', group: 'content', actor: { name: 'Shameem', role: 'owner' }, entity: { type: 'notice', label: 'মাসিক সভা' }, changes: [{ field: 'title', before: 'সভা', after: 'মাসিক সভা' }] },
-    ].filter((x) => !group || x.group === group)
+    ]
+      .filter((x) => !group || x.group === group)
+      .map((x) => ({ ...x, undo: undoneActivity.has(x.id) ? 'done' : 'available' }))
     return HttpResponse.json({ items, page: 1, limit: 30, total: items.length })
   }),
 
