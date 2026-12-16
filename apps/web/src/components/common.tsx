@@ -114,7 +114,10 @@ export function SlowServerNotice() {
 
 function SlowServerNoticeInner() {
   const { t } = useTranslation()
-  const since = useSyncExternalStore(subscribePending, getPendingSince, () => 0)
+  const real = useSyncExternalStore(subscribePending, getPendingSince, () => 0)
+  // Add ?wake-demo to any address to see the notice even when the server is awake.
+  const [demoSince] = useState(() => (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('wake-demo') ? Date.now() - SLOW_AFTER_MS : 0))
+  const since = real || demoSince
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     if (!since) return
